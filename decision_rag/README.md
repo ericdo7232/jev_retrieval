@@ -15,7 +15,16 @@ squeue -u $USER
 | Job | What it does | Writes |
 |---|---|---|
 | `prepare.sub` (CPU, ~20–40 min) | Python environment (`setup.sh`), DAPR NQ download (~0.8 GB), page and paragraph tables, first sentences, the 500-question sample | `$DRAG_DIR/data/nq/`, `splits/nq_test500.txt` (commit it) |
-| `hierarchy.sub` (1 × A6000, ~30–60 min) | e5-base-v2 embeddings of 108,626 pages, k-means (k = 1,000) for seeds 0, 1 and 2, Qwen3-8B descriptions of all 3,000 clusters | `$DRAG_DIR/trees/nq_seed{0,1,2}/tree.json` and intermediate files |
+| `hierarchy.sub` (1 × A6000, ~30–60 min) | e5-base-v2 embeddings of 108,626 pages, k-means (k = 1,000) for seeds 0, 1 and 2, Qwen3-8B descriptions of all 3,000 clusters, e5 routing check | `$DRAG_DIR/trees/nq_seed{0,1,2}/tree.json` and intermediate files |
+| `navigate.sub` (1 × RTX 6000 Ada per shard, `default_partition`) | Step 3: DecisionRAG navigation with the decision model in `config.yaml` (pplx, FP8, fast mode, 10% of clusters) | `$DRAG_DIR/runs/<name>/results-*.jsonl`, `run.json` |
+
+**Step 3, navigation and metrics** (needs `../decision_models` set up, since it runs in the pplx environment):
+```bash
+sbatch slurm/navigate.sub --run pilot20 --questions 20                     # pilot, one GPU
+sbatch --array=0-7 slurm/navigate.sub --run nq100 --questions 100          # sharded over 8 GPUs
+$DRAG_DIR/.venv/bin/python scripts/evaluate.py --run pilot20               # metrics (light, login node is fine)
+```
+Each question is written as soon as it finishes, and a resubmitted or requeued job skips finished questions. `--seed 1` picks another tree; use a new `--run` name when changing settings (the script refuses to mix them). To try the pipeline without a GPU: `--backend fake` (keyword matching).
 
 `$DRAG_DIR` defaults to `~/scratch/decision_rag` (about 25 GB; see `env.sh`). Logs are in `logs/`.
 
@@ -37,6 +46,21 @@ rm -rf ~/scratch/decision_rag/.venv
 sbatch --wrap 'DRAG_VLLM=0 TORCH_INDEX=https://download.pytorch.org/whl/cu126 bash setup.sh' --partition=lil-interns --cpus-per-task=8 --mem=16G --time=01:00:00 --output=logs/drag-setup-%j.out
 ```
 
+## Decision models (`src/decision_rag/deciders/`)
+
+The navigator talks to the decision model only through `DecisionModel` ([base.py](src/decision_rag/deciders/base.py)), so pplx, Jev or another model can be swapped by changing `decider.backend` in `config.yaml`:
+
+- `binary(requests)`: P(yes) for every candidate of every request. A request is the query, the candidates (label such as "Page 12", text, parent heading) and a question template such as "Is the information … on {label}?".
+- `choice(requests)`: probabilities over the options of each multiple-choice request (the final rerank).
+- Each call returns its usage (requests, questions, tokens, seconds, cost), logged the same way for every model.
+- The navigator never writes prompts; each backend renders requests in its model's format (`render()` gives the shared layout: query, then candidates under their parent headings).
+
+| Backend | Status |
+|---|---|
+| `pplx` | pplx-decider-v1.2 through `decision_models/pplx/scorer.py`: `fast` or `forked` scoring, FP8 or bf16; multiple choice uses the model's own `choice` questions |
+| `jev` | Stub, to write once we have API access ([jev.py](src/decision_rag/deciders/jev.py) lists what it must do) |
+| `fake` | Keyword overlap, for CPU tests of the navigator |
+
 ## Layout
 
 ```
@@ -47,6 +71,7 @@ src/decision_rag/data.py    download, pages, paragraphs, first sentences, test s
 src/decision_rag/hierarchy.py  e5 embeddings, k-means, typical titles
 src/decision_rag/describe.py   Qwen3-8B descriptions, tree.json
 src/decision_rag/check.py      quick e5 routing check of the trees
+src/decision_rag/deciders/     decision-model interface and backends (pplx, jev stub, fake)
 scripts/prepare_data.py     step 1
 scripts/build_hierarchy.py  step 2 (--steps embed,kmeans,describe,check --seeds 0,1,2)
 slurm/prepare.sub, slurm/hierarchy.sub

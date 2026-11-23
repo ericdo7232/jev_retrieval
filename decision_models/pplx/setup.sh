@@ -23,6 +23,8 @@ uv pip install --python "$PY" "huggingface_hub[cli]==1.31.0"
 EXTRA=()
 [ -n "${TORCH_INDEX:-}" ] && EXTRA=(--extra-index-url "$TORCH_INDEX" --index-strategy unsafe-best-match)
 uv pip install --python "$PY" ${EXTRA[@]+"${EXTRA[@]}"} -r "$PPLX_CKPT/requirements-fast.txt"
+# For the DecisionRAG navigator (decision_rag/), which runs in this environment.
+uv pip install --python "$PY" pandas pyarrow pyyaml
 
 echo "Checking the installation ..."
 "$PY" - "$PPLX_CKPT" <<'EOF'

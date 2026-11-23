@@ -569,6 +569,26 @@ class Scorer:
         return {"mode": mode, "logits": rows.tolist(), "margin": (rows[:, 1] - rows[:, 0]).tolist(), "p": p.tolist(),
                 "tokens": tokens, "sequences": sequences, "seconds": seconds}
 
+    def choice(self, state, instruction, options):
+        """One multiple-choice question about `state`: probabilities over `options` (option names, at most 255),
+        softmax of the readout logits at the calibrated temperature, as the package computes them.
+
+        The options are listed in the question by name only; put their content in the state. Runs as one request
+        through the same layer code as the other modes (no forking: there is one question).
+        """
+        if not 1 <= len(options) <= len(self.codes):
+            raise ValueError(f"1 to {len(self.codes)} options are supported, got {len(options)}")
+        question = {"type": "choice", "criteria": {o: None for o in options}, "instructions": instruction}
+        request = {"state": state, "questions": {"q": question}}
+        self.encoder.validate(request)
+        ids = self.encoder.encode(request).input_ids.tolist()
+        self._sync()
+        t0 = time.perf_counter()
+        logits = self._run_packed([ids])[0][0, :len(options)]
+        self._sync()
+        p = (logits / self.temperature).softmax(-1)
+        return {"logits": logits.tolist(), "p": p.tolist(), "tokens": len(ids), "seconds": time.perf_counter() - t0}
+
     def _sync(self):
         for d in set(self.layer_devices):
             if d.type == "cuda":

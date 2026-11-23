@@ -184,3 +184,19 @@ def test_fast_matches_transformers_with_the_same_shortcuts_and_is_isolated(workl
     # And it stays near forked on this random model (the approximation is in the full-attention layers only).
     forked = s.score(state, qs, "forked")
     assert fast["tokens"] < 0.75 * forked["tokens"]
+
+
+# ---------------------------------------------------------------- multiple choice
+
+@needs_ckpt
+def test_choice_matches_transformers_and_sums_to_one():
+    s = tiny_scorer()
+    state = "User question: who wrote hey jude\n\nParagraph 1: Hey Jude is a Beatles song.\nParagraph 2: Canberra."
+    options = ["Paragraph 1", "Paragraph 2", "Paragraph 3"]
+    r = s.choice(state, "Which paragraph answers the user's question?", options)
+    assert len(r["p"]) == 3 and abs(sum(r["p"]) - 1) < 1e-5
+    q = {"type": "choice", "criteria": {o: None for o in options},
+         "instructions": "Which paragraph answers the user's question?"}
+    ids = s.encoder.encode({"state": state, "questions": {"q": q}}).input_ids.tolist()
+    ref = s._official(ids)[0, :3]
+    assert max(abs(a - b) for a, b in zip(r["logits"], ref.tolist())) < 1e-4

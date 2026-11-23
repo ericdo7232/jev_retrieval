@@ -5,7 +5,7 @@ Implementation plan for rebuilding DecisionRAG ([Wan, Jünger, Du et al., 2026](
 ## Scope
 
 - **Dataset:** Natural Questions, DAPR version. This is the only benchmark where DecisionRAG builds its own hierarchy. ConditionalQA and MTRAG come later.
-- **Decision model:** pplx-decider-v1.2 (27B), self-hosted on two A6000s with forked scoring (see `../decision_models/README.md`), as a stand-in until the Jev API (1.13) can be used. GLiDE 27B, Kev-27B and JEV-27B were considered first and dropped.
+- **Decision model:** pplx-decider-v1.2 (27B), self-hosted (FP8 on RTX 6000 Ada GPUs, or bf16 on two A6000s) with forked or fast scoring (see `../decision_models/README.md`), as a stand-in until the Jev API (1.13) can be used. GLiDE 27B, Kev-27B and JEV-27B were considered first and dropped. The navigator talks to it through a model-independent interface, so the Jev API can replace it.
 - **Cluster descriptions:** Qwen3-8B, self-hosted on our GPU.
 - **Authors' code and artifacts:** not used. Everything is rebuilt from the paper, and every unstated detail is decided below and recorded in config.
 
@@ -31,7 +31,7 @@ Because the decision model differs from the paper's, results are not expected to
 
 | Stage | Candidates | Scoring | Kept |
 |---|---|---|---|
-| 1. Clusters | 1,000 cluster descriptions | Binary P(yes), 8 parallel requests | Top 150 (15%) |
+| 1. Clusters | 1,000 cluster descriptions | Binary P(yes), 8 parallel requests | Top 150 (15%); **we keep 10%** (see Deviations) |
 | 2. Pages | About 17,500 page titles under the kept clusters | Binary P(yes), requests of at most 20k tokens | Top 30 |
 | 3. Paragraphs | About 230: all paragraphs of the top 3 pages, the first 10 of pages ranked 4–10, the first 3 of pages ranked 11–30 | Binary P(yes) in one shared context, multiplied by the page's P(yes) | Ranked list |
 | 4. Rerank | Top 5 paragraphs | Multiple choice over the 5; choice probabilities reorder them, the rest keep binary order | Final ranking |
@@ -93,27 +93,27 @@ Shortening prompt (only for outputs over 30 words):
 
 | Gap | Decision | Why |
 |---|---|---|
-| Full prompts (only per-stage questions are given) | The paper's questions verbatim, inside a short fixed instruction plus the query and numbered candidates. Templates live in `prompts/` | Keeps the published wording where it exists |
+| Full prompts (only per-stage questions are given) | The paper's questions verbatim; the context is "User question: …" then the numbered candidates under their parent headings (`deciders/base.py: render`), which each decision-model backend puts into its own format | Keeps the published wording where it exists; the layout is shared by every backend |
+| Candidate numbering | From 1 within each request (Topic 1…125, Page 1…n, Paragraph 1…n) | The paper says only "numbered" |
 | Exact cluster-stage question | "Is the page with the information needed to answer the user's question likely in Topic nn?", clusters labelled "Topic nn" | App. B.5 quotes the clause and the label but not a full question sentence |
 | How the 1,000 clusters are split into 8 requests | 125 clusters per request, in cluster-ID order | Even split; the paper gives no order |
-| How pages are shown | Title only, grouped under their cluster's description, clusters in rank order, pages by cluster then corpus order; split into requests of at most 20k tokens without breaking up a cluster where possible | The paper says "page titles" and grouping under parents |
-| How paragraphs are shown | Full paragraph text, grouped under the page title, pages in rank order and paragraphs in document order | Matches "grouped under parents, in document order" |
-| Very long paragraphs | Truncated at 512 tokens | Keeps the shared context bounded; affects few paragraphs |
-| Final rerank format | The 5 paragraphs as options, each shown with its page title; context limited to the options | App. B.6: the context "lists only these candidates, in reading order and formatted as in binary scoring"; the question wording is not given |
+| How pages are shown | Title only, under a "Topic: {description}" heading per cluster; kept clusters in cluster-ID order and pages in corpus order (document order, not stage-1 rank order); packed into requests of at most 20k context tokens without splitting a cluster | App. B.1: candidates "are listed in document order and grouped under their parent"; B.5: titles in requests of at most 20k tokens. Showing the cluster description as a heading is our reading of "grouped under their parent" |
+| How paragraphs are shown | Full paragraph text under its page title; pages in corpus order and paragraphs in document order | App. B.1: document order, grouped under parent pages |
+| Very long paragraphs | Cut at 380 words (about 512 tokens) | Keeps the shared context bounded; counted in words so it does not depend on the decision model's tokenizer; affects few paragraphs |
+| Final rerank format | The 5 paragraphs as options in reading order, formatted as in stage 3 (under their page titles); question "Which paragraph contains the information needed to answer the user's question?" | App. B.6: the context "lists only these candidates, in reading order and formatted as in binary scoring"; the question wording is not given |
 | Ties | Broken by document order | Deterministic |
 | Pages with multiple clusters | Not applicable: k-means gives each page exactly one cluster | |
 
-### Specific to GLiDE
+## Deviations from the paper
 
-The paper's scoring calls are Jev's. Before writing the client, we check the GLiDE model card for the following, and record the answers here:
+pplx-decider is a stand-in until the Jev API can be used; final numbers will come from Jev. For the pplx runs we trade a little fidelity for speed (about 1.3M tokens per question through a 27B model otherwise), and measure what each shortcut costs.
 
-- How the binary yes/no probability is returned, and whether it is normalized over Yes and No only.
-- Whether many candidates can be scored in one shared context.
-- The option limit for multiple choice.
-- The maximum context length. This decides whether 20k-token page requests fit, or whether pages need smaller requests.
-- How its `/v1/systemone` interface (reported as compatible with Jev's) differs from Jev's, if at all.
-
-If GLiDE cannot do something the paper relies on, the workaround is written into this document as a deviation.
+| Deviation | Why | How its cost is measured |
+|---|---|---|
+| Decision model: pplx-decider-v1.2 instead of Jev 1.13, with forked scoring (the state is encoded without seeing the question) | No Jev access; forked scoring avoids the 3–5 point loss of pplx's joint mode | Rerun with the Jev backend later |
+| Keep 10% of clusters instead of 15% | Stage 2 is about two thirds of the work; 10% cuts it by a third. The paper's sweep shows recall levels off above about 10% | Stage 1 scores all 1,000 clusters, so every run reports gold-cluster recall at 1/5/10/15% |
+| pplx `fast` mode: the shared question text is computed once, and tokens after the answer marker are dropped | About 1.8x fewer tokens per question | Smoke test `fast` step: agreement with forked on 1,200 needle questions |
+| FP8 on RTX 6000 Ada | FP8 tensor cores; the model fits one GPU | Smoke test `reference` step against bf16 |
 
 ## Implementation
 
@@ -121,74 +121,63 @@ If GLiDE cannot do something the paper relies on, the workaround is written into
 
 ```
 decision_rag/
-  IMPLEMENTATION.md      # this file
-  config.yaml            # every decision above
-  prompts/               # cluster, page, paragraph, rerank and description templates
+  IMPLEMENTATION.md, README.md, config.yaml
   src/decision_rag/
-    data.py              # load DAPR NQ; pages, paragraphs, queries, gold labels; test sample
-    hierarchy.py         # first sentences, e5 embeddings, k-means, typical titles
-    describe.py          # Qwen3-8B cluster descriptions via vLLM
-    client.py            # decision-model client: binary() and choice(), with an on-disk cache
-    navigate.py          # the four stages
-    metrics.py           # Hit@1, R@10, Hit@10, nDCG@10, latency
-  scripts/               # one entry point per step, e.g. build_tree.py, run_nav.py, evaluate.py
-  data/                  # gitignored: corpus, embeddings, trees
-  runs/                  # gitignored: per-run outputs, metrics and config snapshots
+    data.py              DAPR NQ: pages, paragraphs, first sentences, test sample, loaders
+    hierarchy.py         e5 embeddings, k-means, typical titles
+    describe.py          Qwen3-8B cluster descriptions, tree.json
+    check.py             quick e5 routing check of the trees (no decision model)
+    deciders/            decision-model interface (base.py) and backends: pplx, jev (stub), fake (tests)
+    navigate.py          the four stages
+    metrics.py           Hit@1, R@10, Hit@10, nDCG@10, routing recall, cluster-budget recall, cost
+  scripts/               prepare_data.py, build_hierarchy.py, navigate.py, evaluate.py
+  slurm/                 prepare.sub, hierarchy.sub, navigate.sub
+  splits/nq_test500.txt  the committed test sample
+$DRAG_DIR/               data/nq, trees/nq_seed{0,1,2}, runs/<name>
 ```
 
-### Decision-model client
+### Decision-model interface
 
-- Two calls:
-  - `binary(context, candidates, question)` returns P(yes) for each candidate.
-  - `choice(context, options)` returns a probability per option.
-- Backend chosen by base URL in config: GLiDE now, the Jev API or JEV-27B later, with no other code changes.
-- **Cache:** every request and response is stored in SQLite, keyed by a hash of the model, the prompt and the settings. Reruns and analyses then cost no GPU time, and the stored probabilities can be reused for the proposal's offline tuning.
-- **Prefix caching:** shared context (instructions, query) goes first in each request, so vLLM can reuse it across the parallel requests of a stage.
-- Each call logs its latency and token counts.
+- `binary(requests)`: P(yes) per candidate; `choice(requests)`: probabilities over options. A request holds the query, the labelled candidates with their parent headings, and the question template; each backend renders it in its own model's format.
+- A stage sends all its requests in one call; each backend parallelizes its own way. Every call returns its usage (requests, questions, tokens, seconds, cost).
+- Swapping the model is `decider.backend` in `config.yaml`. The Jev backend is a stub until we have API access.
 
 ### Steps
 
-1. **Project setup.** `uv` project, config, `.gitignore` for `data/` and `runs/`.
-2. **Data.** Check file sizes first (the Mac has about 45 GB free), then download DAPR NQ from Hugging Face (`UKPLab/dapr`). Build page-to-paragraph maps, load queries and gold labels, and write the 500-question sample.
-3. **Hierarchy.** Extract first sentences and embed them with e5-base-v2 (on the Mac). Run k-means for seeds 0, 1 and 2, and save the clusters and typical titles.
-4. **Descriptions.** Serve Qwen3-8B with vLLM on the GPU, generate 1,000 descriptions per tree, and save each tree as JSON.
-5. **Navigator and metrics.** Written and tested on the Mac against a stub client that returns fixed scores, so the pipeline is checked before any GPU time is spent.
-6. **Serve GLiDE.** vLLM on the GPU; confirm the GLiDE details above.
-7. **Runs.**
-   - About 20 questions as a sanity check.
-   - The first 100 questions.
-   - All 500 questions, on the seed-0 tree.
-   - The first 100 questions on the seed-1 and seed-2 trees.
-   - Cluster budget sweep on the first 100 questions: keep 1%, 5%, 10%, 15% and 25% of clusters, plus flat scoring of all page titles.
-8. **Baselines, after navigation works:**
-   - BM25.
-   - Dense retrieval with Qwen3-Embedding-8B over the 2.68M paragraphs, run on the GPU.
-   - Dense retrieval reranked by Qwen3-Reranker-8B.
+1. Data — done.
+2. Hierarchy: embeddings, k-means (seeds 0, 1, 2), descriptions, e5 check — done; descriptions rerun with the paper's prompt.
+3. Navigator and metrics — written and tested on CPU with the keyword decider.
+4. Runs, on the seed-0 tree:
+   - 20-question pilot on one Ada GPU;
+   - the first 100 questions, sharded;
+   - all 500; seeds 1 and 2 if the budget allows.
+5. Baseline, in parallel: dense retrieval over the 2.68M paragraphs reranked by Qwen3-Reranker-8B (the paper's comparison).
+6. Optional: 20 questions with forked scoring and 15% of clusters, to measure what the speed deviations cost end to end.
 
 ## Success criteria
 
-The numbers will not match the paper exactly, because of a different decision model (GLiDE instead of Jev 1.13), a different test sample, a different tree and different prompt wording. The reproduction counts as successful if the paper's main patterns hold:
+The numbers will not match the paper exactly: a different decision model (pplx instead of Jev 1.13), a different test sample, a different tree, the speed deviations above and different prompt layout. The reproduction counts as successful if the paper's main patterns hold:
 
 1. Hit@1 is within a few points of 65.4, and above the dense-plus-reranker baseline run on our own sample.
-2. Keeping 15% of clusters gives about the same R@10 as flat scoring of all page titles.
-3. R@10 drops sharply below 5% of clusters.
-4. The gap across the three tree seeds is reported, so it is clear how much of any difference from the paper comes from the tree alone.
+2. The gold cluster is kept for most questions at 10% (gold-cluster recall levels off by about 10%).
+3. The gap across tree seeds is reported if seeds 1 and 2 are run, so it is clear how much of any difference comes from the tree alone.
 
 A gap from the paper's numbers that remains after this is attributed to the decision model, and stays open until the Jev API can be used.
 
 ## Outputs per run
 
-Each run writes to `runs/<timestamp>_<name>/`:
+`$DRAG_DIR/runs/<name>/`:
 
-- `config.yaml`: a snapshot of the settings used.
-- `rankings.jsonl`: per question, the clusters, pages and paragraphs kept at each stage, with scores.
-- `metrics.json`: Hit@1, R@10, Hit@10, nDCG@10, per-stage gold recall (was the gold cluster or page kept?), median and p95 latency, and model calls and tokens per query.
+- `run.json`: tree seed, navigator settings, decision-model settings, git commit.
+- `results-<shard>.jsonl`: per question, the gold cluster, page and paragraph ranks at every stage and whether each survived, stage sizes, usage per stage, the final top 100 paragraphs with scores, and the kept pages.
+- `metrics.json` (from `scripts/evaluate.py`): Hit@1, R@10, Hit@10, nDCG@10, routing recall per stage, gold-cluster recall at 1/5/10/15%, median and p95 seconds and tokens per question.
 
-Per-stage gold recall shows where routing fails. It is also the main diagnostic for the proposal's later work.
+Routing recall per stage shows where navigation loses the gold page. The paper does not report it; it is the main measurement for the proposal's later work.
 
 ## Open items
 
-- [ ] Read the GLiDE model card and fill in [Specific to GLiDE](#specific-to-glide).
-- [ ] Confirm the DAPR NQ download size before downloading.
-- [ ] Set up vLLM on the GPU for Qwen3-8B and GLiDE 27B.
-- [ ] Check GLiDE's license terms for research use (the proposal says it is free below $10M annual revenue).
+- [ ] Ada smoke test: FP8 against bf16, fast against forked, seconds per question.
+- [ ] Describe rerun with the paper's prompt, and the e5 check.
+- [ ] 20-question pilot.
+- [ ] Jev backend, once API access and its request format are known.
+- [ ] Baseline: dense retrieval + Qwen3-Reranker-8B.
