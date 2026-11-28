@@ -20,7 +20,9 @@ squeue -u $USER
 
 **Step 3, navigation and metrics** (needs `../decision_models` set up, since it runs in the pplx environment):
 ```bash
-sbatch slurm/navigate.sub --run pilot20 --questions 20                     # pilot, one GPU
+sbatch slurm/navigate.sub --run pilot20 --questions 20                     # pilot, one Ada GPU (FP8)
+sbatch slurm/navigate-a6000.sub --run pilot20-a6000 --questions 20         # or on 2 x A6000 (bf16, lil-interns)
+sbatch slurm/navigate-flash.sub --run pilot20-flash --questions 20         # pplx-decider-flash-v1.3 (4B), 1 x A6000
 sbatch --array=0-7 slurm/navigate.sub --run nq100 --questions 100          # sharded over 8 GPUs
 $DRAG_DIR/.venv/bin/python scripts/evaluate.py --run pilot20               # metrics (light, login node is fine)
 ```
@@ -57,7 +59,7 @@ The navigator talks to the decision model only through `DecisionModel` ([base.py
 
 | Backend | Status |
 |---|---|
-| `pplx` | pplx-decider-v1.2 through `decision_models/pplx/scorer.py`: `fast` or `forked` scoring, FP8 or bf16; multiple choice uses the model's own `choice` questions |
+| `pplx` | pplx-decider-v1.2 (27B) or pplx-decider-flash-v1.3 (4B; `slurm/navigate-flash.sub`) through `decision_models/pplx/scorer.py`: `fast` or `forked` scoring, FP8 or bf16; multiple choice uses the model's own `choice` questions |
 | `jev` | Stub, to write once we have API access ([jev.py](src/decision_rag/deciders/jev.py) lists what it must do) |
 | `fake` | Keyword overlap, for CPU tests of the navigator |
 

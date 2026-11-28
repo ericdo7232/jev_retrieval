@@ -5,6 +5,7 @@
   --questions 20      the first N of the 500-question sample (default: all)
   --shard 2/8         this job's share: questions i, i+n, i+2n, ... (0-based); default 0/1
   --backend fake      override config decider.backend (fake: keyword overlap, for a dry run without a GPU)
+  --set pplx.fp8=false   override a decider setting (repeatable), e.g. bf16 on A6000s: --set pplx.fp8=false
 
 Questions already in the run's results files are skipped, so a preempted or failed job can simply be resubmitted.
 """
@@ -40,6 +41,20 @@ def git_commit():
         return None
 
 
+def apply_sets(cfg, sets):
+    """--set backend.key=value (value parsed as YAML: false, 16384, null, ...) into cfg["decider"]."""
+    import yaml
+    for s in sets:
+        path, eq, value = s.partition("=")
+        backend, dot, key = path.partition(".")
+        if not (eq and dot and backend and key):
+            raise SystemExit(f"--set needs backend.key=value, got {s!r}")
+        if not cfg["decider"].get(backend):
+            cfg["decider"][backend] = {}
+        cfg["decider"][backend][key] = yaml.safe_load(value)
+    return cfg
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True)
@@ -47,9 +62,10 @@ def main():
     ap.add_argument("--questions", type=int, default=None)
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--backend", default=None)
+    ap.add_argument("--set", action="append", default=[], dest="sets")
     args = ap.parse_args()
     i, n = (int(x) for x in args.shard.split("/"))
-    cfg = load_config()
+    cfg = apply_sets(load_config(), args.sets)
 
     run_dir = data_dir() / "runs" / args.run
     run_dir.mkdir(parents=True, exist_ok=True)

@@ -1,6 +1,8 @@
-"""pplx-decider-v1.2 backend: wraps decision_models/pplx/scorer.py (forked or fast scoring, optional FP8).
+"""pplx-decider backend: wraps decision_models/pplx/scorer.py (forked or fast scoring, optional FP8).
 
-Needs the pplx environment ($WORK_DIR/pplx/.venv from decision_models/pplx/setup.sh) and the checkpoint.
+Works with pplx-decider-v1.2 (27B) and pplx-decider-flash-v1.3 (4B); the checkpoint picks the model, and its name is
+recorded in describe() (so runs with different models never mix). Needs the pplx environment ($WORK_DIR/pplx/.venv
+from decision_models/pplx/setup.sh) and the checkpoint.
 """
 from __future__ import annotations
 
@@ -14,7 +16,7 @@ PPLX_DIR = Path(__file__).resolve().parents[4] / "decision_models" / "pplx"
 
 
 class PplxDecider(DecisionModel):
-    name = "pplx-decider-v1.2"
+    name = "pplx-decider"
 
     def __init__(self, checkpoint=None, mode="fast", fp8=False, devices=None, budget=16384, scorer=None):
         """mode: "fast" (shortened branches) or "forked" (see decision_models/README.md). scorer: a built Scorer
@@ -31,6 +33,7 @@ class PplxDecider(DecisionModel):
                 raise ValueError("no checkpoint: set decider.pplx.checkpoint or $PPLX_CKPT")
             scorer = Scorer(checkpoint, devices=devices, budget=budget, fp8=fp8)
         self.scorer = scorer
+        self.name = getattr(scorer, "model_name", None) or self.name
 
     def binary(self, requests: list[BinaryRequest]) -> Result:
         out, usage = [], Usage()

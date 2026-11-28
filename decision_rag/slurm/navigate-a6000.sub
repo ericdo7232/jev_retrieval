@@ -1,0 +1,29 @@
+#!/bin/bash
+# Step 3 on A6000s: DecisionRAG navigation with pplx-decider in bf16 (no FP8 on Ampere), the model split across two
+# A6000s, fast mode. About twice the time per question of one Ada GPU; meant for the pilot when Ada GPUs are scarce.
+# Submit from decision_rag/. Arguments go to scripts/navigate.py.
+#   sbatch slurm/navigate-a6000.sub --run pilot20-a6000 --questions 20
+#   sbatch --array=0-3 slurm/navigate-a6000.sub --run nq100-a6000 --questions 100     (4 pairs of A6000s)
+#SBATCH --job-name=drag-navigate-a6000
+#SBATCH --partition=lil-interns
+#SBATCH --gres=gpu:nvidia_rtx_a6000:2
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=128G
+#SBATCH --time=24:00:00
+#SBATCH --output=logs/%x-%A_%a.out
+set -euo pipefail
+cd "${SLURM_SUBMIT_DIR:-$(pwd)}"
+source ./env.sh
+source ../decision_models/env.sh
+mkdir -p logs
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+PY="$WORK_DIR/pplx/.venv/bin/python"
+
+echo "Node $(hostname), array task ${SLURM_ARRAY_TASK_ID:-none} of ${SLURM_ARRAY_TASK_COUNT:-1}"
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
+# The navigator's data code needs these in the pplx environment.
+"$PY" -c "import pandas, pyarrow, yaml" 2>/dev/null || uv pip install --python "$PY" pandas pyarrow pyyaml
+source slurm/triton_tools.sh
+
+SHARD="${SLURM_ARRAY_TASK_ID:-0}/${SLURM_ARRAY_TASK_COUNT:-1}"
+"$PY" scripts/navigate.py --shard "$SHARD" --set pplx.fp8=false "$@"

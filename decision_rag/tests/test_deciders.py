@@ -54,7 +54,7 @@ def test_fake_decider_prefers_matching_candidates(cfg):
 
 # ---------------------------------------------------------------- pplx backend on a tiny random model
 
-CKPT = os.environ.get("PPLX_TEST_CKPT")
+CKPTS = [c for c in os.environ.get("PPLX_TEST_CKPT", "").split(os.pathsep) if c]
 
 
 PPLX_CHECK = """
@@ -64,8 +64,9 @@ from test_fp8 import tiny_scorer
 from test_deciders import page_request
 from decision_rag.deciders import ChoiceRequest, render
 from decision_rag.deciders.pplx import PplxDecider
-s = tiny_scorer()
+s = tiny_scorer(sys.argv[4])
 d = PplxDecider(scorer=s, mode="fast")
+assert d.describe()["name"] == s.model_name
 req = page_request()
 r = d.binary([req])
 direct = s.score(render(req.query, req.candidates), req.questions(), "fast")
@@ -82,12 +83,13 @@ print("ok")
 """
 
 
-@pytest.mark.skipif(not CKPT, reason="set PPLX_TEST_CKPT to the checkpoint's small files")
-def test_pplx_decider_matches_the_scorer():
+@pytest.mark.skipif(not CKPTS, reason="set PPLX_TEST_CKPT to the checkpoint's small files")
+@pytest.mark.parametrize("ckpt", CKPTS, ids=lambda c: Path(c).name)
+def test_pplx_decider_matches_the_scorer(ckpt):
     """In a subprocess: torch can deadlock on macOS after faiss (other tests) has used OpenMP in this process."""
     import subprocess
     here = Path(__file__).resolve().parent
     paths = [str(here.parents[1] / "decision_models" / "tests"), str(here), str(here.parent / "src")]
-    r = subprocess.run([sys.executable, "-c", PPLX_CHECK, *paths], capture_output=True, text=True, timeout=600,
+    r = subprocess.run([sys.executable, "-c", PPLX_CHECK, *paths, ckpt], capture_output=True, text=True, timeout=600,
                        env={**os.environ, "KMP_DUPLICATE_LIB_OK": "TRUE"})
     assert r.returncode == 0 and r.stdout.strip().endswith("ok"), r.stderr[-3000:]

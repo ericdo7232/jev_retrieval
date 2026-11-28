@@ -187,3 +187,14 @@ def test_run_script_resumes(drag_dir, nav_cfg, monkeypatch):
     assert json.loads((run_dir / "run.json").read_text())["decider"]["name"].startswith("fake")
     m = evaluate(ev.load_results(run_dir))
     assert m["questions"] == 2 and m["hit@1"] == 100.0
+
+
+def test_set_overrides_decider_settings(nav_cfg):
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import navigate as script
+    cfg = script.apply_sets(nav_cfg, ["pplx.fp8=false", "pplx.mode=forked", "pplx.budget=8192"])
+    assert cfg["decider"]["pplx"]["fp8"] is False and cfg["decider"]["pplx"]["mode"] == "forked"
+    assert cfg["decider"]["pplx"]["budget"] == 8192
+    with pytest.raises(SystemExit):
+        script.apply_sets(nav_cfg, ["fp8=false"])

@@ -1,16 +1,19 @@
 # TODO: reproducing DecisionRAG on Natural Questions (milestone 1)
 
-Status as of 2026-11-23. Plan and decisions: [decision_rag/IMPLEMENTATION.md](decision_rag/IMPLEMENTATION.md). Decision model: [decision_models/README.md](decision_models/README.md).
+Status as of 2026-11-28. Plan and decisions: [decision_rag/IMPLEMENTATION.md](decision_rag/IMPLEMENTATION.md). Decision model: [decision_models/README.md](decision_models/README.md).
 
 ## At a glance
 
 | # | Task | Blocked on |
 |---|---|---|
-| 1 | Ada smoke test (FP8, fast mode, timing) | **Ada GPUs** in `default_partition` (no resources yet) |
+| F1 | Download pplx-decider-flash-v1.3 (4B) | Not blocked: `sbatch slurm/setup-flash.sub` |
+| F2 | Flash smoke test on 1 × A6000 (speed, needle, fast mode) | **F1** |
+| F3 | 20-question pilot with Flash on 1 × A6000 | **F2**, **#3** |
+| 1 | Ada smoke test (FP8, fast mode, timing) | Preempted; resubmit only if we still want v1.2 on Ada |
 | 2 | Fast-mode check on the A6000s (bf16) | Not blocked |
-| 3 | Describe rerun with the paper's prompt + e5 cluster check | Not blocked (submit, or wait if already queued) |
-| 4 | 20-question pilot | **#3** (needs the new `tree.json`); settings from **#1** (or **#5**) |
-| 5 | A6000 version of the navigation job | Not blocked (not written) |
+| 3 | Describe rerun with the paper's prompt + e5 cluster check | ⏳ **Submitted, running**: check `logs/drag-hierarchy-*.out` |
+| 4 | 20-question pilot on 2 × A6000 | **#3** finishing; then submit (command below) |
+| 5 | A6000 version of the navigation job | Done: `slurm/navigate-a6000.sub` |
 | 6 | First 100 questions | **#4** |
 | 7 | All 500 questions | **#6** |
 | 8 | Speed-deviation ablation (20 questions, slow vs fast) | **#4** |
@@ -22,9 +25,18 @@ Status as of 2026-11-23. Plan and decisions: [decision_rag/IMPLEMENTATION.md](de
 
 ## Details
 
-### 1. Ada smoke test
+### F. pplx-decider-flash-v1.3 (4B): the fast stand-in
+A 4B decision model distilled from Perplexity's 27B, same layer design, ~9 GB: one A6000 per model copy on `lil-interns` (no preemption, no Ada needed). Estimated ~1–1.5 min per DecisionRAG question per A6000 (about 4–6x faster than v1.2); no published accuracy, so the pilot compares it with v1.2. The scorer, tests (both checkpoints) and jobs are ready.
+- **F1, download** (from `decision_models/`, CPU, ~10 min): `sbatch slurm/setup-flash.sub`. Check: `tail logs/pplx-setup-flash-*.out` ends with `Done. Checkpoint: ...pplx-decider-flash-v1.3`.
+- **F2, smoke test** (from `decision_models/`, 1 × A6000): `sbatch slurm/pplx-smoke-flash.sub`, then `grep -nE "PASS|FAIL|INFO|Traceback" logs/pplx-smoke-flash-*.out`. Look for: `kernels`, `smoke`, `needle`, `isolation`, `fast` PASS; `timing` gives seconds per question (its estimate assumes 15% of clusters; we keep 10%, about ⅓ less).
+- **F3, pilot** (from `decision_rag/`, after F2 and #3): `sbatch slurm/navigate-flash.sub --run pilot20-flash --questions 20`; metrics: `~/scratch/decision_rag/.venv/bin/python scripts/evaluate.py --run pilot20-flash`.
+- **Then:** if Flash is close enough to v1.2 (or good enough on its own), run 100 / 500 questions sharded over A6000s: `sbatch --array=0-3 slurm/navigate-flash.sub --run nq500-flash`. jev_rag would use it too.
+
+### 1. Ada smoke test ⏳ submitted
 Checks that pplx runs in FP8 on one RTX 6000 Ada, measures seconds per question for `forked` and `fast` mode, compares FP8 answers with the bf16 A6000 run, and compares `fast` with `forked` on 1,200 needle questions.
-- **Blocked on:** Ada GPUs in `default_partition`.
+- **Status:** preempted. Lower priority now that Flash (F) runs on A6000s; resubmit with the command below if we still want v1.2 on Ada.
+- **To check** (from `decision_models/`): `squeue -u $USER`, then `grep -nE "PASS|FAIL|INFO|Traceback" logs/pplx-smoke-ada-*.out`
+- **Look for:** `load` says `FP8 rowwise`; `kernels`, `fast` and `reference` PASS; `timing` gives seconds per question for forked and fast.
 - **Command** (from `decision_models/`): `sbatch slurm/pplx-smoke-ada.sub --reference results/pplx_smoke_20261123-123251.json`
 - **Decides:** FP8 or bf16, `fast` or `forked`, and how many questions we can afford.
 
@@ -33,20 +45,23 @@ The bf16 smoke test now also has the `fast` step and fast-mode timing, so half o
 - **Not blocked** (`lil-interns`, 2 × A6000, ~45 min).
 - **Command** (from `decision_models/`): `sbatch slurm/pplx-smoke.sub`
 
-### 3. Describe rerun + e5 cluster check
+### 3. Describe rerun + e5 cluster check ⏳ running
 Regenerates the 3,000 cluster descriptions with the paper's prompt (App. B.5), then runs the quick e5 routing check: gold-cluster recall at 1/5/10/15% by centroid and by description, and flat vs tree page recall.
-- **Not blocked.** Skip if already submitted after the last `git pull`.
-- **Command** (from `decision_rag/`): `STEPS="describe check" sbatch slurm/hierarchy.sub`
-- **Check:** `0 still cut` per seed; tree recall close to flat recall; the three seeds agree.
+- **Status:** submitted / running (~15 min once it starts).
+- **To check** (from `decision_rag/`): `squeue -u $USER`, then `grep -nE "shortened|seed [012]:|vLLM failed|Traceback" logs/drag-hierarchy-<jobid>.out` and `sed -n '/Gold cluster in the top/,$p' logs/drag-hierarchy-<jobid>.out`
+- **Look for:** `0 still cut` per seed; tree recall close to flat recall; the three seeds agree. Some descriptions may say "typical" again (the paper's prompt invites it); that is fine.
+- **Command, if it needs resubmitting** (from `decision_rag/`): `STEPS="describe check" sbatch slurm/hierarchy.sub`
 
-### 4. 20-question pilot
-First end-to-end run with pplx: real Hit@1 / R@10 / nDCG@10, routing recall per stage, and the real time per question.
-- **Blocked on:** #3 (the navigator reads `tree.json`). Settings (FP8, fast mode) should be confirmed by #1 first; #5 removes the Ada dependency.
-- **Command** (from `decision_rag/`): `sbatch slurm/navigate.sub --run pilot20 --questions 20`, then `$DRAG_DIR/.venv/bin/python scripts/evaluate.py --run pilot20`
+### 4. 20-question pilot (2 × A6000)
+First end-to-end run with pplx: real Hit@1 / R@10 / nDCG@10, routing recall per stage, and the real time per question (estimated 6–7 min per question, ~2 h total).
+- **Blocked on:** #3 finishing (the navigator reads its `tree.json`). Does not need #1.
+- **Command** (from `decision_rag/`, after #3 has finished): `sbatch slurm/navigate-a6000.sub --run pilot20-a6000 --questions 20`
+- **Watch:** `tail -f logs/drag-navigate-a6000-*.out`. **Metrics:** `~/scratch/decision_rag/.venv/bin/python scripts/evaluate.py --run pilot20-a6000`
+- On an Ada GPU instead (after #1): `sbatch slurm/navigate.sub --run pilot20 --questions 20`
 
 ### 5. A6000 version of the navigation job
-`navigate.sub` asks for one Ada GPU. A copy for `lil-interns` with 2 × A6000 and `fp8: false` would let the pilot run now, at about twice the cost per question.
-- **Not blocked.** About 15 minutes of work.
+`slurm/navigate-a6000.sub`: `lil-interns`, 2 × A6000, bf16, fast mode, 10% of clusters. Estimated 6–7 minutes per question (not yet measured), about 2 hours for the pilot.
+- **Done.** Pilot: `sbatch slurm/navigate-a6000.sub --run pilot20-a6000 --questions 20` (after #3).
 
 ### 6. First 100 questions
 Sharded over as many GPUs as are available (`sbatch --array=0-7 slurm/navigate.sub --run nq100 --questions 100`). The paper's cluster-budget numbers are on its first 100 questions.
@@ -85,5 +100,6 @@ Fill in `decision_rag/src/decision_rag/deciders/jev.py` (the file lists what it 
 - e5 embeddings and k-means trees for seeds 0, 1, 2 (median cluster size 104 vs the paper's 106).
 - pplx forked scoring, verified on 2 × A6000 (bf16): kernels, smoke, needle (6/6 rank 1) and isolation all pass.
 - FP8, fast mode, MLP chunking and multiple choice in the pplx scorer (CPU-tested).
+- Scorer supports pplx-decider-flash-v1.3 (prompt protocol v4) as well as v1.2; CPU tests run on both.
 - Decision-model interface (pplx, fake, Jev stub), navigator, metrics, run and Slurm scripts (CPU-tested, 29 tests).
 - Paper reread: it never evaluates its tree directly (no per-stage routing recall), which is the gap the proposal targets.

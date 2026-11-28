@@ -10,6 +10,9 @@ export HF_HOME="${HF_HOME:-$WORK_DIR/hf_cache}"
 # pplx-decider-v1.2 checkpoint (~52 GB; pplx/setup.sh downloads it here).
 export PPLX_CKPT="${PPLX_CKPT:-$WORK_DIR/pplx/pplx-decider-v1.2}"
 
+# pplx-decider-flash-v1.3 checkpoint (4B, ~9 GB; slurm/setup-flash.sub downloads it here). Same environment.
+export PPLX_FLASH_CKPT="${PPLX_FLASH_CKPT:-$WORK_DIR/pplx/pplx-decider-flash-v1.3}"
+
 export KEV_PORT="${KEV_PORT:-8008}"
 export JEV_PORT="${JEV_PORT:-8000}"
 

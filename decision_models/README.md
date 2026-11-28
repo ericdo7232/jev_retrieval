@@ -2,6 +2,20 @@
 
 DecisionRAG asks a yes/no question about every candidate (cluster, page, paragraph) in one shared context. Jev reads the context once and answers every question independently. We can't use Jev yet, so we use [`perplexity-ai/pplx-decider-v1.2`](https://huggingface.co/perplexity-ai/pplx-decider-v1.2) as a stand-in. It is a 27B Qwen3.5 model and the public checkpoint needs no token.
 
+## pplx-decider-flash-v1.3 (4B): the fast stand-in
+
+[`perplexity-ai/pplx-decider-flash-v1.3`](https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3) is a 4B model (Qwen3.5-4B, 32 layers: 24 Gated DeltaNet, 8 full attention), distilled from Perplexity's 27B. Same layer design and readout as v1.2, so forked and fast scoring work unchanged; the scorer reads the prompt protocol from the checkpoint.
+
+- **Size:** ~9 GB in bf16: one A6000 per model copy, on `lil-interns` (not preemptible). About 5–6x less compute per token than the 27B (estimate; the smoke test measures it).
+- **Protocol v4:** the context (template, state, `<|fim_middle|>`) and each question (`Question:\n`, instruction, options, `<|fim_suffix|>`) are tokenized separately, and nothing follows the marker. The model's evaluated computation is one sequence per question (context + question); forked scoring reproduces it except that the state does not see the question, as with v1.2. Joint mode is v1.2 only.
+- **Tokens per yes/no question:** ~35 forked (v1.2: ~52), ~19 fast (v1.2: ~20).
+- **Quality:** no published retrieval numbers; the card says to use it "when latency or cost matters more than the last points of accuracy". Compare it with v1.2 on the DecisionRAG pilot.
+
+```bash
+SETUP=$(sbatch --parsable slurm/setup-flash.sub)                                          # download, ~9 GB, CPU
+sbatch --dependency=afterok:$SETUP --kill-on-invalid-dep=yes slurm/pplx-smoke-flash.sub   # smoke test, 1 x A6000
+```
+
 ## The problem with the model's normal (joint) mode
 
 The model puts the state and all the questions in one sequence, with one readout per question. Its 16 full-attention layers are noncausal, so every question sees every other question. Answers then depend on which other candidates are in the request: the model card measures −2.9 to −4.8 points when competing candidates are grouped. DecisionRAG merges P(yes) across requests and multiplies page by paragraph scores, so it needs scores that don't depend on the rest of the request.
@@ -83,7 +97,7 @@ pplx adds a 48-token template to every yes/no question, and only the page number
 
 Both shortcuts only change the 16 full-attention layers (shared tokens don't see the branch; the marker doesn't see the dropped tokens). The shared part depends only on the question template, so answers still don't depend on the other questions. The smoke test's `fast` step measures the agreement with forked on 1,200 needle questions. Final numbers come from the Jev API; this is for the pplx proof of concept.
 
-`default_partition` is preemptible; resubmit if the job is preempted. CPU tests of the FP8 layer and the scorer paths: `PPLX_TEST_CKPT=<dir with the checkpoint's small files> python -m pytest -q tests`.
+`default_partition` is preemptible; resubmit if the job is preempted. CPU tests of the FP8 layer and the scorer paths: `PPLX_TEST_CKPT=<dir with the checkpoint's small files> python -m pytest -q tests` (several directories separated by `:` run each test on every checkpoint, e.g. v1.2 and Flash v1.3).
 
 ## If something fails
 
@@ -109,6 +123,8 @@ pplx/setup.sh           environment + checkpoint download
 slurm/setup.sub         runs pplx/setup.sh (CPU job)
 slurm/pplx-smoke.sub    smoke test on 2 x A6000 (bf16)
 slurm/pplx-smoke-ada.sub  smoke test on 1 x RTX 6000 Ada (FP8), compared with a bf16 run
+slurm/setup-flash.sub   downloads pplx-decider-flash-v1.3 into $PPLX_FLASH_CKPT (same environment)
+slurm/pplx-smoke-flash.sub  smoke test of Flash v1.3 on 1 x A6000 (bf16)
 results/, logs/         outputs (results are committed, logs are not)
 ```
 

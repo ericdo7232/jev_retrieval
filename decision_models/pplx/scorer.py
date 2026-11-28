@@ -1,4 +1,10 @@
-"""pplx-decider-v1.2 yes/no scoring for DecisionRAG-style navigation, on one or several GPUs.
+"""pplx-decider yes/no scoring for DecisionRAG-style navigation, on one or several GPUs.
+
+Supports both prompt protocols, read from the checkpoint's joint_config.json:
+  v3 (pplx-decider-v1.2): one sequence holds the state and every numbered question, chat template after the last.
+  v4 (pplx-decider-v1.3, pplx-decider-flash-v1.3): the context (template + state + <|fim_middle|>) and each question
+     ("Question:\n..." + options + <|fim_suffix|>) are tokenized as separate chunks; nothing follows the marker.
+     The model's evaluated mode ("separate") is one sequence per question, context + question: our `exact`.
 
 Three ways to ask N yes/no questions about one state:
 
@@ -11,7 +17,7 @@ Three ways to ask N yes/no questions about one state:
            cached state and to itself only, at the positions and with the tokens it has in a request of its own.
            Answers are independent of the other questions, at about the cost of joint.
 
-forked differs from exact in one way only. In a request of its own, the state's tokens in the 16 full-attention
+forked differs from exact in one way only (both protocols). In a request of its own, the state's tokens in the 16 full-attention
 layers also attend to the question, so the state is encoded slightly differently for every question; here the
 state is encoded once, without seeing any question. Everything else matches exactly:
   - tokens: each branch is the token sequence the question has in a request of its own (checked per request);
@@ -35,6 +41,7 @@ one 48 GB GPU, so each GPU can run its own copy on its own share of the queries 
 from __future__ import annotations
 
 import contextlib
+import os
 import sys
 import time
 from pathlib import Path
@@ -42,7 +49,8 @@ from pathlib import Path
 import torch
 import torch.nn.functional as F
 
-QUESTION_START = "\n\nQuestion 0:\n"
+QUESTION_START = "\n\nQuestion 0:\n"   # protocol v3: the text before each question
+CHUNK_START = "Question:\n"            # protocol v4: the start of every question chunk
 MODES = ("exact", "joint", "forked", "fast", "official", "official_masked")
 
 
@@ -64,9 +72,20 @@ def fork_text(instructions):
     return common[: common.rfind(" ") + 1]
 
 
+_PACKAGE_SRC = None
+
+
 def import_package(checkpoint):
-    """Make the checkpoint's own `pplx_decider` package importable."""
-    src = str(Path(checkpoint) / "source" / "src")
+    """Make the checkpoint's own `pplx_decider` package importable (each checkpoint ships its own version; loading
+    another checkpoint in the same process swaps the package)."""
+    global _PACKAGE_SRC
+    src = str(Path(checkpoint).resolve() / "source" / "src")
+    if _PACKAGE_SRC != src:
+        for name in [m for m in sys.modules if m == "pplx_decider" or m.startswith("pplx_decider.")]:
+            del sys.modules[name]
+        if _PACKAGE_SRC in sys.path:
+            sys.path.remove(_PACKAGE_SRC)
+        _PACKAGE_SRC = src
     if src not in sys.path:
         sys.path.insert(0, src)
 
@@ -240,7 +259,11 @@ class Scorer:
         from pplx_decider.protocol import MAX_OPTIONS, PROTOCOL, Encoder, load_json
 
         if load_json(checkpoint / "joint_config.json") != PROTOCOL:
-            raise ValueError("checkpoint does not declare the joint inline-readout protocol (version 3)")
+            raise ValueError("the checkpoint's joint_config.json differs from its package's protocol")
+        self.protocol = int(PROTOCOL["version"])
+        if self.protocol not in (3, 4):
+            raise ValueError(f"protocol version {self.protocol} is not supported (3 or 4)")
+        self.model_name = checkpoint.resolve().name
         config = load_json(checkpoint / "decision_config.json")
         self.temperature = float(config["temperature"])
         self.codes = list(config["codes"])
@@ -324,8 +347,14 @@ class Scorer:
 
     # ------------------------------------------------------------------ tokenization
 
+    def request_ids(self, request):
+        """Token ids of a one-question request as the model evaluates it (v3: the joint sequence; v4: separate)."""
+        if self.protocol >= 4:
+            return self.encoder.plan(request, None, "separate")[0].input_ids.tolist()
+        return self.encoder.encode(request).input_ids.tolist()
+
     def question_text(self, question):
-        """The text a question adds after the state in a request of its own, through the end of the template."""
+        """v3: the text a question adds after the state in a request of its own, through the end of the template."""
         t = self.encoder.text({"state": "x", "questions": {"q": question}})
         i = t.find(QUESTION_START)
         if i < 0 or not t[:i].endswith("State:\nx"):
@@ -343,6 +372,8 @@ class Scorer:
 
     def _split(self, state, questions, checks=8):
         """split(), plus the text of the state's last few tokens that every branch starts with."""
+        if self.protocol >= 4:
+            return self._split_chunked(state, questions)
         texts = [self.question_text(q) for q in questions]
         full0 = self.encoder.text({"state": state, "questions": {"q": questions[0]}})
         if not full0.endswith(texts[0]):
@@ -367,6 +398,20 @@ class Scorer:
             raise RuntimeError("expected exactly one readout marker per branch and none in the state")
         return shared, branches, tail
 
+    def _split_chunked(self, state, questions):
+        """v4: the context and the question chunks are tokenized separately, so the split is exact by construction
+        (no tokens merge across it): shared = context with its separator, branch = question chunk with its marker."""
+        request = {"state": state, "questions": {"q": questions[0]}}
+        self.encoder.validate(request)
+        shared = self.encoder.context(request).input_ids.tolist()
+        branches = [self.encoder.question_ids(q) for q in questions]
+        if self.request_ids(request) != shared + branches[0]:
+            raise RuntimeError("split tokens differ from the package's encoder")
+        if self.marker_id in shared or any(b.count(self.marker_id) != 1 or b[-1] != self.marker_id
+                                           for b in branches):
+            raise RuntimeError("expected exactly one readout marker per branch, at its end, and none in the state")
+        return shared, branches, ""
+
     def shorten(self, shared, branches, tail, instructions, fork_at=None):
         """fast mode: move the question text every branch shares into the state, and end branches at the marker.
 
@@ -380,7 +425,8 @@ class Scorer:
             fork_at = fork_text(instructions)
         if not all(t.startswith(fork_at) for t in instructions):
             raise ValueError("every instruction must start with fork_at")
-        ids = self.tok(tail + QUESTION_START + fork_at, add_special_tokens=False)["input_ids"]
+        start = CHUNK_START if self.protocol >= 4 else QUESTION_START
+        ids = self.tok(tail + start + fork_at, add_special_tokens=False)["input_ids"]
         n = min(len(ids), min(len(b) for b in branches) - 1)
         while n > 0 and not all(b[:n] == ids[:n] for b in branches):  # last token may merge with the next text
             n -= 1
@@ -534,6 +580,8 @@ class Scorer:
         self._sync()
         t0 = time.perf_counter()
         if mode == "joint":
+            if self.protocol >= 4:
+                raise ValueError("joint mode is for protocol v3 checkpoints (v1.2); v4 has no such layout")
             plan = self.encoder.plan({"state": state, "questions": {f"q{i}": q for i, q in enumerate(questions)}},
                                      self.joint_max_length)
             seqs = [c.input_ids.tolist() for c in plan]
@@ -581,7 +629,7 @@ class Scorer:
         question = {"type": "choice", "criteria": {o: None for o in options}, "instructions": instruction}
         request = {"state": state, "questions": {"q": question}}
         self.encoder.validate(request)
-        ids = self.encoder.encode(request).input_ids.tolist()
+        ids = self.request_ids(request)
         self._sync()
         t0 = time.perf_counter()
         logits = self._run_packed([ids])[0][0, :len(options)]

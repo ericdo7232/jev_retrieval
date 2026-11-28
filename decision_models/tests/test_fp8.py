@@ -1,8 +1,9 @@
 """CPU tests of pplx/fp8.py and of the scorer's FP8 and chunked-MLP paths (no GPU needed).
 
 The scorer tests use a tiny random Qwen3.5 with the real tokenizer and template. They need the checkpoint's small
-files (tokenizer, configs, source/): set PPLX_TEST_CKPT to a directory holding them, or they are skipped.
-Run:  PPLX_TEST_CKPT=... python -m pytest -q tests
+files (tokenizer, configs, source/): set PPLX_TEST_CKPT to a directory holding them, or they are skipped. Several
+directories separated by os.pathsep (":") run every scorer test on each, e.g. v1.2 (protocol v3) and Flash v1.3 (v4).
+Run:  PPLX_TEST_CKPT=/path/v1.2-small:/path/flash-small python -m pytest -q tests
 """
 import os
 import sys
@@ -76,17 +77,21 @@ def test_supported_on_cpu():
 
 # ---------------------------------------------------------------- scorer with a tiny model
 
-CKPT = os.environ.get("PPLX_TEST_CKPT")
-needs_ckpt = pytest.mark.skipif(not CKPT or not Path(CKPT, "source").exists(),
-                                reason="set PPLX_TEST_CKPT to the checkpoint's small files")
+CKPTS = [c for c in os.environ.get("PPLX_TEST_CKPT", "").split(os.pathsep) if c and Path(c, "source").exists()]
+needs_ckpt = pytest.mark.skipif(not CKPTS, reason="set PPLX_TEST_CKPT to the checkpoint's small files")
 
 
-def tiny_scorer(**kw):
+@pytest.fixture(params=CKPTS or [None], ids=lambda c: Path(c).name if c else "none")
+def ckpt(request):
+    return request.param
+
+
+def tiny_scorer(ckpt, **kw):
     from transformers import AutoConfig
     from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5Model
     from scorer import Scorer
     torch.manual_seed(0)
-    cfg = AutoConfig.from_pretrained(CKPT)
+    cfg = AutoConfig.from_pretrained(ckpt)
     t = cfg.text_config
     t.hidden_size, t.intermediate_size, t.num_hidden_layers = 64, 128, 8
     t.layer_types = ["linear_attention", "linear_attention", "linear_attention", "full_attention"] * 2
@@ -102,7 +107,7 @@ def tiny_scorer(**kw):
                 p.add_(0.1 * torch.randn_like(p))
     readout = torch.nn.Linear(64, 255, bias=False)
     torch.nn.init.normal_(readout.weight, std=0.5)
-    return Scorer(CKPT, backbone=model, readout=readout, backend="torch", devices=["cpu"], budget=900,
+    return Scorer(ckpt, backbone=model, readout=readout, backend="torch", devices=["cpu"], budget=900,
                   dtype=torch.float32, **kw)
 
 
@@ -118,20 +123,20 @@ def max_dmargin(a, b):
 
 
 @needs_ckpt
-def test_mlp_chunking_changes_nothing(workload):
+def test_mlp_chunking_changes_nothing(ckpt, workload):
     state, qs = workload
-    whole = tiny_scorer().score(state, qs, "forked")
-    chunked = tiny_scorer(mlp_chunk=7).score(state, qs, "forked")
+    whole = tiny_scorer(ckpt).score(state, qs, "forked")
+    chunked = tiny_scorer(ckpt, mlp_chunk=7).score(state, qs, "forked")
     assert max_dmargin(whole, chunked) < 1e-4
 
 
 @needs_ckpt
 @pytest.mark.parametrize("mode", fp8.MODES)
-def test_fp8_scorer_uses_fp8_everywhere_and_stays_isolated(workload, mode, monkeypatch):
+def test_fp8_scorer_uses_fp8_everywhere_and_stays_isolated(ckpt, workload, mode, monkeypatch):
     state, qs = workload
-    full = tiny_scorer().score(state, qs, "forked")
+    full = tiny_scorer(ckpt).score(state, qs, "forked")
     monkeypatch.setattr(fp8, "supported", lambda device: mode)
-    s = tiny_scorer(fp8=True, fp8_min_features=16)
+    s = tiny_scorer(ckpt, fp8=True, fp8_min_features=16)
     assert s.fp8_mode == mode
     assert s.fp8_layers == 8 * 3 + 2 * 4 + 6 * 3  # MLP in every layer, q/k/v/o in full, qkv/z/out in linear
     assert str(next(s.backbone.visual.parameters()).device) == "cpu"
@@ -159,16 +164,16 @@ def test_fork_text():
 
 
 @needs_ckpt
-def test_fast_matches_transformers_with_the_same_shortcuts_and_is_isolated(workload):
+def test_fast_matches_transformers_with_the_same_shortcuts_and_is_isolated(ckpt, workload):
     state, qs = workload
-    s = tiny_scorer()
+    s = tiny_scorer(ckpt)
     fast = s.score(state, qs, "fast")
     # Reference: the unmodified Transformers forward on each shortened request, with the shared tokens (state and
     # shared question start) not attending to the branch.
     questions = [{"type": "noul", "instructions": t} for t in qs]
     shared, branches, tail = s._split(state, questions)
     shared, cut = s.shorten(shared, branches, tail, qs)
-    assert all(len(c) <= 22 for c in cut) and all(len(b) >= 48 for b in branches)
+    assert all(len(c) <= 22 for c in cut) and all(len(b) >= (48 if s.protocol == 3 else 30) for b in branches)
     ref = []
     for b in cut:
         n, p = len(shared) + len(b), len(shared)
@@ -189,14 +194,35 @@ def test_fast_matches_transformers_with_the_same_shortcuts_and_is_isolated(workl
 # ---------------------------------------------------------------- multiple choice
 
 @needs_ckpt
-def test_choice_matches_transformers_and_sums_to_one():
-    s = tiny_scorer()
+def test_choice_matches_transformers_and_sums_to_one(ckpt):
+    s = tiny_scorer(ckpt)
     state = "User question: who wrote hey jude\n\nParagraph 1: Hey Jude is a Beatles song.\nParagraph 2: Canberra."
     options = ["Paragraph 1", "Paragraph 2", "Paragraph 3"]
     r = s.choice(state, "Which paragraph answers the user's question?", options)
     assert len(r["p"]) == 3 and abs(sum(r["p"]) - 1) < 1e-5
     q = {"type": "choice", "criteria": {o: None for o in options},
          "instructions": "Which paragraph answers the user's question?"}
-    ids = s.encoder.encode({"state": state, "questions": {"q": q}}).input_ids.tolist()
+    ids = s.request_ids({"state": state, "questions": {"q": q}})
     ref = s._official(ids)[0, :3]
     assert max(abs(a - b) for a, b in zip(r["logits"], ref.tolist())) < 1e-4
+
+
+# ---------------------------------------------------------------- forked scoring against the model's own layouts
+
+@needs_ckpt
+def test_forked_matches_transformers_and_split_matches_the_package(ckpt, workload):
+    """forked = the unmodified Transformers forward on each question's own request with the state not attending to
+    the question; shared + branch is token for token the request the package builds (v4: the separate layout)."""
+    state, qs = workload
+    s = tiny_scorer(ckpt)
+    questions = [{"type": "noul", "instructions": t} for t in qs]
+    shared, branches = s.split(state, questions)
+    for q, b in zip(questions, branches):
+        assert s.request_ids({"state": state, "questions": {"q": q}}) == shared + b
+    forked, masked = s.score(state, qs, "forked"), s.score(state, qs, "official_masked")
+    assert max_dmargin(forked, masked) < 1e-4
+    exact, official = s.score(state, qs, "exact"), s.score(state, qs, "official")
+    assert max_dmargin(exact, official) < 1e-4
+    if s.protocol >= 4:
+        with pytest.raises(ValueError):
+            s.score(state, qs, "joint")

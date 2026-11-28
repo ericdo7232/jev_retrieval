@@ -1,4 +1,5 @@
-"""Cluster smoke test for pplx-decider-v1.2 with forked scoring. Writes results/pplx_smoke_<time>.json.
+"""Cluster smoke test for pplx-decider (v1.2, or Flash v1.3 via --checkpoint) with forked scoring.
+Writes results/pplx_smoke_<time>.json.
 
 Steps (each prints PASS, FAIL or INFO; the exit code is 1 if any step fails):
   load       load the checkpoint and split its layers across the visible GPUs; weights per GPU
@@ -13,7 +14,7 @@ Steps (each prints PASS, FAIL or INFO; the exit code is 1 if any step fails):
   reference  with --reference: this run's answers against an earlier run's (e.g. FP8 against bf16) on the same
              deterministic workloads: |dp| on the kernels, smoke and needle questions, needle ranks and top 5
 
-Usage: python pplx/smoke.py --checkpoint $PPLX_CKPT [--devices cuda:0,cuda:1] [--fp8] [--reference old.json]
+Usage: python pplx/smoke.py --checkpoint $PPLX_CKPT (or $PPLX_FLASH_CKPT) [--devices cuda:0,cuda:1] [--fp8] [--reference old.json]
                             [--skip timing]
 """
 import argparse
@@ -65,7 +66,7 @@ def main():
     skip = set(filter(None, args.skip.split(",")))
     reference = json.loads(Path(args.reference).read_text()) if args.reference else None
 
-    out = {"started": time.strftime("%Y-%m-%d %H:%M:%S"), "torch": torch.__version__, "cuda": torch.version.cuda,
+    out = {"started": time.strftime("%Y-%m-%d %H:%M:%S"), "checkpoint": Path(args.checkpoint).name, "torch": torch.__version__, "cuda": torch.version.cuda,
            "gpus": [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())], "fp8": args.fp8,
            "reference": args.reference, "steps": {}}
     path = Path(args.out) / f"pplx_smoke_{time.strftime('%Y%m%d-%H%M%S')}.json"
