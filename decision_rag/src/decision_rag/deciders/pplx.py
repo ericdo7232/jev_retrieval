@@ -37,22 +37,23 @@ class PplxDecider(DecisionModel):
     name = "pplx-decider"
 
     def __init__(self, checkpoint=None, mode="fast", fp8=False, devices=None, budget=16384, scorer=None,
-                 package=None, compile="layer"):
+                 package=None, compile="layer", readout_fp32=True):
         """mode: "fast", "forked" or "isolated" (see the module docstring). scorer: a built Scorer (for tests);
         otherwise one is loaded from `checkpoint` (default $PPLX_CKPT). package: a built package Decider for
         "isolated" (for tests). compile: the package fast path's torch.compile setting for "isolated" ("layer",
-        "sub" or null for eager, if compiling fails)."""
+        "sub" or null for eager, if compiling fails). readout_fp32: the final readout in float32 (default; bf16
+        logits round thousands of page scores into exact ties); false keeps the package's bf16 readout."""
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}: the other scorer modes are for checking only")
-        self.mode, self.fp8 = mode, fp8
+        self.mode, self.fp8, self.readout_fp32 = mode, fp8, readout_fp32
         self.scorer = self.package = None
+        if str(PPLX_DIR) not in sys.path:
+            sys.path.insert(0, str(PPLX_DIR))
         if mode == "isolated":
             if fp8:
                 raise ValueError("isolated runs the package as shipped, in bf16: set pplx.fp8=false")
             if package is None:
                 checkpoint = _checkpoint(checkpoint)
-                if str(PPLX_DIR) not in sys.path:
-                    sys.path.insert(0, str(PPLX_DIR))
                 from scorer import import_package
                 import_package(checkpoint)
                 from pplx_decider.protocol import PROTOCOL
@@ -63,17 +64,20 @@ class PplxDecider(DecisionModel):
                 package = Decider.from_pretrained(checkpoint, device=device, fast=FastOptions(compile=compile),
                                                   mode="isolated")
                 package.model_name = checkpoint.resolve().name
+            if readout_fp32:
+                from scorer import fp32_readout
+                fp32_readout(package.readout)
             self.package = package
             self.tok = package.processor.tokenizer
             self.max_length = package.max_length
             self.name = getattr(package, "model_name", None) or self.name
             return
         if scorer is None:
-            if str(PPLX_DIR) not in sys.path:
-                sys.path.insert(0, str(PPLX_DIR))
             from scorer import Scorer
-            scorer = Scorer(_checkpoint(checkpoint), devices=devices, budget=budget, fp8=fp8)
+            scorer = Scorer(_checkpoint(checkpoint), devices=devices, budget=budget, fp8=fp8,
+                            readout_fp32=readout_fp32)
         self.scorer = scorer
+        self.readout_fp32 = getattr(scorer, "readout_fp32", readout_fp32)
         self.tok = scorer.tok
         self.name = getattr(scorer, "model_name", None) or self.name
 
@@ -130,9 +134,11 @@ class PplxDecider(DecisionModel):
         return len(self.tok(text, add_special_tokens=False)["input_ids"])
 
     def describe(self) -> dict:
+        readout = "fp32" if self.readout_fp32 else "bf16"
         if self.package is not None:
             return {"name": self.name, "mode": self.mode, "fp8": False, "implementation": "package",
-                    "max_length": self.max_length, "devices": [str(getattr(self.package, "device", "?"))]}
-        return {"name": self.name, "mode": self.mode, "fp8": self.fp8,
+                    "readout": readout, "max_length": self.max_length,
+                    "devices": [str(getattr(self.package, "device", "?"))]}
+        return {"name": self.name, "mode": self.mode, "fp8": self.fp8, "readout": readout,
                 "fp8_kernel": getattr(self.scorer, "fp8_mode", None),
                 "devices": [str(d) for d in getattr(self.scorer, "devices", [])]}

@@ -248,3 +248,21 @@ def test_forked_matches_transformers_and_split_matches_the_package(ckpt, workloa
     if s.protocol >= 4:
         with pytest.raises(ValueError):
             s.score(state, qs, "joint")
+
+
+def test_fp32_readout_breaks_bf16_ties():
+    """bf16 readout logits are rounded to ~3 significant digits: many candidates tie exactly. fp32 keeps them apart
+    and agrees with bf16 to its rounding."""
+    from scorer import fp32_readout
+    torch.manual_seed(0)
+    hidden = (torch.randn(5000, 256) * 3).to(torch.bfloat16)      # final-norm outputs are bf16
+    lin = torch.nn.Linear(256, 2, bias=False).to(torch.bfloat16)
+    with torch.no_grad():
+        lin.weight.mul_(0.5)
+        bf16 = lin(hidden).float()
+        fp32 = fp32_readout(lin)(hidden)
+    margin16, margin32 = bf16[:, 1] - bf16[:, 0], fp32[:, 1] - fp32[:, 0]
+    assert fp32.dtype == torch.float32
+    assert margin16.unique().numel() < 0.7 * len(hidden)              # well over a thousand exact ties
+    assert margin32.unique().numel() > 0.99 * len(hidden)
+    assert (margin16 - margin32).abs().max() < 0.05 * margin32.abs().max()

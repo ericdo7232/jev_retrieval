@@ -228,6 +228,14 @@ class Kernels:
         return dense_attention(q, k, v, cu_q, cu_k, scale, want_lse)
 
 
+def fp32_readout(linear):
+    """Run a readout Linear in float32 (its input cast up first). In bf16 the readout logits are rounded to ~3
+    significant digits, so thousands of candidates tie exactly and ties, not the model, order them."""
+    linear.float()
+    linear.register_forward_pre_hook(lambda module, args: tuple(a.float() for a in args))
+    return linear
+
+
 def _move(x, device):
     if torch.is_tensor(x):
         return x.to(device)
@@ -248,10 +256,12 @@ class Scorer:
     """Loads the checkpoint (or takes a built backbone and readout, for tests) and scores yes/no questions."""
 
     def __init__(self, checkpoint, *, devices=None, backbone=None, readout=None, backend="auto", budget=16384,
-                 joint_max_length=32768, dtype=torch.bfloat16, fp8=False, fp8_min_features=256, mlp_chunk=8192):
+                 joint_max_length=32768, dtype=torch.bfloat16, fp8=False, fp8_min_features=256, mlp_chunk=8192,
+                 readout_fp32=True):
         """fp8: quantize the large projections to FP8 as each layer is placed (needs Ada/Hopper; see fp8.py).
         With fp8 the 27B model fits on one 48 GB GPU. mlp_chunk: tokens per MLP call (bounds peak memory on long
-        states; per-token, so results do not change)."""
+        states; per-token, so results do not change). readout_fp32: the final readout (hidden -> logits, at the
+        markers only) in float32 instead of bf16, so scores are not rounded into ties (see fp32_readout)."""
         checkpoint = Path(checkpoint)
         import_package(checkpoint)
         from transformers import AutoProcessor
@@ -288,7 +298,8 @@ class Scorer:
             readout.load_state_dict(load_file(str(checkpoint / "readout.safetensors")))
         enable_noncausal_full_attention(backbone.language_model)
         self.backbone = backbone.requires_grad_(False).eval()
-        self.readout = readout.requires_grad_(False).eval()
+        self.readout_fp32 = readout_fp32
+        self.readout = (fp32_readout(readout) if readout_fp32 else readout).requires_grad_(False).eval()
         self.lm = backbone.language_model
         self.layers = list(self.lm.layers)
         self.taps = backbone.config.text_config.linear_conv_kernel_dim
