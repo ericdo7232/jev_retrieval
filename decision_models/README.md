@@ -6,7 +6,17 @@ DecisionRAG asks a yes/no question about every candidate (cluster, page, paragra
 
 [`perplexity-ai/pplx-decider-flash-v1.3`](https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3) is a 4B model (Qwen3.5-4B, 32 layers: 24 Gated DeltaNet, 8 full attention), distilled from Perplexity's 27B. Same layer design and readout as v1.2, so forked and fast scoring work unchanged; the scorer reads the prompt protocol from the checkpoint.
 
-- **Size:** ~9 GB in bf16: one A6000 per model copy, on `lil-interns` (not preemptible). About 5–6x less compute per token than the 27B (estimate; the smoke test measures it).
+- **Size:** ~9 GB in bf16 (8.6 GiB loaded; peak ~20 GiB while scoring): one A6000 per model copy, on `lil-interns` (not preemptible).
+- **Smoke test** (1 × A6000, bf16, 2026-11-28, `results/pplx_smoke_20261128-181031.json`): smoke, needle (6/6 rank 1), isolation and fast pass. Kernels: 11 of 12 questions agree with Transformers to < 0.001, one borderline question (p 0.08 vs 0.14) differs by bf16 round-off, so protocol v4 uses the looser max |dp| < 0.1 limit.
+- **Speed** (from the smoke test's workloads, ~4–5k tokens/s; one A6000, DecisionRAG at 10% of clusters):
+
+  | | Per question | 20 questions | 500 questions, 4 A6000s | 500 questions, 8 A6000s |
+  |---|---|---|---|---|
+  | fast | ~1.9 min | ~40 min | ~4 h | ~2 h |
+  | forked | ~2.5 min | ~50 min | ~5 h | ~2.5 h |
+
+  Stage 2 (~10,800 page titles) is about three quarters of the time: fast 11 s stage 1, 85 s stage 2, 13 s stage 3, ~2 s rerank. Add ~3 min per job for loading plus ~1 min of warm-up on the first calls. v1.2 (27B) on 2 × A6000: ~15 min per question forked, so Flash forked is ~6x faster per question on half the GPUs. **Measured** on the 20-question DecisionRAG pilot (2026-11-29): median 99 s per question fast (p95 335 s), 140 s forked, ~475k and ~680k tokens per question.
+- **Fast vs forked:** fast mode is only 1.4x faster here (Flash's questions are already short) and changes some answers (mean |dp| 0.026, max 0.72; top-5 overlap 3.8/5 on the needle check, gold still rank 1). The pilot runs both.
 - **Protocol v4:** the context (template, state, `<|fim_middle|>`) and each question (`Question:\n`, instruction, options, `<|fim_suffix|>`) are tokenized separately, and nothing follows the marker. The model's evaluated computation is one sequence per question (context + question); forked scoring reproduces it except that the state does not see the question, as with v1.2. Joint mode is v1.2 only.
 - **Tokens per yes/no question:** ~35 forked (v1.2: ~52), ~19 fast (v1.2: ~20).
 - **Quality:** no published retrieval numbers; the card says to use it "when latency or cost matters more than the last points of accuracy". Compare it with v1.2 on the DecisionRAG pilot.

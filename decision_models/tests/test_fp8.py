@@ -87,9 +87,32 @@ def ckpt(request):
 
 
 def tiny_scorer(ckpt, **kw):
+    from scorer import Scorer
+    model, readout = tiny_model(ckpt)
+    return Scorer(ckpt, backbone=model, readout=readout, backend="torch", devices=["cpu"], budget=900,
+                  dtype=torch.float32, **kw)
+
+
+def tiny_package(ckpt, mode="isolated", **kw):
+    """The checkpoint's own package Decider (reference path, CPU) on the same tiny random weights as tiny_scorer."""
+    from scorer import import_package
+    import_package(ckpt)
+    import pplx_decider.model as pm
+    model, readout = tiny_model(ckpt)
+    saved = pm._backbone, pm.load_file
+    pm._backbone, pm.load_file = (lambda *a: model), (lambda *a: readout.state_dict())
+    try:
+        d = pm.Decider.from_pretrained(ckpt, device="cpu", mode=mode, locate=False, **kw)
+    finally:
+        pm._backbone, pm.load_file = saved
+    d.model_name = Path(ckpt).resolve().name
+    return d
+
+
+def tiny_model(ckpt):
+    """A small random Qwen3.5 backbone with the checkpoint's config otherwise, and a random readout (seeded)."""
     from transformers import AutoConfig
     from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5Model
-    from scorer import Scorer
     torch.manual_seed(0)
     cfg = AutoConfig.from_pretrained(ckpt)
     t = cfg.text_config
@@ -107,8 +130,7 @@ def tiny_scorer(ckpt, **kw):
                 p.add_(0.1 * torch.randn_like(p))
     readout = torch.nn.Linear(64, 255, bias=False)
     torch.nn.init.normal_(readout.weight, std=0.5)
-    return Scorer(ckpt, backbone=model, readout=readout, backend="torch", devices=["cpu"], budget=900,
-                  dtype=torch.float32, **kw)
+    return model, readout
 
 
 @pytest.fixture(scope="module")

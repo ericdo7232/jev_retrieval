@@ -83,13 +83,84 @@ print("ok")
 """
 
 
-@pytest.mark.skipif(not CKPTS, reason="set PPLX_TEST_CKPT to the checkpoint's small files")
-@pytest.mark.parametrize("ckpt", CKPTS, ids=lambda c: Path(c).name)
-def test_pplx_decider_matches_the_scorer(ckpt):
+ISOLATED_CHECK = """
+import sys
+sys.path[:0] = [sys.argv[1], sys.argv[2], sys.argv[3]]
+from test_fp8 import tiny_scorer, tiny_package
+from test_deciders import page_request
+from decision_rag.deciders import BinaryRequest, ChoiceRequest, render
+from decision_rag.deciders.pplx import PplxDecider
+s = tiny_scorer(sys.argv[4])
+if s.protocol < 4:
+    try:
+        PplxDecider(checkpoint=sys.argv[4], mode="isolated")
+        raise AssertionError("isolated accepted on a v3 checkpoint")
+    except ValueError:
+        print("ok")
+    sys.exit()
+pkg = tiny_package(sys.argv[4])
+d = PplxDecider(package=pkg, mode="isolated")
+desc = d.describe()
+assert desc["name"] == s.model_name and desc["mode"] == "isolated" and desc["implementation"] == "package"
+req = page_request()
+one = BinaryRequest(req.query, req.candidates[:1], req.question)
+
+# One question: isolated is the evaluated computation (separate), so it equals our exact mode.
+r = d.binary([one])
+exact = s.score(render(one.query, one.candidates), one.questions(), "exact")
+assert abs(r.p[0][0] - exact["p"][0]) < 1e-4, (r.p, exact["p"])
+
+# Several questions: one sequence per request; the answers are the package's own.
+r = d.binary([req, one])
+direct = pkg.decide([PplxDecider.binary_request(req), PplxDecider.binary_request(one)])
+assert r.p[0] == [direct[0]["answers"][f"q{i}"]["noul"] for i in range(3)] and len(r.p[1]) == 1
+assert r.usage.requests == 2 and r.usage.questions == 4
+assert r.usage.tokens == sum(x["usage"]["input_tokens"] for x in direct)
+assert direct[0]["usage"]["sequences"] == 1
+# ... and they differ from the separate answers (the state sees every question), but only through the state.
+exact3 = s.score(render(req.query, req.candidates), req.questions(), "exact")
+assert max(abs(a - b) for a, b in zip(r.p[0], exact3["p"])) > 1e-6
+
+# Over max_length: the package splits the questions into halves, each part re-reading the whole state.
+first = PplxDecider.binary_request(req)
+first["questions"] = {"q0": first["questions"]["q0"]}
+small = tiny_package(sys.argv[4], max_length=len(s.request_ids(first)) + 2)   # room for one question only
+split = PplxDecider(package=small, mode="isolated").binary([req])
+resp = small.decide(PplxDecider.binary_request(req))
+assert resp["usage"]["sequences"] == 3 and len(split.p[0]) == 3
+assert max(abs(a - b) for a, b in zip(split.p[0], exact3["p"])) < 1e-4  # one question per part: separate
+
+# Multiple choice: one question, so the package and our scorer compute the same thing.
+c = d.choice([ChoiceRequest(req.query, req.candidates, "Which page has the answer?")])
+ours = s.choice(render(req.query, req.candidates), "Which page has the answer?", ["Page 1", "Page 2", "Page 3"])
+assert max(abs(a - b) for a, b in zip(c.p[0], ours["p"])) < 1e-4 and abs(sum(c.p[0]) - 1) < 1e-5
+assert d.count_tokens("Hey Jude") > 0
+try:
+    PplxDecider(package=pkg, mode="isolated", fp8=True)
+    raise AssertionError("fp8 accepted")
+except ValueError:
+    pass
+print("ok")
+"""
+
+
+def run_check(script, ckpt):
     """In a subprocess: torch can deadlock on macOS after faiss (other tests) has used OpenMP in this process."""
     import subprocess
     here = Path(__file__).resolve().parent
     paths = [str(here.parents[1] / "decision_models" / "tests"), str(here), str(here.parent / "src")]
-    r = subprocess.run([sys.executable, "-c", PPLX_CHECK, *paths, ckpt], capture_output=True, text=True, timeout=600,
+    r = subprocess.run([sys.executable, "-c", script, *paths, ckpt], capture_output=True, text=True, timeout=600,
                        env={**os.environ, "KMP_DUPLICATE_LIB_OK": "TRUE"})
     assert r.returncode == 0 and r.stdout.strip().endswith("ok"), r.stderr[-3000:]
+
+
+@pytest.mark.skipif(not CKPTS, reason="set PPLX_TEST_CKPT to the checkpoint's small files")
+@pytest.mark.parametrize("ckpt", CKPTS, ids=lambda c: Path(c).name)
+def test_pplx_decider_matches_the_scorer(ckpt):
+    run_check(PPLX_CHECK, ckpt)
+
+
+@pytest.mark.skipif(not CKPTS, reason="set PPLX_TEST_CKPT to the checkpoint's small files")
+@pytest.mark.parametrize("ckpt", CKPTS, ids=lambda c: Path(c).name)
+def test_isolated_mode_runs_the_package_as_shipped(ckpt):
+    run_check(ISOLATED_CHECK, ckpt)

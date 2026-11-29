@@ -47,7 +47,7 @@ decider:                          # the decision model the navigator uses (src/d
   backend: pplx                   # pplx | jev (not written yet) | fake (keyword overlap, for tests)
   pplx:
     checkpoint: null              # default: $PPLX_CKPT (v1.2, 27B); Flash v1.3 (4B): slurm/navigate-flash.sub
-    mode: fast                    # fast (shortened branches, ~2x fewer tokens) | forked
+    mode: fast                    # fast (shortened branches, ~2x fewer tokens) | forked | isolated (Flash only: the package as shipped, no shortcuts of ours)
     fp8: true                     # RTX 6000 Ada; false on A6000s (bf16, split across 2 GPUs)
     devices: null                 # default: every visible GPU
     budget: 16384                 # tokens per forward pass

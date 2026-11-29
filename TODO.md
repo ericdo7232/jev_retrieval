@@ -8,10 +8,12 @@ Status as of 2026-11-28. Plan and decisions: [decision_rag/IMPLEMENTATION.md](de
 |---|---|---|
 | F1 | Download pplx-decider-flash-v1.3 (4B) | Done |
 | F2 | Flash smoke test on 1 × A6000 (speed, needle, fast mode) | Done: all pass (kernels after the Flash threshold fix); ~1.9 min/question fast, ~2.5 forked |
-| F3 | 20-question pilots with Flash on 1 × A6000 (fast and forked) | **#3** |
+| F3 | 20-question pilots with Flash on 1 × A6000 (fast and forked) | Done: fast 60.0 / 80.0 / 72.1 (Hit@1 / R@10 / nDCG@10), 99 s median; forked 50.0 / 70.0 / 62.7, 140 s. Fast chosen |
+| F4 | Flash on 100, then 500 questions (fast, 4 × A6000) | Not blocked: commands in F below |
+| F5 | Baseline: Flash as shipped (package, `isolated`, no shortcuts of ours), 20 questions | Not blocked: built and CPU-tested; command in F below |
 | 1 | Ada smoke test (FP8, fast mode, timing) | Preempted; resubmit only if we still want v1.2 on Ada |
 | 2 | Fast-mode check on the A6000s (bf16) | Not blocked |
-| 3 | Describe rerun with the paper's prompt + e5 cluster check | ⏳ **Submitted, running**: check `logs/drag-hierarchy-*.out` |
+| 3 | Describe rerun with the paper's prompt + e5 cluster check | Done (job 949797, Nov 23): trees usable; vLLM fell back to transformers, ~100 descriptions per seed cut at 30 words |
 | 4 | 20-question pilot on 2 × A6000 | **#3** finishing; then submit (command below) |
 | 5 | A6000 version of the navigation job | Done: `slurm/navigate-a6000.sub` |
 | 6 | First 100 questions | **#4** |
@@ -31,7 +33,9 @@ A 4B decision model distilled from Perplexity's 27B, same layer design, ~9 GB: o
 - **F1, download** (from `decision_models/`, CPU, ~10 min): `sbatch slurm/setup-flash.sub`. Check: `tail logs/pplx-setup-flash-*.out` ends with `Done. Checkpoint: ...pplx-decider-flash-v1.3`.
 - **F2, smoke test** (from `decision_models/`, 1 × A6000): `sbatch slurm/pplx-smoke-flash.sub`, then `grep -nE "PASS|FAIL|INFO|Traceback" logs/pplx-smoke-flash-*.out`. Look for: `kernels`, `smoke`, `needle`, `isolation`, `fast` PASS; `timing` gives seconds per question (its estimate assumes 15% of clusters; we keep 10%, about ⅓ less).
 - **F3, pilots** (from `decision_rag/`, after #3; ~40 and ~50 min): `sbatch slurm/navigate-flash.sub --run pilot20-flash --questions 20` and `sbatch slurm/navigate-flash.sub --run pilot20-flash-forked --questions 20 --set pplx.mode=forked`; metrics: `~/scratch/decision_rag/.venv/bin/python scripts/evaluate.py --run pilot20-flash` (and `pilot20-flash-forked`).
-- **Then:** if Flash is close enough to v1.2 (or good enough on its own), run 100 / 500 questions sharded over A6000s: `sbatch --array=0-3 slurm/navigate-flash.sub --run nq500-flash`. jev_rag would use it too.
+- **F3 results (2026-11-29, 20 questions):** fast Hit@1 60.0, R@10 80.0, nDCG@10 72.1 (paper with Jev: 65.4 / 86.7 / 76.0); forked 50.0 / 70.0 / 62.7. Gold cluster kept 100% in both; the gold page is lost at stage 2 (top 30 pages) for 3 of 20, the gold paragraph at stage 3 selection for 1 more. Median 99 s per question fast (p95 335 s), 140 s forked. Forked is not better (the gap is 2 questions, noise at n = 20), so fast it is.
+- **F5, Flash as shipped** (from `decision_rag/`, 1 × A6000, est. 6–7 min per question, ~2–2.5 h): `sbatch slurm/navigate-flash.sub --run pilot20-flash-isolated --questions 20 --set pplx.mode=isolated`. Runs the checkpoint's own `Decider(mode="isolated", fast=True)`: one sequence per request (the state sees every question, each question sees the state and itself), requests over 32,768 tokens split in halves, each part re-reading the state (stage 2 requests: ~8 parts, ~3x forked's tokens). If torch.compile fails: add `--set pplx.compile=null` and use a new `--run` name. Compare with `pilot20-flash` / `-forked` on the same 20 questions.
+- **F4, 100 then 500 questions** (from `decision_rag/`, fast, 4 × A6000): optionally reuse the pilot's 20 (`mkdir -p ~/scratch/decision_rag/runs/nq500-flash && cp ~/scratch/decision_rag/runs/pilot20-flash/results-0of1.jsonl ~/scratch/decision_rag/runs/nq500-flash/`), then `sbatch --array=0-3 slurm/navigate-flash.sub --run nq500-flash --questions 100` (~40 min); later the same with `--questions 500` (~3 h; finished questions are skipped). jev_rag would use Flash too.
 
 ### 1. Ada smoke test ⏳ submitted
 Checks that pplx runs in FP8 on one RTX 6000 Ada, measures seconds per question for `forked` and `fast` mode, compares FP8 answers with the bf16 A6000 run, and compares `fast` with `forked` on 1,200 needle questions.
