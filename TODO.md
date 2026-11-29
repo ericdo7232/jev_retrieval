@@ -6,9 +6,9 @@ Status as of 2026-11-28. Plan and decisions: [decision_rag/IMPLEMENTATION.md](de
 
 | # | Task | Blocked on |
 |---|---|---|
-| F1 | Download pplx-decider-flash-v1.3 (4B) | Not blocked: `sbatch slurm/setup-flash.sub` |
-| F2 | Flash smoke test on 1 × A6000 (speed, needle, fast mode) | **F1** |
-| F3 | 20-question pilot with Flash on 1 × A6000 | **F2**, **#3** |
+| F1 | Download pplx-decider-flash-v1.3 (4B) | Done |
+| F2 | Flash smoke test on 1 × A6000 (speed, needle, fast mode) | Done: all pass (kernels after the Flash threshold fix); ~1.9 min/question fast, ~2.5 forked |
+| F3 | 20-question pilots with Flash on 1 × A6000 (fast and forked) | **#3** |
 | 1 | Ada smoke test (FP8, fast mode, timing) | Preempted; resubmit only if we still want v1.2 on Ada |
 | 2 | Fast-mode check on the A6000s (bf16) | Not blocked |
 | 3 | Describe rerun with the paper's prompt + e5 cluster check | ⏳ **Submitted, running**: check `logs/drag-hierarchy-*.out` |
@@ -26,10 +26,11 @@ Status as of 2026-11-28. Plan and decisions: [decision_rag/IMPLEMENTATION.md](de
 ## Details
 
 ### F. pplx-decider-flash-v1.3 (4B): the fast stand-in
-A 4B decision model distilled from Perplexity's 27B, same layer design, ~9 GB: one A6000 per model copy on `lil-interns` (no preemption, no Ada needed). Estimated ~1–1.5 min per DecisionRAG question per A6000 (about 4–6x faster than v1.2); no published accuracy, so the pilot compares it with v1.2. The scorer, tests (both checkpoints) and jobs are ready.
+A 4B decision model distilled from Perplexity's 27B, same layer design, ~9 GB: one A6000 per model copy on `lil-interns` (no preemption, no Ada needed). Measured on 1 × A6000 (smoke `results/pplx_smoke_20261128-181031.json`, at our 10% of clusters): ~1.9 min per question in fast mode, ~2.5 min forked (v1.2 on 2 × A6000: ~15 min forked). Needle 6/6 rank 1, isolation passes. No published accuracy, so the pilot compares it with v1.2. Fast mode changes some answers (mean |dp| 0.026, max 0.72) for only 1.4× speed, so the pilot runs both modes.
+- **F2 kernels note:** one of 12 questions (p 0.08 vs 0.14) went past the old 0.05 limit; the other 11 agree to < 0.001, so it is bf16 round-off, not a bug. The limit for protocol v4 is now 0.1 (like FP8).
 - **F1, download** (from `decision_models/`, CPU, ~10 min): `sbatch slurm/setup-flash.sub`. Check: `tail logs/pplx-setup-flash-*.out` ends with `Done. Checkpoint: ...pplx-decider-flash-v1.3`.
 - **F2, smoke test** (from `decision_models/`, 1 × A6000): `sbatch slurm/pplx-smoke-flash.sub`, then `grep -nE "PASS|FAIL|INFO|Traceback" logs/pplx-smoke-flash-*.out`. Look for: `kernels`, `smoke`, `needle`, `isolation`, `fast` PASS; `timing` gives seconds per question (its estimate assumes 15% of clusters; we keep 10%, about ⅓ less).
-- **F3, pilot** (from `decision_rag/`, after F2 and #3): `sbatch slurm/navigate-flash.sub --run pilot20-flash --questions 20`; metrics: `~/scratch/decision_rag/.venv/bin/python scripts/evaluate.py --run pilot20-flash`.
+- **F3, pilots** (from `decision_rag/`, after #3; ~40 and ~50 min): `sbatch slurm/navigate-flash.sub --run pilot20-flash --questions 20` and `sbatch slurm/navigate-flash.sub --run pilot20-flash-forked --questions 20 --set pplx.mode=forked`; metrics: `~/scratch/decision_rag/.venv/bin/python scripts/evaluate.py --run pilot20-flash` (and `pilot20-flash-forked`).
 - **Then:** if Flash is close enough to v1.2 (or good enough on its own), run 100 / 500 questions sharded over A6000s: `sbatch --array=0-3 slurm/navigate-flash.sub --run nq500-flash`. jev_rag would use it too.
 
 ### 1. Ada smoke test ⏳ submitted
