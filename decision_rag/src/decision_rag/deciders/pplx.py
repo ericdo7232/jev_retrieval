@@ -9,9 +9,11 @@ Modes:
   fast, forked  our scorer (decision_models/README.md): one cached state per request, every question a branch.
   isolated      the package's Decider(mode="isolated", fast=True) as shipped (protocol v4 checkpoints only): each
                 request is one sequence, state then all its questions; each question sees the state and itself, the
-                state sees every question (the training layout, and what the hosted API does). Requests over the
-                package's max_length (32,768 tokens) are split into halves until they fit, each part re-reading the
-                whole state. The baseline for what our shortcuts cost.
+                state sees every question (the training layout, and what the hosted API does). Requests over
+                max_length are split into halves until they fit, each part re-reading the
+                whole state. The baseline for what our shortcuts cost. We raise max_length to 65,536 (the
+                paragraph stage's state alone is ~46k tokens); the model was trained up to 30,720, and so are
+                fast and forked past it on that stage.
 """
 from __future__ import annotations
 
@@ -37,12 +39,14 @@ class PplxDecider(DecisionModel):
     name = "pplx-decider"
 
     def __init__(self, checkpoint=None, mode="fast", fp8=False, devices=None, budget=16384, scorer=None,
-                 package=None, compile="layer", readout_fp32=True):
+                 package=None, compile="layer", readout_fp32=True, max_length=65536):
         """mode: "fast", "forked" or "isolated" (see the module docstring). scorer: a built Scorer (for tests);
         otherwise one is loaded from `checkpoint` (default $PPLX_CKPT). package: a built package Decider for
         "isolated" (for tests). compile: the package fast path's torch.compile setting for "isolated" ("layer",
         "sub" or null for eager, if compiling fails). readout_fp32: the final readout in float32 (default; bf16
-        logits round thousands of page scores into exact ties); false keeps the package's bf16 readout."""
+        logits round thousands of page scores into exact ties); false keeps the package's bf16 readout.
+        max_length: the package's per-sequence limit for "isolated" (its default, 32,768, rejects the paragraph
+        stage, whose state alone is ~46k tokens; our scorer has no limit, so this keeps the inputs the same)."""
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}: the other scorer modes are for checking only")
         self.mode, self.fp8, self.readout_fp32 = mode, fp8, readout_fp32
@@ -62,7 +66,7 @@ class PplxDecider(DecisionModel):
                 from pplx_decider import Decider, FastOptions
                 device = (devices or ["cuda"])[0]
                 package = Decider.from_pretrained(checkpoint, device=device, fast=FastOptions(compile=compile),
-                                                  mode="isolated")
+                                                  mode="isolated", max_length=max_length)
                 package.model_name = checkpoint.resolve().name
             if readout_fp32:
                 from scorer import fp32_readout
