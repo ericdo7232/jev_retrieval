@@ -13,7 +13,10 @@ Modes:
                 max_length are split into halves until they fit, each part re-reading the
                 whole state. The baseline for what our shortcuts cost. We raise max_length to 65,536 (the
                 paragraph stage's state alone is ~46k tokens); the model was trained up to 30,720, and so are
-                fast and forked past it on that stage.
+                fast and forked past it on that stage. The package's attention copies the state's keys once per
+                question (memory ~ questions x state tokens: 49.5 GiB for one stage-3 request), so we also split a
+                request's questions into parts of at most key_budget / state tokens questions: the package's own
+                split rule (each part re-reads the whole state), triggered by memory as well as length.
 """
 from __future__ import annotations
 
@@ -39,17 +42,19 @@ class PplxDecider(DecisionModel):
     name = "pplx-decider"
 
     def __init__(self, checkpoint=None, mode="fast", fp8=False, devices=None, budget=16384, scorer=None,
-                 package=None, compile="layer", readout_fp32=True, max_length=65536):
+                 package=None, compile="layer", readout_fp32=True, max_length=65536, key_budget=3_000_000):
         """mode: "fast", "forked" or "isolated" (see the module docstring). scorer: a built Scorer (for tests);
         otherwise one is loaded from `checkpoint` (default $PPLX_CKPT). package: a built package Decider for
         "isolated" (for tests). compile: the package fast path's torch.compile setting for "isolated" ("layer",
         "sub" or null for eager, if compiling fails). readout_fp32: the final readout in float32 (default; bf16
         logits round thousands of page scores into exact ties); false keeps the package's bf16 readout.
         max_length: the package's per-sequence limit for "isolated" (its default, 32,768, rejects the paragraph
-        stage, whose state alone is ~46k tokens; our scorer has no limit, so this keeps the inputs the same)."""
+        stage, whose state alone is ~46k tokens; our scorer has no limit, so this keeps the inputs the same).
+        key_budget: "isolated" only, state keys copied per sequence (questions x state tokens; 2 KiB each for K and
+        again for V on Flash, so 3M is ~12 GiB); a request over it is split into parts by question."""
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}: the other scorer modes are for checking only")
-        self.mode, self.fp8, self.readout_fp32 = mode, fp8, readout_fp32
+        self.mode, self.fp8, self.readout_fp32, self.key_budget = mode, fp8, readout_fp32, key_budget
         self.scorer = self.package = None
         if str(PPLX_DIR) not in sys.path:
             sys.path.insert(0, str(PPLX_DIR))
@@ -98,10 +103,26 @@ class PplxDecider(DecisionModel):
                 "questions": {"q": {"type": "choice", "criteria": {o.label: None for o in r.options},
                                     "instructions": r.question}}}
 
+    def _parts(self, request):
+        """The request's questions in parts of at most key_budget / state-tokens questions, each with the whole
+        state (see the module docstring)."""
+        per = max(1, self.key_budget // max(1, self.count_tokens(request["state"])))
+        items = list(request["questions"].items())
+        return [{**request, "questions": dict(items[i:i + per])} for i in range(0, len(items), per)]
+
     def _decide(self, requests):
+        """One package call for all requests (split into parts); per request, the merged answers and token count."""
+        parts = [self._parts(r) for r in requests]
         t0 = time.perf_counter()
-        responses = self.package.decide(requests)
-        return responses, time.perf_counter() - t0
+        responses = self.package.decide([p for ps in parts for p in ps])
+        seconds = time.perf_counter() - t0
+        out, it = [], iter(responses)
+        for ps in parts:
+            got = [next(it) for _ in ps]
+            out.append({"answers": {k: v for g in got for k, v in g["answers"].items()},
+                        "usage": {"input_tokens": sum(g["usage"]["input_tokens"] for g in got),
+                                  "sequences": sum(g["usage"].get("sequences", 1) for g in got)}})
+        return out, seconds
 
     # ------------------------------------------------------------------ interface
 
@@ -141,7 +162,7 @@ class PplxDecider(DecisionModel):
         readout = "fp32" if self.readout_fp32 else "bf16"
         if self.package is not None:
             return {"name": self.name, "mode": self.mode, "fp8": False, "implementation": "package",
-                    "readout": readout, "max_length": self.max_length,
+                    "readout": readout, "max_length": self.max_length, "key_budget": self.key_budget,
                     "devices": [str(getattr(self.package, "device", "?"))]}
         return {"name": self.name, "mode": self.mode, "fp8": self.fp8, "readout": readout,
                 "fp8_kernel": getattr(self.scorer, "fp8_mode", None),

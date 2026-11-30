@@ -52,6 +52,7 @@ decider:                          # the decision model the navigator uses (src/d
     devices: null                 # default: every visible GPU
     budget: 16384                 # tokens per forward pass
     max_length: 65536             # isolated only: tokens per sequence (package default 32,768; stage 3's state is ~46k)
+    key_budget: 3000000           # isolated only: questions x state tokens per part (the package copies the state's keys per question; 3M ~ 12 GiB)
   fake: {}
 
 check:                            # quick e5 routing check of the trees (scripts/build_hierarchy.py --steps check)

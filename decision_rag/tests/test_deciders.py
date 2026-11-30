@@ -130,6 +130,16 @@ resp = small.decide(PplxDecider.binary_request(req))
 assert resp["usage"]["sequences"] == 3 and len(split.p[0]) == 3
 assert max(abs(a - b) for a, b in zip(split.p[0], exact3["p"])) < 1e-4  # one question per part: separate
 
+# Over key_budget (questions x state tokens): our split, same rule; one question per part here, so separate again.
+n_state = d.count_tokens(first["state"])
+kb = PplxDecider(package=pkg, mode="isolated", key_budget=n_state)
+parts = kb._parts(PplxDecider.binary_request(req))
+assert [len(p["questions"]) for p in parts] == [1, 1, 1] and all(p["state"] == first["state"] for p in parts)
+by_keys = kb.binary([req, one])
+assert max(abs(a - b) for a, b in zip(by_keys.p[0], exact3["p"])) < 1e-4 and len(by_keys.p[1]) == 1
+assert by_keys.usage.tokens > r.usage.tokens  # each part re-reads the state
+assert PplxDecider(package=pkg, mode="isolated", key_budget=2 * n_state)._parts(PplxDecider.binary_request(req))[0]["questions"].keys() == {"q0", "q1"}
+
 # Multiple choice: one question, so the package and our scorer compute the same thing.
 c = d.choice([ChoiceRequest(req.query, req.candidates, "Which page has the answer?")])
 ours = s.choice(render(req.query, req.candidates), "Which page has the answer?", ["Page 1", "Page 2", "Page 3"])
