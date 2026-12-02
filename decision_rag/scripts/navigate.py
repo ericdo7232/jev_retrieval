@@ -6,6 +6,7 @@
   --shard 2/8         this job's share: questions i, i+n, i+2n, ... (0-based); default 0/1
   --backend fake      override config decider.backend (fake: keyword overlap, for a dry run without a GPU)
   --set pplx.fp8=false   override a decider setting (repeatable), e.g. bf16 on A6000s: --set pplx.fp8=false
+  --set navigate.page_request_tokens=5000   override a navigation setting (recorded in run.json)
 
 Questions already in the run's results files are skipped, so a preempted or failed job can simply be resubmitted.
 """
@@ -42,13 +43,19 @@ def git_commit():
 
 
 def apply_sets(cfg, sets):
-    """--set backend.key=value (value parsed as YAML: false, 16384, null, ...) into cfg["decider"]."""
+    """--set backend.key=value (value parsed as YAML: false, 16384, null, ...) into cfg["decider"]; --set
+    navigate.key=value into cfg["navigate"] (existing keys only, so a typo fails)."""
     import yaml
     for s in sets:
         path, eq, value = s.partition("=")
         backend, dot, key = path.partition(".")
         if not (eq and dot and backend and key):
             raise SystemExit(f"--set needs backend.key=value, got {s!r}")
+        if backend == "navigate":
+            if key not in cfg["navigate"]:
+                raise SystemExit(f"--set {s!r}: no navigate.{key} in config.yaml")
+            cfg["navigate"][key] = yaml.safe_load(value)
+            continue
         if not cfg["decider"].get(backend):
             cfg["decider"][backend] = {}
         cfg["decider"][backend][key] = yaml.safe_load(value)

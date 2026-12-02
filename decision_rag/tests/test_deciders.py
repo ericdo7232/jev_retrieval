@@ -140,6 +140,16 @@ assert max(abs(a - b) for a, b in zip(by_keys.p[0], exact3["p"])) < 1e-4 and len
 assert by_keys.usage.tokens > r.usage.tokens  # each part re-reads the state
 assert PplxDecider(package=pkg, mode="isolated", key_budget=2 * n_state)._parts(PplxDecider.binary_request(req))[0]["questions"].keys() == {"q0", "q1"}
 
+# isolated-fast: never split by key_budget (no copies), so the whole request is one sequence: the package's answers.
+# (On CPU the package runs its reference path; the merged attention itself is tested in decision_models.)
+mf = PplxDecider(package=pkg, mode="isolated-fast", key_budget=n_state)
+assert mf.key_budget is None and mf.describe()["mode"] == "isolated-fast" and mf.describe()["key_budget"] is None
+assert mf._parts(PplxDecider.binary_request(req)) == [PplxDecider.binary_request(req)]
+whole = mf.binary([req, one])
+assert whole.p == r.p and whole.usage.tokens == r.usage.tokens
+import iso_merged
+assert not iso_merged.enabled()  # switched off again after each call
+
 # Multiple choice: one question, so the package and our scorer compute the same thing.
 c = d.choice([ChoiceRequest(req.query, req.candidates, "Which page has the answer?")])
 ours = s.choice(render(req.query, req.candidates), "Which page has the answer?", ["Page 1", "Page 2", "Page 3"])

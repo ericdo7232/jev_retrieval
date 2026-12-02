@@ -17,6 +17,11 @@ Modes:
                 question (memory ~ questions x state tokens: 49.5 GiB for one stage-3 request), so we also split a
                 request's questions into parts of at most key_budget / state tokens questions: the package's own
                 split rule (each part re-reads the whole state), triggered by memory as well as length.
+  isolated-fast the same computation as isolated without the copies (decision_models/pplx/iso_merged.py): each
+                question's attention is split into "against the shared state" and "against itself", merged by
+                log-sum-exp (exact). No key_budget split, so a request is one sequence up to max_length, and the
+                state sees every question of the request (isolated with key_budget saw only its part's questions).
+                Checked against isolated's copies on the GPU at startup.
 """
 from __future__ import annotations
 
@@ -28,7 +33,8 @@ from pathlib import Path
 from .base import BinaryRequest, ChoiceRequest, DecisionModel, Result, Usage, render
 
 PPLX_DIR = Path(__file__).resolve().parents[4] / "decision_models" / "pplx"
-MODES = ("fast", "forked", "isolated")
+MODES = ("fast", "forked", "isolated", "isolated-fast")
+PACKAGE_MODES = ("isolated", "isolated-fast")
 
 
 def _checkpoint(checkpoint):
@@ -51,27 +57,37 @@ class PplxDecider(DecisionModel):
         max_length: the package's per-sequence limit for "isolated" (its default, 32,768, rejects the paragraph
         stage, whose state alone is ~46k tokens; our scorer has no limit, so this keeps the inputs the same).
         key_budget: "isolated" only, state keys copied per sequence (questions x state tokens; 2 KiB each for K and
-        again for V on Flash, so 3M is ~12 GiB); a request over it is split into parts by question."""
+        again for V on Flash, so 3M is ~12 GiB); a request over it is split into parts by question. Not used by
+        "isolated-fast", which has no copies."""
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}: the other scorer modes are for checking only")
-        self.mode, self.fp8, self.readout_fp32, self.key_budget = mode, fp8, readout_fp32, key_budget
+        merged = mode == "isolated-fast"
+        self.mode, self.fp8, self.readout_fp32 = mode, fp8, readout_fp32
+        self.key_budget = None if merged else key_budget
         self.scorer = self.package = None
         if str(PPLX_DIR) not in sys.path:
             sys.path.insert(0, str(PPLX_DIR))
-        if mode == "isolated":
+        if mode in PACKAGE_MODES:
             if fp8:
-                raise ValueError("isolated runs the package as shipped, in bf16: set pplx.fp8=false")
-            if package is None:
+                raise ValueError(f"{mode} runs the package in bf16: set pplx.fp8=false")
+            built = package is None
+            if built:
                 checkpoint = _checkpoint(checkpoint)
                 from scorer import import_package
                 import_package(checkpoint)
                 from pplx_decider.protocol import PROTOCOL
                 if int(PROTOCOL["version"]) < 4:
-                    raise ValueError("isolated mode needs a protocol v4 checkpoint (pplx-decider-*-v1.3)")
+                    raise ValueError(f"{mode} mode needs a protocol v4 checkpoint (pplx-decider-*-v1.3)")
                 from pplx_decider import Decider, FastOptions
+                if merged:  # before the Decider is built: its fast path compiles last_layer_at at construction
+                    import iso_merged
+                    import pplx_decider.fast
+                    iso_merged.install(pplx_decider.fast)
+                # without the copies, long packs fit: compile them too (the package runs packs over the budget eager)
+                fast = FastOptions(compile=compile, **({"token_budget": max(32768, max_length)} if merged else {}))
                 device = (devices or ["cuda"])[0]
-                package = Decider.from_pretrained(checkpoint, device=device, fast=FastOptions(compile=compile),
-                                                  mode="isolated", max_length=max_length)
+                package = Decider.from_pretrained(checkpoint, device=device, fast=fast, mode="isolated",
+                                                  max_length=max_length)
                 package.model_name = checkpoint.resolve().name
             if readout_fp32:
                 from scorer import fp32_readout
@@ -80,6 +96,8 @@ class PplxDecider(DecisionModel):
             self.tok = package.processor.tokenizer
             self.max_length = package.max_length
             self.name = getattr(package, "model_name", None) or self.name
+            if merged and built:
+                self.self_check()
             return
         if scorer is None:
             from scorer import Scorer
@@ -103,9 +121,39 @@ class PplxDecider(DecisionModel):
                 "questions": {"q": {"type": "choice", "criteria": {o.label: None for o in r.options},
                                     "instructions": r.question}}}
 
+    def _package_decide(self, requests, merged):
+        """package.decide with the merged attention on or off (it is a process-wide switch in iso_merged)."""
+        import iso_merged
+        iso_merged.enabled(merged)
+        try:
+            return self.package.decide(requests)
+        finally:
+            iso_merged.enabled(False)
+
+    def self_check(self, tolerance=0.02):
+        """On the real kernels: a small request with the merged attention and with the package's copies must agree
+        (to bf16 noise). Raises if not, before any question is run."""
+        items = [f"Page {i + 1}: {t}" for i, t in enumerate(
+            ["Treasure Island", "Long John Silver", "Florence Cathedral", "Giorgio Vasari", "Super Bowl LII",
+             "New England Patriots", "Scooby-Doo (film)", "Matthew Lillard"])]
+        request = {"state": "User question: who played shaggy in the scooby doo movie\n" + "\n".join(items),
+                   "questions": {f"q{i}": {"type": "noul", "instructions": f"Does Page {i + 1} contain information "
+                                           "needed to answer the user's question?"} for i in range(len(items))}}
+        merged = self._package_decide([request, request], True)
+        copies = self._package_decide([request, request], False)
+        diff = max(abs(m["answers"][k]["noul"] - c["answers"][k]["noul"])
+                   for m, c in zip(merged, copies) for k in request["questions"])
+        print(f"isolated-fast self-check: max |p merged - p copies| = {diff:.4f} over {2 * len(items)} questions",
+              flush=True)
+        if diff > tolerance:
+            raise RuntimeError(f"isolated-fast disagrees with the package's isolated attention by {diff:.4f}")
+        return diff
+
     def _parts(self, request):
         """The request's questions in parts of at most key_budget / state-tokens questions, each with the whole
-        state (see the module docstring)."""
+        state (see the module docstring); the whole request for "isolated-fast"."""
+        if self.key_budget is None:
+            return [request]
         per = max(1, self.key_budget // max(1, self.count_tokens(request["state"])))
         items = list(request["questions"].items())
         return [{**request, "questions": dict(items[i:i + per])} for i in range(0, len(items), per)]
@@ -114,7 +162,7 @@ class PplxDecider(DecisionModel):
         """One package call for all requests (split into parts); per request, the merged answers and token count."""
         parts = [self._parts(r) for r in requests]
         t0 = time.perf_counter()
-        responses = self.package.decide([p for ps in parts for p in ps])
+        responses = self._package_decide([p for ps in parts for p in ps], self.mode == "isolated-fast")
         seconds = time.perf_counter() - t0
         out, it = [], iter(responses)
         for ps in parts:
