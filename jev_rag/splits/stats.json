@@ -1,0 +1,53 @@
+{
+ "train_questions_one_page": 93275,
+ "skipped_parse": {},
+ "match": {
+  "paragraph matched by number": 65725,
+  "gold paragraph not on the corpus page": 25557,
+  "paragraph matched by text": 1942,
+  "title not in corpus": 51,
+  "matched": 67667
+ },
+ "cut": {
+  "skipped: page cap reached": 9246
+ },
+ "splits": {
+  "dev": {
+   "questions": 2000,
+   "pages": 1928,
+   "gold_paragraphs_per_question": 1.0
+  },
+  "tune_fit": {
+   "questions": 4000,
+   "pages": 3732,
+   "gold_paragraphs_per_question": 1.0
+  },
+  "tune_confirm": {
+   "questions": 1000,
+   "pages": 976,
+   "gold_paragraphs_per_question": 1.0
+  },
+  "build": {
+   "questions": 5000,
+   "pages": 3372,
+   "gold_paragraphs_per_question": 1.0
+  }
+ },
+ "pilot_pages": 10000,
+ "pilot_gold_pages": 8000,
+ "pilot_random_pages": 2000,
+ "dev_pages_also_in_build": 557,
+ "dev_pages_also_in_tune": 268,
+ "config": {
+  "source": "https://public.ukp.informatik.tu-darmstadt.de/kwang/dapr/data/NaturalQuestions",
+  "seed": 0,
+  "sizes": {
+   "dev": 2000,
+   "tune_fit": 4000,
+   "tune_confirm": 1000,
+   "build": 5000
+  },
+  "pages": 10000,
+  "max_gold_pages": 8000
+ }
+}

@@ -1,0 +1,212 @@
+{
+ "started": "2026-11-23 12:32:51",
+ "torch": "2.14.0+cu130",
+ "cuda": "13.0",
+ "gpus": [
+  "NVIDIA RTX A6000",
+  "NVIDIA RTX A6000"
+ ],
+ "steps": {
+  "load": {
+   "status": "PASS",
+   "summary": "317 s; layers per device {'cuda:0': 31, 'cuda:1': 33}; weights GiB {'cuda:0': 25.2, 'cuda:1': 23.4}; kernel notes: none",
+   "layers": {
+    "cuda:0": 31,
+    "cuda:1": 33
+   },
+   "weights_gib": {
+    "cuda:0": 25.2,
+    "cuda:1": 23.4
+   },
+   "notes": []
+  },
+  "kernels": {
+   "status": "PASS",
+   "summary": "vs Transformers: mean |dp| 0.0000, max |dp| 0.0002, max |d margin| 0.125 (bf16 noise is ~0.002 mean)",
+   "mean_abs_dp": 3.2341347832698375e-05,
+   "max_abs_dp": 0.00021048611961305141,
+   "max_abs_dmargin": 0.125,
+   "forked": [
+    0.0005498375394381583,
+    0.000312529387883842,
+    0.0005752528668381274,
+    0.00036609431845135987,
+    0.0005883978446945548,
+    0.0004007275856565684,
+    0.9984461665153503,
+    0.00042883525020442903,
+    0.0004192538617644459,
+    0.00042883525020442903,
+    0.002229517325758934,
+    0.0006296610808931291
+   ],
+   "reference": [
+    0.0005498375394381583,
+    0.00034209751174785197,
+    0.0005752528668381274,
+    0.00036609431845135987,
+    0.0005883978446945548,
+    0.0003917735302820802,
+    0.998374342918396,
+    0.00045891362242400646,
+    0.000409886211855337,
+    0.00042883525020442903,
+    0.0024400034453719854,
+    0.0006018428248353302
+   ]
+  },
+  "smoke": {
+   "status": "PASS",
+   "summary": "P(refund) 0.999 (want > 0.5), P(late delivery) 0.001 (want < 0.5)",
+   "p": [
+    0.998514711856842,
+    0.0006587636307813227
+   ],
+   "margin": [
+    9.0,
+    -10.125
+   ]
+  },
+  "needle": {
+   "status": "PASS",
+   "summary": "gold page in the top 5 for 6/6 queries (ranks [1, 1, 1, 1, 1, 1])",
+   "queries": [
+    {
+     "query": "who wrote the song i will always love you",
+     "gold_rank": 1,
+     "gold_p": 0.996942937374115,
+     "top5": [
+      "I Will Always Love You",
+      "Whitney Houston",
+      "The Bodyguard (1992 film)",
+      "Ivan Abbott (composer)",
+      "Marco Larsen (composer)"
+     ],
+     "seconds": 31.247226565144956,
+     "tokens": 12768
+    },
+    {
+     "query": "when did the berlin wall come down",
+     "gold_rank": 1,
+     "gold_p": 0.9986429810523987,
+     "top5": [
+      "Fall of the Berlin Wall",
+      "Checkpoint Charlie",
+      "East Germany",
+      "Cold War",
+      "Berlin"
+     ],
+     "seconds": 9.013761053327471,
+     "tokens": 12833
+    },
+    {
+     "query": "what is the capital city of australia",
+     "gold_rank": 1,
+     "gold_p": 0.9963392019271851,
+     "top5": [
+      "Canberra",
+      "The New Lighthouse (1995 film)",
+      "Australian Capital Territory",
+      "Capital city",
+      "Sydney"
+     ],
+     "seconds": 8.93756960798055,
+     "tokens": 12774
+    },
+    {
+     "query": "who painted the ceiling of the sistine chapel",
+     "gold_rank": 1,
+     "gold_p": 0.9949830770492554,
+     "top5": [
+      "Sistine Chapel ceiling",
+      "Fresco",
+      "St. Peter's Basilica",
+      "Raphael",
+      "Leonardo da Vinci"
+     ],
+     "seconds": 9.006200939882547,
+     "tokens": 12819
+    },
+    {
+     "query": "how many players are on a rugby union team",
+     "gold_rank": 1,
+     "gold_p": 0.9970777034759521,
+     "top5": [
+      "Rugby union",
+      "Rugby World Cup",
+      "Zofia Schmidt (novelist)",
+      "Rugby league",
+      "Association football"
+     ],
+     "seconds": 9.018042286857963,
+     "tokens": 12835
+    },
+    {
+     "query": "what is the boiling point of water at sea level",
+     "gold_rank": 1,
+     "gold_p": 0.9839263558387756,
+     "top5": [
+      "Boiling point",
+      "Water",
+      "Georg Yilmaz",
+      "Sea level",
+      "Celsius"
+     ],
+     "seconds": 8.937910898122936,
+     "tokens": 12792
+    }
+   ]
+  },
+  "isolation": {
+   "status": "PASS",
+   "summary": "29 questions re-asked in another subset and order: mean |dp| 0.0000, max |dp| 0.0001 (want ~0, bf16 noise)",
+   "mean_abs_dp": 2.4436219346484746e-05,
+   "max_abs_dp": 0.0001372123952023685
+  },
+  "timing": {
+   "status": "INFO",
+   "summary": "estimated 1513 s per DecisionRAG query (8 x stage1_125 + 7 x stage2_2500 + stage3_230; paper: 1.7 s with Jev)",
+   "workloads": {
+    "stage1_125": {
+     "seconds": 31.25,
+     "tokens": 11356,
+     "tokens_per_s": 363,
+     "peak_gib": {
+      "cuda:0": 27.3,
+      "cuda:1": 25.5
+     }
+    },
+    "stage2_625": {
+     "seconds": 52.37,
+     "tokens": 40444,
+     "tokens_per_s": 772,
+     "peak_gib": {
+      "cuda:0": 30.1,
+      "cuda:1": 28.5
+     }
+    },
+    "stage2_2500": {
+     "seconds": 169.35,
+     "tokens": 165400,
+     "tokens_per_s": 977,
+     "peak_gib": {
+      "cuda:0": 34.9,
+      "cuda:1": 33.2
+     }
+    },
+    "stage3_230": {
+     "seconds": 77.12,
+     "tokens": 56598,
+     "tokens_per_s": 734,
+     "peak_gib": {
+      "cuda:0": 39.0,
+      "cuda:1": 37.3
+     }
+    }
+   },
+   "est_seconds_per_query": 1512.5700000000002
+  }
+ },
+ "finished": "2026-11-23 12:46:31",
+ "failed": []
+}
