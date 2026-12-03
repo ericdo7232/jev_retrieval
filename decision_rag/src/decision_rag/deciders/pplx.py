@@ -19,8 +19,12 @@ Modes:
                 split rule (each part re-reads the whole state), triggered by memory as well as length.
   isolated-fast the same computation as isolated without the copies (decision_models/pplx/iso_merged.py): each
                 question's attention is split into "against the shared state" and "against itself", merged by
-                log-sum-exp (exact). No key_budget split, so a request is one sequence up to max_length, and the
-                state sees every question of the request (isolated with key_budget saw only its part's questions).
+                log-sum-exp (exact). It needs no key_budget for memory, but uses it the same way when set, so
+                with the same key_budget it computes exactly what isolated computes (the same parts). key_budget
+                null: one sequence per request up to max_length, the state seeing every question (on 100
+                questions, 2026-12-03, that was much worse than isolated's parts: stage-2 sequences of ~50k
+                tokens and ~1,400 questions, beyond Flash's training length of 30,720). key_budget is then the
+                most questions a state sees (key_budget / state tokens), not a memory limit.
                 Checked against isolated's copies on the GPU at startup.
 """
 from __future__ import annotations
@@ -57,13 +61,14 @@ class PplxDecider(DecisionModel):
         max_length: the package's per-sequence limit for "isolated" (its default, 32,768, rejects the paragraph
         stage, whose state alone is ~46k tokens; our scorer has no limit, so this keeps the inputs the same).
         key_budget: "isolated" only, state keys copied per sequence (questions x state tokens; 2 KiB each for K and
-        again for V on Flash, so 3M is ~12 GiB); a request over it is split into parts by question. Not used by
-        "isolated-fast", which has no copies."""
+        again for V on Flash, so 3M is ~12 GiB); a request over it is split into parts by question. For
+        "isolated-fast" (no copies) it only sets the parts: the same value gives isolated's parts, null none."""
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}: the other scorer modes are for checking only")
         merged = mode == "isolated-fast"
-        self.mode, self.fp8, self.readout_fp32 = mode, fp8, readout_fp32
-        self.key_budget = None if merged else key_budget
+        if mode == "isolated" and key_budget is None:
+            raise ValueError("isolated needs a key_budget: its attention copies the state's keys per question")
+        self.mode, self.fp8, self.readout_fp32, self.key_budget = mode, fp8, readout_fp32, key_budget
         self.scorer = self.package = None
         if str(PPLX_DIR) not in sys.path:
             sys.path.insert(0, str(PPLX_DIR))

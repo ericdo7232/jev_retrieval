@@ -55,6 +55,19 @@ A 4B decision model distilled from Perplexity's 27B, same layer design, ~9 GB: o
   - Cost: median 687 s per question (6.4x fast); 3.1M stage-2 tokens (each part of ≤150 questions re-reads the ~20k-token state). 500 questions ≈ 95 GPU-hours.
   - Next: isolated on 100 questions (4 shards, ~5 h), then 500 on 8 shards (~12 h) if it holds.
 - **F7, isolated-fast (2026-12-01, built, CPU-tested):** isolated's cost is the package's per-question copies of the state's keys (`kidx` in fast.py). `pplx.mode=isolated-fast` computes the same attention without them: each question block attends to its request's shared state and to itself as two varlen calls, merged by log-sum-exp (`decision_models/pplx/iso_merged.py`, which patches the package's `_attention` and `last_layer_at`). It is exact, with no `key_budget` split, so each request is one sequence up to 65,536 tokens; the state now sees all its questions (the kb3m run's parts saw ≤150). Tests: `decision_models/tests/test_iso_merged.py` (equal to the copies to 1e-5 on a reference kernel; a 1% merge error fails them). On the GPU, the decider compares merged and copy-based answers on a small request at startup and stops if they differ by more than 0.02. Expected cost is about forked's tokens (~0.7M per question vs 3.3M). Run alongside the isolated 100: `sbatch --array=0-3 slurm/navigate-flash.sub --run nq500-flash-isofast --questions 100 --set pplx.mode=isolated-fast`. Compare with `nq500-flash-isolated-r32-kb3m` and fast on the same questions.
+- **F7 results (2026-12-03, first 100 questions, all four modes):**
+
+  | | fast | forked | isolated (kb3m) | isolated-fast (no parts) |
+  |---|---|---|---|---|
+  | Hit@1 | 53.0 | 50.0 | 52.0 | 41.0 |
+  | R@10 | 62.7 | 58.7 | **73.0** | 51.7 |
+  | nDCG@10 | 57.2 | 53.6 | 62.8 | 46.3 |
+  | gold page kept | 74 | 73 | **84** | 63 |
+  | median s/question | 101 | 142 | 691 | 209 |
+
+  - Isolated vs fast: Hit@1 tied (8 vs 9 questions), but Hit@10 +12 (16 vs 4, p = 0.012) and gold page kept +10 (12 vs 2, p = 0.013). Our shortcut costs recall at stage 2, not the top answer.
+  - Isolated-fast with no parts is much worse than isolated (page kept 3 vs 24, p < 0.001) and worse than fast. The likely cause is not the attention merge but the layout: its stage-2 sequences put ~1,400 questions on one 20k-token state (~50k tokens, past the 30,720 training length), where isolated's parts put ≤150 (~23k tokens). Not yet ruled out: a merge bug that the small startup self-check misses.
+  - Isolated-fast now uses key_budget as isolated does (same parts; `key_budget: null` for none). Next: (A) bug check, isolated-fast with the default key_budget on the 20 pilot questions should match the isolated pilot nearly exactly; (B) the trade-off, isolated-fast with key_budget 10M (~500 questions per stage-2 part, ~30k tokens, within training length) on 100 questions.
 
 ### 1. Ada smoke test ⏳ submitted
 Checks that pplx runs in FP8 on one RTX 6000 Ada, measures seconds per question for `forked` and `fast` mode, compares FP8 answers with the bf16 A6000 run, and compares `fast` with `forked` on 1,200 needle questions.
