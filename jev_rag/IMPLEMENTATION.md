@@ -1,6 +1,6 @@
 # Jev-built hierarchy (JevRAG): implementation plan
 
-Milestone 2 of the [proposal](../Navigator-Built%20Hierarchies%20Retrieval%20Indexes%20Constructed%20Entirely%20by%20a%20Decision.md): build a retrieval hierarchy whose structure is decided by the decision model, on a 10k-page pilot, and test whether questions route through it better than through an embedding tree. **Status (2026-12-03):** built and CPU-tested: shared-context multiple choice (scorer and decider interface, build steps 2–3) and the tree builder for one level (step 4: `src/jev_rag/build.py`, `scripts/build_tree.py`, `slurm/build-flash.sub`, tests in `tests/test_build.py`). Not run on a GPU yet. Planned: the pilot split (step 1), the embedding baseline, routing evaluation.
+Milestone 2 of the [proposal](../Navigator-Built%20Hierarchies%20Retrieval%20Indexes%20Constructed%20Entirely%20by%20a%20Decision.md): build a retrieval hierarchy whose structure is decided by the decision model, on a 10k-page pilot, and test whether questions route through it better than through an embedding tree. **Status (2026-12-03):** built and CPU-tested: shared-context multiple choice (scorer and decider interface, build steps 2–3) and the tree builder for one level (step 4: `src/jev_rag/build.py`, `scripts/build_tree.py`, `slurm/build-flash.sub`, tests in `tests/test_build.py`). Not run on a GPU yet. Also built and CPU-tested: the split preparation (step 1: `src/jev_rag/data.py`, `scripts/prepare_splits.py`, `slurm/prepare.sub`, tests in `tests/test_data.py`), not yet run on the real data. Planned: the embedding baseline, routing evaluation.
 
 **Decision model (updated 2026-12-03):** pplx-decider-flash-v1.3 (4B) with our **fast** scoring stands in for Jev (and for GLiDE 27B, which the proposal names for the pilot), through the same decision-model interface as `decision_rag/` (`decision_rag/src/decision_rag/deciders/`). This is a proof of concept, so the agreed plan is:
 1. develop and evaluate on Flash fast (one A6000 per job, ~4,500 tokens/s measured on DecisionRAG);
@@ -15,7 +15,7 @@ Both trees are always routed with the same model and mode, so mode effects never
 | In the first pass | Later (flags exist, default off) |
 |---|---|
 | Option A: pivots and merging | Option B: small-LLM categories |
-| Membership mode 1: one multiple-choice question per page | Mode 2: route questions about each page |
+| Membership mode 1: one multiple-choice question per page | Mode 2: route questions about each page (dataset questions as a stand-in for LLM-written ones; see "Membership mode 2 with dataset questions") |
 | Overlap rule 1: per-page dropoff (δ = log 2, m = 3) | Rule 2: global budget α; ratio variant |
 | One round | 2–3 rounds of re-picking pivots, keeping the best objective |
 | Root split only (one level, ~50 children) | Recursion until leaves have ≤ L pages |
@@ -28,14 +28,16 @@ Both trees are always routed with the same model and mode, so mode effects never
 
 - **Corpus:** DAPR NQ (108,626 pages), same files as `decision_rag/`.
 - **Questions (proposal, "Data splits and transfer protocol"):** NQ **training** questions whose gold page is in the 108k-page corpus, randomly divided into:
-  - `tune`: used by Part 2 to compute the routing loss and choose edits;
+  - `build`: questions that place pages in membership mode 2 (dataset questions standing in for LLM-written ones); never used to evaluate;
+  - `tune_fit`: used by Part 2 to compute the routing loss and choose edits;
+  - `tune_confirm`: held-out queries on which Part 2 confirms an edit before keeping it (the proposal's "holds on held-out queries"), so neither the questions that chose the edit nor dev are reused;
   - `dev`: used to choose hyperparameters and design options, and to evaluate the first pass.
   
-  DAPR's Hugging Face release has NQ test and dev only; the NQ training split in DAPR's format is on UKP's server (`public.ukp.informatik.tu-darmstadt.de/kwang/dapr/data/NaturalQuestions/`). We use that training split. DAPR's own NQ dev split is kept as a spare pool (also disjoint from test) in case the training split cannot be matched to the corpus.
+  DAPR's Hugging Face release has NQ test and dev only; the NQ training split in DAPR's format is on UKP's server (`public.ukp.informatik.tu-darmstadt.de/kwang/dapr/data/NaturalQuestions/`: `train.jsonl` 93,275 questions, 2.0 GB; `dev.jsonl` and `test.jsonl` 3,610 each). We use that training split. **Format (checked 2026-12-03):** each question carries its own copy of its page, whose ID is the question's ID, not a corpus page ID (corpus pages are named after one question about them). So questions are matched to the corpus by page **title**, and gold paragraphs by paragraph number on that page, checked by text (text search on the page as a fallback). DAPR's dev questions come from NQ train and its test questions (the 500 test sample's source) from NQ dev; any training question whose text appears in either is excluded. DAPR's own NQ dev split is kept as a spare pool (also disjoint from test) in case the training split cannot be matched to the corpus.
 - **Test is never touched in this milestone:** DecisionRAG's 500 test questions (`decision_rag/splits/nq_test500.txt`) are run once, after the configuration is frozen.
 - **Checks first:** training split size and format; questions whose gold paragraphs are all in the corpus (and on one page); no overlap with the test questions (by ID and by question text).
-- **Split** (fixed seed, committed to `jev_rag/splits/`): the eligible training questions are shuffled and divided into `tune` and `dev`. Sizes are capped to what the pilot can use (planned: dev 2,000, tune 5,000; the rest unused for now), since routing costs a decision-model call per question per node. The first pass reads only `dev`.
-- **Pilot pages (10,000):** the gold pages of the dev and tune questions used in the pilot, plus random other pages up to 10,000 (fixed seed). A random 10k alone would hold almost no gold pages. Both trees are built on exactly this set, so the comparison is fair; the set is richer in question-relevant pages than the full corpus, which is noted when reporting. Including tune's gold pages now means the same pilot tree can be tuned later without rebuilding.
+- **Split** (fixed seed, committed to `jev_rag/splits/`): the eligible training questions are shuffled and divided into `tune` and `dev`. Sizes are capped to what the pilot can use (planned: dev 2,000, tune_fit 4,000, tune_confirm 1,000, build 5,000; the rest unused for now), since routing costs a decision-model call per question per node. All splits are cut now, with one fixed seed, so they never need recutting. The first pass reads only `dev`.
+- **Pilot pages (10,000):** the gold pages of the dev, tune and build questions used in the pilot, plus random other pages up to 10,000 (fixed seed). If those gold pages alone exceed 10,000, the question splits are shrunk first (dev kept whole). A random 10k alone would hold almost no gold pages. Both trees are built on exactly this set, so the comparison is fair; the set is richer in question-relevant pages than the full corpus, which is noted when reporting. Including tune's gold pages now means the same pilot tree can be tuned later without rebuilding.
 - **Page text** in every decision-model context: title plus first sentence (from `decision_rag`'s pages table).
 
 ## Flags
@@ -85,6 +87,15 @@ evaluate:
 ```
 
 Probabilities from every call are stored, so δ, m, α, the flat threshold and k can be tuned offline without rebuilding (proposal, Hyperparameters).
+
+## Membership mode 2 with dataset questions (planned, after the first pass)
+
+The proposal's mode 2 places a page by routing questions about it: a small LLM writes n_q questions the page answers, each is routed among the node's categories like a query (yes/no per category, as in step 5), and the page joins the categories its questions reach. On NQ (and ConditionalQA), **the dataset's own questions about a page stand in for the LLM-written ones**: real queries, no generation step, so the idea can be tested before a question generator is built.
+- **Which step:** membership (step 4 below) only; categories still come from pivots and merging.
+- **Leakage:** questions that place pages come from their own **build** split, disjoint from dev, tune and test, so no question that placed a page is used to evaluate the tree. Caveat for the write-up: questions about the same page tend to look alike, so dev questions about pages placed by build questions may route somewhat optimistically.
+- **Coverage:** only some pilot pages have build questions (the gold pages of build questions; most other pages have none). Pages without one fall back to mode 1 (`membership.fallback: choice`) or, later, LLM-written questions.
+- **Turning routes into memberships:** a page joins the categories its questions rank in the top k (per question), up to m; the probabilities are stored, so the rule can be revisited offline.
+- **Flags (planned):** `membership: choice | questions`, `questions_source: dataset | llm | dataset_then_llm`, `n_q` (maximum questions per page), `fallback: choice`.
 
 ## Merge rule (decided 2026-12-03)
 

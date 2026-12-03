@@ -80,7 +80,7 @@ The resulting pivots and exemplar labels become the node's categories. This is t
 Categories from either option are then filled by Jev. Two membership modes are compared:
 
 - **Mode 1, routing documents.** One multiple-choice call per document over the node's categories. Jev's probability distribution over categories is then turned into memberships by one of the overlap rules below.
-- **Mode 2, routing questions about documents.** A small LLM writes n\_q questions each document answers. Each question is routed among the node's categories exactly as a query would be, and the document joins the categories its questions reach. This costs more but places documents where queries will look.
+- **Mode 2, routing questions about documents.** A small LLM writes n\_q questions each document answers. Each question is routed among the node's categories exactly as a query would be, and the document joins the categories its questions reach. This costs more but places documents where queries will look. On benchmarks that come with questions (Natural Questions, ConditionalQA), the dataset's own questions about a document can stand in for the LLM-written ones during development: they are real queries, need no generation step, and test the idea before building the question generator. They come from a separate build split, disjoint from the tuning, development and test questions, so no question used to place a document is later used to evaluate the tree. Documents with no dataset question fall back to LLM-written questions or to mode 1.
 
 A single-membership variant (top category only) serves as an ablation for both modes.
 
@@ -204,7 +204,7 @@ The main experiment swaps DecisionRAG's Natural Questions hierarchy for ours and
 
 Natural Questions is used for all design and tuning; ConditionalQA and MTRAG test whether the result transfers with every design choice frozen.
 
-**Natural Questions splits.** NQ training questions whose gold page lies in the 108k-page corpus are randomly divided into tuning queries (used by Part 2 to compute loss and choose edits) and development queries (used to choose hyperparameters and design options). DecisionRAG's 500 test questions are run once, after the configuration is frozen. The tree is built over the same corpus throughout; the test is whether new questions route well through a tree shaped by other questions.
+**Natural Questions splits.** NQ training questions whose gold page lies in the 108k-page corpus are randomly divided into tuning queries (used by Part 2 to compute loss and choose edits), development queries (used to choose hyperparameters and design options), and, when membership mode 2 uses dataset questions in place of LLM-written ones, build queries (used only to place documents, never to evaluate). DecisionRAG's 500 test questions are run once, after the configuration is frozen. The tree is built over the same corpus throughout; the test is whether new questions route well through a tree shaped by other questions.
 
 **Transfer.** Hyperparameters and design choices are frozen from Natural Questions. Two variants are reported on each transfer dataset:
 

@@ -1,0 +1,25 @@
+#!/bin/bash
+# jev_rag step 1 (CPU): download DAPR's NQ train/dev/test jsonl (~2.1 GB) and cut the question splits and pilot pages.
+# Needs decision_rag's data step done ($DRAG_DIR/data/nq/pages.parquet, paragraphs.parquet) and its venv.
+# Submit from jev_rag/:   sbatch slurm/prepare.sub
+#SBATCH --job-name=jev-prepare
+#SBATCH --partition=lil-interns
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=48G
+#SBATCH --time=03:00:00
+#SBATCH --output=logs/%x-%j.out
+set -euo pipefail
+cd "${SLURM_SUBMIT_DIR:-$(pwd)}"
+source ../decision_rag/env.sh
+export JEV_DIR="${JEV_DIR:-$HOME/scratch/jev_rag}"
+RAW="$JEV_DIR/data/nq/raw"
+mkdir -p logs "$RAW"
+SRC=$(grep -E "^\s+source:" config.yaml | head -1 | awk '{print $2}')
+for f in train dev test; do  # a finished file is skipped; a partial one (.part) is resumed
+  if [ ! -s "$RAW/$f.jsonl" ]; then
+    curl -sSL --fail --retry 3 -C - -o "$RAW/$f.jsonl.part" "$SRC/$f.jsonl"
+    mv "$RAW/$f.jsonl.part" "$RAW/$f.jsonl"
+  fi
+  ls -l "$RAW/$f.jsonl"
+done
+"$DRAG_DIR/.venv/bin/python" scripts/prepare_splits.py --raw "$RAW"

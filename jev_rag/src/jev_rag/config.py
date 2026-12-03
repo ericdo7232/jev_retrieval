@@ -17,3 +17,8 @@ def load_config(path=None):
 
 def data_dir():
     return Path(os.environ.get("JEV_DIR", Path.home() / "scratch" / "jev_rag"))
+
+
+def splits_dir():
+    """Question splits and pilot pages: small, deterministic from the seed, kept in the repo (like decision_rag)."""
+    return Path(os.environ.get("JEV_SPLITS_DIR", ROOT / "splits"))

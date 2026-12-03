@@ -1,5 +1,12 @@
 # jev_rag: decision-model-built hierarchy (option A). See IMPLEMENTATION.md; every choice is a flag.
 
+pilot:                            # scripts/prepare_splits.py (IMPLEMENTATION.md, "Data and splits")
+  source: https://public.ukp.informatik.tu-darmstadt.de/kwang/dapr/data/NaturalQuestions
+  seed: 0
+  sizes: {dev: 2000, tune_fit: 4000, tune_confirm: 1000, build: 5000}   # NQ train questions, filled in this order
+  pages: 10000                    # pilot pages: the splits' gold pages plus random others up to this
+  max_gold_pages: 8000            # keep at least pages - max_gold_pages random pages (questions on new pages are skipped after this)
+
 decider:                          # same interface and backends as decision_rag (pplx | jev | fake)
   backend: pplx
   pplx:

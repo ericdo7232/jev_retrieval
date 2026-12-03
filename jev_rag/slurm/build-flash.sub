@@ -4,7 +4,7 @@
 #   Smoke test (1,000 random pages, r = 50):
 #       sbatch slurm/build-flash.sub --run smoke1k --random 1000 --set build.r=50 --set build.merge.min_clusters=10
 #   Pilot (once the pilot split exists):
-#       sbatch slurm/build-flash.sub --run pilot10k --pages $JEV_DIR/splits/pilot_pages.txt
+#       sbatch slurm/build-flash.sub --run pilot10k --pages splits/pilot_pages.txt
 #SBATCH --job-name=jev-build-flash
 #SBATCH --partition=lil-interns
 #SBATCH --gres=gpu:nvidia_rtx_a6000:1
