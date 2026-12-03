@@ -58,6 +58,25 @@ def cut(text, max_words):
     return text if len(words) <= max_words else " ".join(words[:max_words]) + " …"
 
 
+def page_text(page: Page, max_words):
+    s = cut(page.sentence, max_words).strip()
+    return f"{page.title}. {s}" if s else page.title
+
+
+def label_text(pages, exemplars, cfg):
+    """A category shown by its exemplars, best first (label_format; IMPLEMENTATION.md, 'How option A shows ...').
+    Shared by the jev tree and the embedding baseline, so the two differ only in structure."""
+    fmt, n = cfg["label_format"], cfg["sentence_max_words"]
+    if fmt == "titles":
+        return "; ".join(pages[x].title for x in exemplars)
+    if fmt == "pivot_sentence":
+        rest = "; ".join(pages[x].title for x in exemplars[1:])
+        return page_text(pages[exemplars[0]], n) + (f" Also: {rest}" if rest else "")
+    if fmt == "all_sentences":
+        return " | ".join(page_text(pages[x], n) for x in exemplars)
+    raise ValueError(f"unknown label_format {fmt!r}")
+
+
 class Builder:
     def __init__(self, decider, cfg, pages: dict[int, Page], log: Log | None = None):
         self.d, self.c, self.pages = decider, cfg, pages
@@ -69,22 +88,10 @@ class Builder:
     # ------------------------------------------------------------------ text
 
     def page_text(self, pid):
-        p = self.pages[pid]
-        s = cut(p.sentence, self.c["sentence_max_words"]).strip()
-        return f"{p.title}. {s}" if s else p.title
+        return page_text(self.pages[pid], self.c["sentence_max_words"])
 
     def label_text(self, cl: Cluster):
-        """A category shown by its exemplars (label_format; IMPLEMENTATION.md, 'How option A shows ...')."""
-        ex = cl.exemplars or cl.members[:self.c["e"]]
-        fmt = self.c["label_format"]
-        if fmt == "titles":
-            return "; ".join(self.pages[x].title for x in ex)
-        if fmt == "pivot_sentence":
-            rest = "; ".join(self.pages[x].title for x in ex[1:])
-            return self.page_text(ex[0]) + (f" Also: {rest}" if rest else "")
-        if fmt == "all_sentences":
-            return " | ".join(self.page_text(x) for x in ex)
-        raise ValueError(f"unknown label_format {fmt!r}")
+        return label_text(self.pages, cl.exemplars or cl.members[:self.c["e"]], self.c)
 
     def new_cluster(self, members):
         self._next_id += 1

@@ -1,0 +1,15 @@
+#!/bin/bash
+# jev_rag: embedding baseline (e5 k-means) for a built jev tree, same pages and k. CPU, about a minute.
+# Submit from jev_rag/:   sbatch slurm/baseline.sub --run pilot10k        (add --hard for plain k-means)
+#SBATCH --job-name=jev-baseline
+#SBATCH --partition=lil-interns
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=16G
+#SBATCH --time=00:30:00
+#SBATCH --output=logs/%x-%j.out
+set -euo pipefail
+cd "${SLURM_SUBMIT_DIR:-$(pwd)}"
+source ../decision_rag/env.sh
+export JEV_DIR="${JEV_DIR:-$HOME/scratch/jev_rag}"
+mkdir -p logs
+"$DRAG_DIR/.venv/bin/python" scripts/baseline_tree.py "$@"
