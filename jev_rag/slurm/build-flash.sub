@@ -1,0 +1,29 @@
+#!/bin/bash
+# jev_rag: build the root split (option A) with pplx-decider-flash-v1.3 (4B), fast mode, on ONE A6000.
+# Not preemptible (lil-interns). Submit from jev_rag/. Arguments go to scripts/build_tree.py.
+#   Smoke test (1,000 random pages, r = 50):
+#       sbatch slurm/build-flash.sub --run smoke1k --random 1000 --set build.r=50 --set build.merge.min_clusters=10
+#   Pilot (once the pilot split exists):
+#       sbatch slurm/build-flash.sub --run pilot10k --pages $JEV_DIR/splits/pilot_pages.txt
+#SBATCH --job-name=jev-build-flash
+#SBATCH --partition=lil-interns
+#SBATCH --gres=gpu:nvidia_rtx_a6000:1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=64G
+#SBATCH --time=24:00:00
+#SBATCH --output=logs/%x-%j.out
+set -euo pipefail
+cd "${SLURM_SUBMIT_DIR:-$(pwd)}"
+source ../decision_rag/env.sh          # $DRAG_DIR: the corpus tables (pages.parquet)
+source ../decision_models/env.sh       # $WORK_DIR, $PPLX_FLASH_CKPT
+export JEV_DIR="${JEV_DIR:-$HOME/scratch/jev_rag}"
+mkdir -p logs "$JEV_DIR"
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+PY="$WORK_DIR/pplx/.venv/bin/python"
+
+echo "Node $(hostname)"
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
+"$PY" -c "import pandas, pyarrow, yaml" 2>/dev/null || uv pip install --python "$PY" pandas pyarrow pyyaml
+source ../decision_rag/slurm/triton_tools.sh
+
+"$PY" scripts/build_tree.py --set pplx.checkpoint="$PPLX_FLASH_CKPT" --set pplx.fp8=false "$@"

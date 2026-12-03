@@ -4,9 +4,31 @@ from pathlib import Path
 
 import pytest
 
-from decision_rag.deciders import (BinaryRequest, Candidate, ChoiceRequest, Usage, load_decider, render)
+from decision_rag.deciders import (BinaryRequest, Candidate, ChoiceRequest, SharedChoiceRequest, Usage, load_decider,
+                                   render, render_options)
 
 PAGE_Q = "Is the information needed to answer the user's question on {label}?"
+ASSIGN_Q = "Which reference page is this page most similar to in topic? Page: {page}"
+
+
+def assign_request():
+    """jev_rag's assign step in miniature: pages pick their most similar pivot."""
+    return SharedChoiceRequest(
+        header="Reference pages:",
+        options=[Candidate("Pivot 1", "Hey Jude. A song by the Beatles."),
+                 Candidate("Pivot 2", "Canberra. The capital city of Australia."),
+                 Candidate("Pivot 3", "Mercury. The smallest planet.")],
+        questions=[ASSIGN_Q.format(page=p) for p in ["Let It Be. A song by the Beatles.",
+                                                     "Sydney. The largest city of Australia.",
+                                                     "Venus. The second planet from the Sun."]])
+
+
+def test_render_options_lists_the_options_under_the_header():
+    assert render_options("Reference pages:", assign_request().options) == (
+        "Reference pages:\nPivot 1: Hey Jude. A song by the Beatles.\n"
+        "Pivot 2: Canberra. The capital city of Australia.\nPivot 3: Mercury. The smallest planet.")
+    grouped = [Candidate("Category 1", "Hey Jude", "Music"), Candidate("Category 2", "Canberra", "Places")]
+    assert render_options("Categories:", grouped) == "Categories:\n\nMusic\nCategory 1: Hey Jude\n\nPlaces\nCategory 2: Canberra"
 
 
 def page_request():
@@ -50,6 +72,10 @@ def test_fake_decider_prefers_matching_candidates(cfg):
     assert len(r.p) == 2 and r.p[0][0] > r.p[0][2] and r.usage.requests == 2 and r.usage.questions == 6
     c = d.choice([ChoiceRequest("who wrote hey jude", page_request().candidates, "Which page?")])
     assert abs(sum(c.p[0]) - 1) < 1e-9 and max(range(3), key=c.p[0].__getitem__) == 0
+    m = d.choices([assign_request()])
+    assert len(m.p) == 1 and len(m.p[0]) == 3 and all(abs(sum(p) - 1) < 1e-9 for p in m.p[0])
+    assert [max(range(3), key=p.__getitem__) for p in m.p[0]] == [0, 1, 2]  # Beatles, Australia, planet
+    assert m.usage.requests == 1 and m.usage.questions == 3 and m.usage.tokens > 0
 
 
 # ---------------------------------------------------------------- pplx backend on a tiny random model
@@ -61,10 +87,15 @@ PPLX_CHECK = """
 import sys
 sys.path[:0] = [sys.argv[1], sys.argv[2], sys.argv[3]]
 from test_fp8 import tiny_scorer
-from test_deciders import page_request
-from decision_rag.deciders import ChoiceRequest, render
+from test_deciders import page_request, assign_request
+from decision_rag.deciders import ChoiceRequest, render, render_options
 from decision_rag.deciders.pplx import PplxDecider
 s = tiny_scorer(sys.argv[4])
+for mode in ("fast", "forked"):  # choices: the scorer's shared-context multiple choice, per request
+    a = assign_request()
+    m = PplxDecider(scorer=s, mode=mode).choices([a, a])
+    ref = s.choices(render_options(a.header, a.options), a.questions, ["Pivot 1", "Pivot 2", "Pivot 3"], mode)
+    assert m.p == [ref["p"], ref["p"]] and m.usage.tokens == 2 * ref["tokens"] and m.usage.questions == 6
 d = PplxDecider(scorer=s, mode="fast")
 assert d.describe()["name"] == s.model_name
 req = page_request()
@@ -163,6 +194,20 @@ except ValueError:
 c = d.choice([ChoiceRequest(req.query, req.candidates, "Which page has the answer?")])
 ours = s.choice(render(req.query, req.candidates), "Which page has the answer?", ["Page 1", "Page 2", "Page 3"])
 assert max(abs(a - b) for a, b in zip(c.p[0], ours["p"])) < 1e-4 and abs(sum(c.p[0]) - 1) < 1e-5
+# Shared-context multiple choice through the package: one question is the one-request choice() again; several are
+# the package's own answers, one sequence per request.
+from test_deciders import assign_request
+from decision_rag.deciders import SharedChoiceRequest, render_options
+a = assign_request()
+labels = [o.label for o in a.options]
+single = SharedChoiceRequest(a.header, a.options, a.questions[:1])
+m1 = d.choices([single])
+ours = s.choice(render_options(a.header, a.options), a.questions[0], labels)
+assert max(abs(x - y) for x, y in zip(m1.p[0][0], ours["p"])) < 1e-4
+m = d.choices([a])
+direct = pkg.decide(PplxDecider.choices_request(a))
+assert m.p[0] == [[direct["answers"][f"q{i}"]["probabilities"][o] for o in labels] for i in range(3)]
+assert m.usage.questions == 3 and all(abs(sum(p) - 1) < 1e-5 for p in m.p[0])
 assert d.count_tokens("Hey Jude") > 0
 try:
     PplxDecider(package=pkg, mode="isolated", fp8=True)

@@ -34,7 +34,8 @@ import sys
 import time
 from pathlib import Path
 
-from .base import BinaryRequest, ChoiceRequest, DecisionModel, Result, Usage, render
+from .base import (BinaryRequest, ChoiceRequest, DecisionModel, Result, SharedChoiceRequest, Usage, render,
+                   render_options)
 
 PPLX_DIR = Path(__file__).resolve().parents[4] / "decision_models" / "pplx"
 MODES = ("fast", "forked", "isolated", "isolated-fast")
@@ -126,6 +127,13 @@ class PplxDecider(DecisionModel):
                 "questions": {"q": {"type": "choice", "criteria": {o.label: None for o in r.options},
                                     "instructions": r.question}}}
 
+    @staticmethod
+    def choices_request(r: SharedChoiceRequest) -> dict:
+        criteria = {o.label: None for o in r.options}
+        return {"state": render_options(r.header, r.options),
+                "questions": {f"q{i}": {"type": "choice", "criteria": criteria, "instructions": t}
+                              for i, t in enumerate(r.questions)}}
+
     def _package_decide(self, requests, merged):
         """package.decide with the merged attention on or off (it is a process-wide switch in iso_merged)."""
         import iso_merged
@@ -206,6 +214,24 @@ class PplxDecider(DecisionModel):
             s = self.scorer.choice(render(r.query, r.options), r.question, [o.label for o in r.options])
             out.append(s["p"])
             usage += Usage(1, 1, s["tokens"], s["seconds"])
+        return Result(out, usage)
+
+    def choices(self, requests: list[SharedChoiceRequest]) -> Result:
+        """fast/forked: Scorer.choices (the options' context once, each question a branch); isolated modes: the
+        package's own multiple-choice questions, one sequence per request (split into parts like binary)."""
+        out, usage = [], Usage()
+        if self.package is not None:
+            responses, seconds = self._decide([self.choices_request(r) for r in requests])
+            for r, resp in zip(requests, responses, strict=True):
+                out.append([[resp["answers"][f"q{i}"]["probabilities"][o.label] for o in r.options]
+                            for i in range(len(r.questions))])
+                usage += Usage(1, len(r.questions), resp["usage"]["input_tokens"], seconds / len(requests))
+            return Result(out, usage)
+        for r in requests:
+            s = self.scorer.choices(render_options(r.header, r.options), r.questions, [o.label for o in r.options],
+                                    self.mode)
+            out.append(s["p"])
+            usage += Usage(1, len(r.questions), s["tokens"], s["seconds"])
         return Result(out, usage)
 
     def count_tokens(self, text: str) -> int:

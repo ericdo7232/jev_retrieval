@@ -1,0 +1,308 @@
+"""Option A tree builder (IMPLEMENTATION.md): one node is split by
+
+  seed        r random pages become pivots
+  assign      each page picks its most similar pivot (one multiple-choice question per page, shared context)
+  represent   each cluster picks its most representative member: the top one is the pivot, the top e the label
+  merge       rounds of: mutual top picks propose pairs (3a); a pair merges only if the model cannot separate their
+              pages (3b, separability test); merged clusters are re-represented. Stops when a round merges nothing
+              or min_clusters remain.
+  clean up    clusters smaller than cleanup_min_size are dropped as categories
+  membership  each page picks among the final categories; overlap rule (per-page dropoff) adds up to m - 1 more
+
+split_node() is that procedure on one set of pages; build_tree() calls it on the root and, with depth > 1, again on
+every category larger than max_leaf (the method is recursive by level). Every question the model answers is logged
+with its full probability distribution, so thresholds (tau, delta, m, flat_flag) can be revisited offline.
+"""
+from __future__ import annotations
+
+import math
+import random
+from dataclasses import dataclass, field
+
+from . import config  # noqa: F401  (puts decision_rag on sys.path)
+from decision_rag.deciders import Candidate, SharedChoiceRequest
+
+NONE = "None"
+
+
+@dataclass
+class Page:
+    id: int
+    title: str
+    sentence: str = ""
+
+
+@dataclass
+class Cluster:
+    id: int
+    members: list[int]                                # page ids
+    pivot: int | None = None
+    exemplars: list[int] = field(default_factory=list)
+
+
+@dataclass
+class Log:
+    """Every question asked: step, round, what it was about, the options and the model's probabilities."""
+    rows: list[dict] = field(default_factory=list)
+    tokens: int = 0
+    seconds: float = 0.0
+    questions: int = 0
+
+    def add(self, step, about, options, p, **extra):
+        self.rows.append({"step": step, "about": about, "options": options,
+                          "p": [round(x, 6) for x in p], **extra})
+
+
+def cut(text, max_words):
+    words = text.split()
+    return text if len(words) <= max_words else " ".join(words[:max_words]) + " …"
+
+
+class Builder:
+    def __init__(self, decider, cfg, pages: dict[int, Page], log: Log | None = None):
+        self.d, self.c, self.pages = decider, cfg, pages
+        self.q, self.h = cfg["questions"], cfg["headers"]
+        self.log = log or Log()
+        self.rng = random.Random(cfg["seed"])
+        self._next_id = 0
+
+    # ------------------------------------------------------------------ text
+
+    def page_text(self, pid):
+        p = self.pages[pid]
+        s = cut(p.sentence, self.c["sentence_max_words"]).strip()
+        return f"{p.title}. {s}" if s else p.title
+
+    def label_text(self, cl: Cluster):
+        """A category shown by its exemplars (label_format; IMPLEMENTATION.md, 'How option A shows ...')."""
+        ex = cl.exemplars or cl.members[:self.c["e"]]
+        fmt = self.c["label_format"]
+        if fmt == "titles":
+            return "; ".join(self.pages[x].title for x in ex)
+        if fmt == "pivot_sentence":
+            rest = "; ".join(self.pages[x].title for x in ex[1:])
+            return self.page_text(ex[0]) + (f" Also: {rest}" if rest else "")
+        if fmt == "all_sentences":
+            return " | ".join(self.page_text(x) for x in ex)
+        raise ValueError(f"unknown label_format {fmt!r}")
+
+    def new_cluster(self, members):
+        self._next_id += 1
+        return Cluster(self._next_id, sorted(members))
+
+    def ask(self, requests, step, abouts, **extra):
+        """Send SharedChoiceRequests in one call; log every question. abouts: per request, per question."""
+        res = self.d.choices(requests)
+        self.log.tokens += res.usage.tokens
+        self.log.seconds += res.usage.seconds
+        self.log.questions += res.usage.questions
+        for r, rows, ab in zip(requests, res.p, abouts, strict=True):
+            labels = [o.label for o in r.options]
+            for p, a in zip(rows, ab, strict=True):
+                self.log.add(step, a, labels, p, **extra)
+        return res.p
+
+    # ------------------------------------------------------------------ steps
+
+    def seed(self, page_ids):
+        return self.rng.sample(sorted(page_ids), min(self.c["r"], len(page_ids)))
+
+    def assign(self, page_ids, pivots):
+        opts = [Candidate(f"Pivot {i + 1}", self.page_text(pv)) for i, pv in enumerate(pivots)]
+        qs = [self.q["assign"].format(page=self.page_text(pid)) for pid in page_ids]
+        (p,) = self.ask([SharedChoiceRequest(self.h["assign"], opts, qs)], "assign", [list(page_ids)])
+        groups = {}
+        for pid, row in zip(page_ids, p):
+            groups.setdefault(max(range(len(row)), key=row.__getitem__), []).append(pid)
+        return [self.new_cluster(groups[i]) for i in sorted(groups)]
+
+    def represent(self, clusters):
+        """Pivot and exemplars per cluster from one multiple-choice question over its members (sampled)."""
+        asks, todo = [], []
+        for cl in clusters:
+            if len(cl.members) <= 1:
+                cl.pivot, cl.exemplars = cl.members[0], list(cl.members)
+                continue
+            shown = cl.members if len(cl.members) <= self.c["represent_sample"] else \
+                sorted(self.rng.sample(cl.members, self.c["represent_sample"]))
+            opts = [Candidate(f"Page {i + 1}", self.page_text(m)) for i, m in enumerate(shown)]
+            asks.append(SharedChoiceRequest(self.h["represent"], opts, [self.q["represent"]]))
+            todo.append((cl, shown))
+        if not asks:
+            return
+        res = self.ask(asks, "represent", [[cl.id] for cl, _ in todo])
+        for (cl, shown), rows in zip(todo, res):
+            order = sorted(range(len(shown)), key=lambda i: (-rows[0][i], i))
+            cl.exemplars = [shown[i] for i in order[:self.c["e"]]]
+            cl.pivot = cl.exemplars[0]
+
+    def candidates(self, clusters, rnd):
+        """3a: each cluster's most similar other cluster; mutual top picks (excluding itself and None)."""
+        labels = [f"Group {i + 1}" for i in range(len(clusters))]
+        opts = [Candidate(lab, self.label_text(cl)) for lab, cl in zip(labels, clusters)]
+        opts.append(Candidate(NONE, "No other group is similar."))
+        qs = [self.q["candidates"].format(label=lab) for lab in labels]
+        (p,) = self.ask([SharedChoiceRequest(self.h["candidates"], opts, qs)], "candidates",
+                        [[cl.id for cl in clusters]], round=rnd)
+        top = []
+        for i, row in enumerate(p):
+            row = [0.0 if j == i else x for j, x in enumerate(row)]  # a cluster's pick of itself is dropped
+            top.append(max(range(len(row)), key=lambda j: (row[j], -j)))
+        n = len(clusters)
+        return [(i, j) for i in range(n) for j in range(i + 1, n) if top[i] == j and top[j] == i]
+
+    def separability(self, pairs, rnd):
+        """3b: per pair, sampled pages of each cluster pick between the two groups; the share picking their own."""
+        k = self.c["merge"]["n_sep"]
+        asks, meta = [], []
+        for a, b in pairs:
+            first, second = (a, b) if self.rng.random() < 0.5 else (b, a)  # random display order
+            opts = [Candidate("Group X", self.label_text(first)), Candidate("Group Y", self.label_text(second))]
+            sample = [(m, a) for m in self.rng.sample(a.members, min(k, len(a.members)))] + \
+                     [(m, b) for m in self.rng.sample(b.members, min(k, len(b.members)))]
+            qs = [self.q["separate"].format(page=self.page_text(m)) for m, _ in sample]
+            asks.append(SharedChoiceRequest(self.h["separate"], opts, qs))
+            meta.append((first, sample))
+        res = self.ask(asks, "separate", [[(m, own.id) for m, own in s] for _, s in meta], round=rnd)
+        shares = []
+        for (first, sample), rows in zip(meta, res):
+            p_own = [row[0] if cl is first else row[1] for (_, cl), row in zip(sample, rows)]
+            hard = sum(p > 0.5 or (p == 0.5 and cl is first) for p, (_, cl) in zip(p_own, sample)) / len(p_own)
+            soft = sum(p_own) / len(p_own)
+            shares.append(soft if self.c["merge"]["statistic"] == "soft" else hard)
+        return shares
+
+    def member_similarity(self, pairs, rnd):
+        """3b, member version: a sampled page of A (or B) picks the most similar page among k random other members
+        of A and k of B (shuffled). Clusters were formed against pivots, never member against member, so this does
+        not repeat the assign question. The probability mass on its own cluster's members: ~0.5 if A and B are one
+        topic split in two, ~1 if they are different topics."""
+        k = self.c["merge"]["n_sep"]
+        n_opt = self.c["merge"]["member_options"]
+        asks, owners = [], []
+        for a, b in pairs:
+            for own, other in ((a, b), (b, a)):
+                if len(own.members) < 2:
+                    continue
+                for m in self.rng.sample(own.members, min(k, len(own.members))):
+                    mine = self.rng.sample([x for x in own.members if x != m], min(n_opt, len(own.members) - 1))
+                    theirs = self.rng.sample(other.members, min(n_opt, len(other.members)))
+                    shown = [(x, True) for x in mine] + [(x, False) for x in theirs]
+                    self.rng.shuffle(shown)
+                    opts = [Candidate(f"Page {i + 1}", self.page_text(x)) for i, (x, _) in enumerate(shown)]
+                    asks.append(SharedChoiceRequest(self.h["member"], opts,
+                                                    [self.q["member"].format(page=self.page_text(m))]))
+                    owners.append((a.id, b.id, m, [is_own for _, is_own in shown]))
+        res = self.ask(asks, "member", [[(m, a_id, b_id)] for a_id, b_id, m, _ in owners], round=rnd)
+        per_pair = {}
+        for (a_id, b_id, _, own_mask), rows in zip(owners, res):
+            per_pair.setdefault((a_id, b_id), []).append(sum(p for p, o in zip(rows[0], own_mask) if o))
+        return [sum(v) / len(v) if (v := per_pair.get((a.id, b.id))) else 1.0 for a, b in pairs]
+
+    def merge(self, clusters):
+        m = self.c["merge"]
+        kept = set()  # pairs that passed the test, by cluster id (ids change when a cluster changes)
+        rounds = []
+        for rnd in range(1, m["max_rounds"] + 1):
+            if len(clusters) <= m["min_clusters"]:
+                break
+            pairs = [(clusters[i], clusters[j]) for i, j in self.candidates(clusters, rnd)]
+            pairs = [(a, b) for a, b in pairs if frozenset((a.id, b.id)) not in kept]
+            if m["test"] == "separability" and pairs:
+                shares = self.separability(pairs, rnd)
+            elif m["test"] == "members" and pairs:
+                shares = self.member_similarity(pairs, rnd)
+            elif m["test"] == "none":
+                shares = [0.0] * len(pairs)
+            elif pairs:
+                raise ValueError(f"unknown merge test {m['test']!r}")
+            else:
+                shares = []
+            failing = sorted((s, i) for i, s in enumerate(shares) if s < m["tau"])  # least separable first
+            kept |= {frozenset((a.id, b.id)) for (a, b), s in zip(pairs, shares) if s >= m["tau"]}
+            budget = len(clusters) - m["min_clusters"]  # merging never goes below the floor
+            merging = [pairs[i] for _, i in failing[:max(0, budget)]]
+            rounds.append({"round": rnd, "clusters": len(clusters), "candidates": len(pairs),
+                           "merged": len(merging), "own_shares": [round(s, 3) for s in shares]})
+            if not merging:
+                break
+            gone = {c.id for pair in merging for c in pair}
+            merged = [self.new_cluster(a.members + b.members) for a, b in merging]
+            self.represent(merged)
+            clusters = [c for c in clusters if c.id not in gone] + merged
+        return clusters, rounds
+
+    def cleanup(self, clusters):
+        big = [c for c in clusters if len(c.members) >= self.c["cleanup_min_size"]]
+        return big or [max(clusters, key=lambda c: len(c.members))]
+
+    def membership(self, page_ids, categories):
+        """Each page's distribution over the final categories, then the overlap rule."""
+        if len(categories) > 255:
+            raise ValueError(f"{len(categories)} categories: Flash supports at most 255 options")
+        opts = [Candidate(f"Category {i + 1}", self.label_text(c)) for i, c in enumerate(categories)]
+        qs = [self.q["membership"].format(page=self.page_text(pid)) for pid in page_ids]
+        (p,) = self.ask([SharedChoiceRequest(self.h["membership"], opts, qs)], "membership", [list(page_ids)])
+        o = self.c["overlap"]
+        members = [dict() for _ in categories]
+        flagged, objective = [], 0.0
+        for pid, row in zip(page_ids, p):
+            order = sorted(range(len(row)), key=lambda j: (-row[j], j))
+            join = [order[0]]
+            if row[order[0]] < self.c["flat_flag"]:
+                flagged.append(pid)
+            elif o["rule"] == "dropoff":
+                for j in order[1:o["m"]]:
+                    if row[j] > 0 and math.log(row[order[0]]) - math.log(row[j]) <= o["delta"]:
+                        join.append(j)
+                    else:
+                        break
+            elif o["rule"] != "none":
+                raise ValueError(f"unknown overlap rule {o['rule']!r}")
+            for j in join:
+                members[j][pid] = row[j]
+                objective += -math.log(max(row[j], 1e-12))
+        return members, flagged, objective
+
+    # ------------------------------------------------------------------ one node
+
+    def split_node(self, page_ids):
+        """Option A on one set of pages: returns the node's categories (pivot, exemplars, members with p)."""
+        page_ids = sorted(page_ids)
+        clusters = self.assign(page_ids, self.seed(page_ids))
+        self.represent(clusters)
+        after_assign = len(clusters)
+        clusters, rounds = self.merge(clusters)
+        after_merge = len(clusters)
+        categories = self.cleanup(clusters)
+        members, flagged, objective = self.membership(page_ids, categories)
+        out = []
+        for c, mem in zip(categories, members):
+            out.append({"id": c.id, "pivot": c.pivot, "exemplars": c.exemplars, "label": self.label_text(c),
+                        "members": {str(k): round(v, 6) for k, v in sorted(mem.items())}, "size": len(mem)})
+        sizes = sorted(len(m) for m in members)
+        memberships = sum(sizes)
+        return {"pages": len(page_ids), "categories": out, "flagged": flagged,
+                "stats": {"clusters_after_assign": after_assign, "clusters_after_merge": after_merge,
+                          "categories": len(out), "dropped_small": after_merge - len(out),
+                          "size_min": sizes[0], "size_median": sizes[len(sizes) // 2], "size_max": sizes[-1],
+                          "memberships_per_page": memberships / len(page_ids), "flagged": len(flagged),
+                          "empty_categories": sum(s == 0 for s in sizes), "objective": objective,
+                          "merge_rounds": rounds}}
+
+
+def build_tree(decider, cfg, pages: dict[int, Page], page_ids=None, log: Log | None = None):
+    """The root split, and with depth > 1 the same split again on every category larger than max_leaf."""
+    b = Builder(decider, cfg, pages, log)
+
+    def node(ids, level):
+        n = b.split_node(ids)
+        n["level"] = level
+        if level < cfg["depth"]:
+            for c in n["categories"]:
+                if c["size"] > cfg["max_leaf"]:
+                    c["children"] = node([int(k) for k in c["members"]], level + 1)
+        return n
+
+    root = node(sorted(page_ids if page_ids is not None else pages), 1)
+    return root, b.log

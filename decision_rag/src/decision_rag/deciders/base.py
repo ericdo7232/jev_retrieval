@@ -6,6 +6,8 @@ never formats prompts itself. Each backend turns a request into its own model's 
   binary(requests)  P(yes) for every candidate of every request (one yes/no question per candidate, answered
                     independently, normalized over yes/no only; scores need not sum to 1)
   choice(requests)  probabilities over the options of each multiple-choice request (sum to 1)
+  choices(requests) many multiple-choice questions per request, all over the same options listed once in a shared
+                    context (jev_rag's tree building: each page picks a pivot); probabilities per question
 
 A stage sends all its requests in one call, so a backend can parallelize them its own way (GPU packing, concurrent
 HTTP calls). Every call returns its usage (requests, questions, tokens, seconds, cost) so runs with different models
@@ -45,6 +47,14 @@ class ChoiceRequest:
 
 
 @dataclass
+class SharedChoiceRequest:
+    header: str                   # the context's first line, e.g. "Reference pages:"
+    options: list[Candidate]      # listed once in the context (render_options); every question chooses among them
+    questions: list[str]          # one multiple-choice question each; put the part that differs at the end, so
+                                  # backends that share the common start (pplx fast) can
+
+
+@dataclass
 class Usage:
     requests: int = 0
     questions: int = 0
@@ -60,7 +70,8 @@ class Usage:
 
 @dataclass
 class Result:
-    p: list[list[float]]          # per request: P(yes) per candidate (binary) or probability per option (choice)
+    p: list                       # per request: P(yes) per candidate (binary), probability per option (choice), or
+                                  # per question a list of probabilities over the options (choices)
     usage: Usage = field(default_factory=Usage)
 
 
@@ -85,6 +96,23 @@ def render(query: str, candidates: list[Candidate]) -> str:
     return "\n".join(lines)
 
 
+def render_options(header: str, options: list[Candidate]) -> str:
+    """The shared context of a SharedChoiceRequest: the header, then the options in order (groups as in render).
+
+    Reference pages:
+    Pivot 1: Hey Jude. "Hey Jude" is a song by the English rock band the Beatles.
+    Pivot 2: Canberra. Canberra is the capital city of Australia.
+    """
+    lines = [header]
+    group = None
+    for c in options:
+        if c.group is not None and c.group != group:
+            lines += ["", c.group]
+            group = c.group
+        lines.append(f"{c.label}: {c.text}")
+    return "\n".join(lines)
+
+
 class DecisionModel(ABC):
     name = "decision model"
 
@@ -95,6 +123,11 @@ class DecisionModel(ABC):
     @abstractmethod
     def choice(self, requests: list[ChoiceRequest]) -> Result:
         """Probabilities over the options of each request."""
+
+    def choices(self, requests: list[SharedChoiceRequest]) -> Result:
+        """Per request, per question: probabilities over the request's options (in order). Not abstract, so
+        backends written before jev_rag still load; they raise until they implement it."""
+        raise NotImplementedError(f"{self.name} does not implement choices() yet")
 
     def count_tokens(self, text: str) -> int:
         """Tokens of a context, for splitting candidates into requests under a token limit. Override with the

@@ -598,16 +598,12 @@ class Scorer:
             seqs = [c.input_ids.tolist() for c in plan]
             rows = torch.cat(self._run_packed(seqs))
             tokens, sequences = sum(len(s) for s in seqs), len(seqs)
+        elif mode in ("forked", "fast"):
+            rows, tokens = self._forked_rows(state, questions, instructions, mode, fork_at)
+            sequences = 1
         else:
             shared, branches, tail = self._split(state, questions)
-            if mode == "fast":
-                shared, branches = self.shorten(shared, branches, tail, instructions, fork_at)
-            if mode in ("forked", "fast"):
-                _, prefix = self._stack(torch.tensor(shared), torch.arange(len(shared)), Pack([len(shared)]),
-                                        capture=True)
-                rows = torch.cat(self._run_packed(branches, start_positions=len(shared), prefix=prefix))
-                tokens, sequences = len(shared) + sum(len(b) for b in branches), 1
-            elif mode == "exact":
+            if mode == "exact":
                 rows = torch.cat(self._run_packed([shared + b for b in branches]))
                 tokens, sequences = sum(len(shared) + len(b) for b in branches), len(branches)
             else:
@@ -627,6 +623,40 @@ class Scorer:
         p = (rows / self.temperature).softmax(-1)[:, 1]
         return {"mode": mode, "logits": rows.tolist(), "margin": (rows[:, 1] - rows[:, 0]).tolist(), "p": p.tolist(),
                 "tokens": tokens, "sequences": sequences, "seconds": seconds}
+
+    def _forked_rows(self, state, questions, instructions, mode, fork_at=None):
+        """forked or fast: the state (fast: plus the question start all instructions share) computed once, every
+        question a branch off it. Returns the readout logits at each branch's marker and the tokens run."""
+        shared, branches, tail = self._split(state, questions)
+        if mode == "fast":
+            shared, branches = self.shorten(shared, branches, tail, instructions, fork_at)
+        _, prefix = self._stack(torch.tensor(shared), torch.arange(len(shared)), Pack([len(shared)]), capture=True)
+        rows = torch.cat(self._run_packed(branches, start_positions=len(shared), prefix=prefix))
+        return rows, len(shared) + sum(len(b) for b in branches)
+
+    def choices(self, state, instructions, options, mode="fast", fork_at=None):
+        """Many multiple-choice questions about one `state`, all over the same `options` (names, at most 255): the
+        state is computed once and each question is a branch, as score() does for yes/no ("fast" or "forked").
+
+        Put the options' content in the state; each question lists them by name after its instruction, so every
+        branch carries the option list (~5 tokens per option). Put the part that differs per question at the end of
+        the instruction, so fast mode can move the shared start into the state (see shorten()).
+        Returns logits and p per question (softmax at the calibrated temperature, like choice()), tokens, seconds.
+        """
+        if mode not in ("fast", "forked"):
+            raise ValueError("choices() runs in fast or forked mode")
+        if not 1 <= len(options) <= len(self.codes):
+            raise ValueError(f"1 to {len(self.codes)} options are supported, got {len(options)}")
+        criteria = {o: None for o in options}
+        questions = [{"type": "choice", "criteria": criteria, "instructions": t} for t in instructions]
+        self._sync()
+        t0 = time.perf_counter()
+        rows, tokens = self._forked_rows(state, questions, instructions, mode, fork_at)
+        self._sync()
+        rows = rows[:, :len(options)]
+        p = (rows / self.temperature).softmax(-1)
+        return {"mode": mode, "logits": rows.tolist(), "p": p.tolist(), "tokens": tokens,
+                "seconds": time.perf_counter() - t0}
 
     def choice(self, state, instruction, options):
         """One multiple-choice question about `state`: probabilities over `options` (option names, at most 255),

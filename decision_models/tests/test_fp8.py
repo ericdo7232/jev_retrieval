@@ -229,6 +229,42 @@ def test_choice_matches_transformers_and_sums_to_one(ckpt):
     assert max(abs(a - b) for a, b in zip(r["logits"], ref.tolist())) < 1e-4
 
 
+@needs_ckpt
+def test_choices_fast_matches_transformers_with_the_same_shortcuts_and_is_isolated(ckpt):
+    """Many multiple-choice questions on one shared state (jev_rag's assign step): fast and forked branches equal
+    the unmodified Transformers forward with the same attention pattern (the shared part not seeing the branch)."""
+    s = tiny_scorer(ckpt)
+    state = "Reference pages:\n" + "\n".join(f"Pivot {i + 1}: {t}" for i, t in enumerate(
+        ["Hey Jude. A song by the Beatles.", "Canberra. The capital of Australia.", "Mercury. The smallest planet.",
+         "Basketball. A team sport."]))
+    options = [f"Pivot {i + 1}" for i in range(4)]
+    pages = ["Let It Be (song). A Beatles song.", "Sydney. A city in Australia.", "Venus. A planet.",
+             "Michael Jordan. A basketball player.", "Penny Lane. A Beatles song from 1967."]
+    instr = [f"Which reference page is this page most similar to in topic? Page: {p}" for p in pages]
+    questions = [{"type": "choice", "criteria": {o: None for o in options}, "instructions": t} for t in instr]
+    for mode in ("fast", "forked"):
+        r = s.choices(state, instr, options, mode)
+        assert len(r["p"]) == 5 and all(len(p) == 4 and abs(sum(p) - 1) < 1e-5 for p in r["p"])
+        shared, branches, tail = s._split(state, questions)
+        if mode == "fast":
+            shared, branches = s.shorten(shared, branches, tail, instr)
+            assert s.tok.decode(shared).endswith("most similar to in topic? Page:")  # the shared start moved in
+        ref = []
+        for b in branches:
+            n, p = len(shared) + len(b), len(shared)
+            mask = torch.ones(n, n, dtype=torch.bool)
+            mask[:p, p:] = False
+            ref.append(s._official(shared + b, mask)[:, :4])
+        ref = torch.cat(ref)
+        assert max(abs(a - b) for row, rr in zip(r["logits"], ref.tolist()) for a, b in zip(row, rr)) < 1e-4
+        assert r["tokens"] == len(shared) + sum(len(b) for b in branches)
+        # Isolation: a subset of the questions gets the same answers.
+        sub = s.choices(state, [instr[i] for i in (3, 0)], options, mode)
+        assert max(abs(a - b) for i, row in zip((3, 0), sub["logits"]) for a, b in zip(r["logits"][i], row)) < 1e-4
+    with pytest.raises(ValueError):
+        s.choices(state, instr, options, "exact")
+
+
 # ---------------------------------------------------------------- forked scoring against the model's own layouts
 
 @needs_ckpt

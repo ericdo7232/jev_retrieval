@@ -1,0 +1,49 @@
+# jev_rag: decision-model-built hierarchy (option A). See IMPLEMENTATION.md; every choice is a flag.
+
+decider:                          # same interface and backends as decision_rag (pplx | jev | fake)
+  backend: pplx
+  pplx:
+    checkpoint: null              # $PPLX_CKPT; the Slurm scripts pass $PPLX_FLASH_CKPT (Flash v1.3, 4B)
+    mode: fast                    # fast | forked (scorer); isolated | isolated-fast (package, robustness check)
+    fp8: false
+    devices: null
+    budget: 16384
+  fake: {}
+
+build:
+  seed: 0
+  r: 200                          # random pivots per node
+  e: 5                            # exemplars per label (the represent step's top e)
+  represent_sample: 255           # members shown when picking a cluster's representative (Flash: at most 255 options)
+  merge:                          # IMPLEMENTATION.md, "Merge rule"
+    test: members                 # members (pages pick among other members; default) | separability (pages pick between the two labels; circular, see IMPLEMENTATION.md) | none (the proposal's mutual-pick rule, for an ablation)
+    statistic: soft               # separability only: soft = mean probability on the own group | hard = share picking it
+    n_sep: 10                     # sampled pages per cluster in the test (open)
+    member_options: 4             # members test: random other members of each cluster shown as options
+    tau: 0.75                     # OPEN, placeholder: merge only if the mean probability on own-cluster members is below tau (one topic split in two: ~0.5; different topics: ~1)
+    min_clusters: 50              # stop when this many clusters remain (a floor)
+    max_rounds: 20                # and stop when a round merges nothing
+  cleanup_min_size: 5             # smaller clusters are dropped as categories; membership places their pages
+  overlap:
+    rule: dropoff                 # none (top category only) | dropoff (option 1)
+    delta: 0.693                  # log 2: also join category j while log p1 - log pj <= delta
+    m: 3                          # maximum memberships per page
+  flat_flag: 0.1                  # top probability below this: the page fits nowhere well (flagged, top category only)
+  depth: 1                        # levels to build: 1 = root split only
+  max_leaf: 50                    # L: with depth > 1, categories larger than this are split again
+  label_format: pivot_sentence    # titles | pivot_sentence | all_sentences
+  sentence_max_words: 60          # first sentences longer than this are cut, with "…"
+  questions:                      # the part that differs per question goes at the end (fast mode shares the start)
+    assign: "Which reference page is this page most similar to in topic? Page: {page}"
+    represent: "Which page best represents what the pages in this group have in common?"
+    candidates: 'Choose "None" if no other group is similar. Which other group covers the most similar topic to {label}?'
+    separate: "Which group does this page belong to? Page: {page}"
+    member: "Which of these pages is most similar in topic to this page? Page: {page}"
+    membership: "Which category does this page belong to? Page: {page}"
+  headers:
+    assign: "Reference pages:"
+    represent: "Pages in one group:"
+    candidates: "Groups of pages, each shown by its most representative pages:"
+    separate: "Two groups of pages, each shown by its most representative pages:"
+    member: "Pages:"
+    membership: "Categories of pages, each shown by its most representative pages:"

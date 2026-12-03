@@ -1,5 +1,6 @@
 """Decision models behind one interface (see base.py). Pick one in config.yaml under `decider`."""
-from .base import BinaryRequest, Candidate, ChoiceRequest, DecisionModel, Result, Usage, render
+from .base import (BinaryRequest, Candidate, ChoiceRequest, DecisionModel, Result, SharedChoiceRequest, Usage, render,
+                   render_options)
 
 BACKENDS = {
     "pplx": ("decision_rag.deciders.pplx", "PplxDecider"),
@@ -20,5 +21,5 @@ def load_decider(cfg, **overrides) -> DecisionModel:
     return getattr(importlib.import_module(module), cls)(**settings)
 
 
-__all__ = ["BinaryRequest", "Candidate", "ChoiceRequest", "DecisionModel", "Result", "Usage", "render",
-           "load_decider", "BACKENDS"]
+__all__ = ["BinaryRequest", "Candidate", "ChoiceRequest", "DecisionModel", "Result", "SharedChoiceRequest", "Usage",
+           "render", "render_options", "load_decider", "BACKENDS"]

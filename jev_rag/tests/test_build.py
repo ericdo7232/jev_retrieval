@@ -1,0 +1,133 @@
+"""CPU tests of the option A builder with the fake (keyword-overlap) decider on a synthetic corpus of 5 topics."""
+import copy
+import random
+from collections import Counter
+
+import pytest
+
+from jev_rag.build import Builder, Cluster, Page, build_tree
+from jev_rag.config import load_config
+from decision_rag.deciders import load_decider
+
+TOPICS = {
+    "music": ["beatles", "song", "album", "lennon", "guitar", "lyrics"],
+    "australia": ["australia", "sydney", "coast", "state", "melbourne", "outback"],
+    "space": ["planet", "orbit", "solar", "moon", "nasa", "comet"],
+    "sport": ["basketball", "nba", "court", "player", "season", "coach"],
+    "chemistry": ["chemical", "element", "atom", "molecule", "acid", "reaction"],
+}
+
+
+def corpus(per_topic=20, seed=0):
+    rng = random.Random(seed)
+    pages, topic_of = {}, {}
+    for t, vocab in TOPICS.items():
+        for k in range(per_topic):
+            pid = len(pages)
+            pages[pid] = Page(pid, f"{vocab[0].title()} {pid}", " ".join(rng.sample(vocab, 3)) + ".")
+            topic_of[pid] = t
+    return pages, topic_of
+
+
+def config(**merge):
+    """Small settings for the synthetic corpus. tau 0.95: with the fake (word-overlap) decider, halves of one topic
+    score ~0.85 on the members test and different topics >= 0.98 (the real model's tau is open)."""
+    c = copy.deepcopy(load_config()["build"])
+    c.update(r=15, e=3, cleanup_min_size=2, depth=1)
+    c["merge"].update({"test": "members", "n_sep": 5, "tau": 0.95, "min_clusters": 2, "max_rounds": 10, **merge})
+    return c
+
+
+@pytest.fixture
+def fake():
+    return load_decider(load_config(), backend="fake")
+
+
+def purity(node, topic_of):
+    """Share of pages whose top category's members are mostly their own topic."""
+    major = {}
+    for c in node["categories"]:
+        counts = Counter(topic_of[int(m)] for m in c["members"])
+        major[c["id"]] = counts.most_common(1)[0][0] if counts else None
+    ok = total = 0
+    for c in node["categories"]:
+        for m, p in c["members"].items():
+            total += 1
+            ok += major[c["id"]] == topic_of[int(m)]
+    return ok / total
+
+
+def test_root_split_recovers_the_topics(fake):
+    pages, topic_of = corpus()
+    root, log = build_tree(fake, config(), pages)
+    s = root["stats"]
+    assert s["clusters_after_assign"] > 5 and len(root["categories"]) == 5, s
+    assert purity(root, topic_of) == 1.0
+    assert all(c["pivot"] in c["exemplars"] and len(c["exemplars"]) <= 3 for c in root["categories"])
+    assert {r["step"] for r in log.rows} == {"assign", "represent", "candidates", "member", "membership"}
+    assert sum(r["step"] == "assign" for r in log.rows) == 100 == sum(r["step"] == "membership" for r in log.rows)
+    assert all(abs(sum(r["p"]) - 1) < 1e-4 for r in log.rows)
+    placed = {int(m) for c in root["categories"] for m in c["members"]}
+    assert placed == set(pages)  # every page has a category
+
+
+def test_the_test_blocks_merges_the_mutual_rule_allows(fake):
+    """The proposal's rule (mutual picks only) merges across topics down to the floor; the test stops at them."""
+    pages, topic_of = corpus()
+    strict, _ = build_tree(fake, config(), pages)
+    loose, _ = build_tree(fake, config(test="none"), pages)
+    assert len(loose["categories"]) < len(strict["categories"]) and purity(loose, topic_of) < 1.0
+
+
+@pytest.mark.parametrize("test", ["members", "separability"])
+def test_split_topics_score_lower_than_different_topics(fake, test):
+    pages, topic_of = corpus()
+    b = Builder(fake, config(test=test), pages)
+    music = [p for p, t in topic_of.items() if t == "music"]
+    space = [p for p, t in topic_of.items() if t == "space"]
+    clusters = [Cluster(1, music[::2]), Cluster(2, music[1::2]), Cluster(3, space[:10])]  # arbitrary halves
+    b.represent(clusters)
+    f = b.member_similarity if test == "members" else b.separability
+    same, different = f([(clusters[0], clusters[1]), (clusters[0], clusters[2])], rnd=1)
+    assert different > 0.95 and same < 0.8, (same, different)
+
+
+def test_min_clusters_is_a_floor(fake):
+    pages, _ = corpus()
+    root, _ = build_tree(fake, config(test="none", min_clusters=4), pages)
+    assert root["stats"]["clusters_after_merge"] >= 4
+
+
+def test_overlap_rule_and_flags(fake):
+    pages, _ = corpus()
+    c = config()
+    c["overlap"].update(rule="none")
+    single, _ = build_tree(fake, c, pages)
+    assert single["stats"]["memberships_per_page"] == 1.0
+    c["overlap"].update(rule="dropoff", delta=100.0, m=2)  # everything within delta: exactly m memberships
+    c["flat_flag"] = 0.0
+    double, _ = build_tree(fake, c, pages)
+    assert double["stats"]["memberships_per_page"] == 2.0
+
+
+def test_depth_two_splits_large_categories_again(fake):
+    pages, _ = corpus(per_topic=30)
+    c = config()
+    c.update(depth=2, max_leaf=20, r=10)
+    root, _ = build_tree(fake, c, pages)
+    big = [x for x in root["categories"] if x["size"] > 20]
+    assert big and all("children" in x and x["children"]["level"] == 2 for x in big)
+    assert all("children" not in x for x in root["categories"] if x["size"] <= 20)
+
+
+def test_label_formats(fake):
+    pages, _ = corpus()
+    c = config()
+    b = Builder(fake, c, pages)
+    cl = Cluster(1, [0, 1, 2], pivot=0, exemplars=[0, 1, 2])
+    b.c["label_format"] = "titles"
+    assert b.label_text(cl) == "; ".join(pages[i].title for i in (0, 1, 2))
+    b.c["label_format"] = "pivot_sentence"
+    assert b.label_text(cl) == f"{pages[0].title}. {pages[0].sentence} Also: {pages[1].title}; {pages[2].title}"
+    b.c["label_format"] = "all_sentences"
+    assert b.label_text(cl).count(" | ") == 2
