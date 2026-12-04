@@ -75,6 +75,8 @@ The resulting pivots and exemplar labels become the node's categories. This is t
 
 **Option B: small LLM categories.** A small LLM reads the titles of a sample of the node's documents and proposes up to b named categories, each with a one-line description, plus an "Other" category. If "Other" receives many documents, the LLM proposes further categories from those documents only. Labels are the category names and descriptions.
 
+**Meeting note (2026-12-03): cluster names.** Cluster names have to work very well: during inference, routing should be as deterministic as possible, and the way to get there is very distinctive cluster names, so that a question clearly belongs to one category and not its siblings. Asking an LLM for cluster names did not work well.
+
 ### Deciding membership
 
 Categories from either option are then filled by Jev. Two membership modes are compared:
@@ -347,3 +349,7 @@ The work runs in five phases, each with an exit check before the next begins. Da
 - Pinggy. [Best Open Source Jev Alternatives](https://pinggy.io/blog/best_open_source_jev_alternatives_self_hosted_decision_models/), leaderboard summary as of November 18, 2026.
 
 Cited from memory, links to be added: Sarthi et al., RAPTOR (ICLR 2024); Ashtiani, Kushagra and Ben-David, Clustering with Same-Cluster Queries (NeurIPS 2016); Mazumdar and Saha, Clustering with Noisy Queries (NeurIPS 2017); Ailon, Charikar and Newman, KwikCluster (2008); Zhang et al., ClusterLLM (EMNLP 2023); Rodriguez and Laio, density-peaks clustering (2014); Morin and Bengio, hierarchical softmax (2005); Breiman et al., CART and cost-complexity pruning (1984); Bengio, Weston and Grangier, Label Embedding Trees for Large Multi-class Tasks (NeurIPS 2010) and Griffin and Perona, taxonomies from confusion matrices (2008), both to verify; Li et al., Hyperband (2017). Bezdek, fuzzy c-means (1981).
+
+## Long-term vision
+
+From the 2026-12-03 meeting. Once decision-model-built hierarchies work, the next step is structures that are not strict hierarchies, and beyond that a connected knowledge graph built and navigated by the decision model.

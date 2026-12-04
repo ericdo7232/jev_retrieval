@@ -15,6 +15,7 @@ Status as of 2026-12-03.
 | J5 | Routing evaluation (both trees × Flash and e5 routing, gold-category recall at k) | Not built: next to build |
 | J6 | Set the merge threshold τ from the stored separability tests | After J3 |
 | J7 | Ablations: stability of the build's choices, trained layout, 27B check | After J5 |
+| J8 | Idea, not built: cheap embedding-based diagnostics after a build (size balance, coherence vs random, near-duplicate categories), as a sanity gate before routing. Not for picking hyperparameters: that would favour k-means-like trees | Optional |
 
 - **J1** (from `jev_rag/`): `sbatch slurm/prepare.sub`, then `tail -60 logs/jev-prepare-*.out`. Writes `jev_rag/splits/` (four `nq_<split>.jsonl`, `pilot_pages.txt`, `stats.json`).
 - **J2** (from `jev_rag/`): `sbatch slurm/build-flash.sub --run smoke1k --random 1000 --set build.r=50 --set build.merge.min_clusters=10`, then `tail -40 logs/jev-build-flash-*.out`.
@@ -45,7 +46,7 @@ Status as of 2026-12-03.
   done
   ```
 - **Metrics per run:** `$DRAG_DIR/.venv/bin/python scripts/evaluate.py --run <run>` (from `decision_rag/`).
-- **1** (from `decision_models/`): `sbatch slurm/pplx-smoke-ada.sub --reference results/pplx_smoke_20261123-123251.json`. **2**: `sbatch slurm/pplx-smoke.sub`.
+- **1** (from `decision_models/`): `sbatch slurm/pplx-smoke-ada.sub --reference results/pplx_smoke_20261123-123252.json`. **2**: `sbatch slurm/pplx-smoke.sub`.
 - **10:** embed the 2.68M paragraphs, retrieve the top 100 per question, rerank with Qwen3-Reranker-8B; no decision model, so it can run on A6000s in parallel. The paper's embedder for this baseline is still to check (the proposal lists Qwen3-Embedding-8B).
 - **12:** fill in `decision_rag/src/decision_rag/deciders/jev.py` (the file lists what it must do, including `choices()` for jev_rag).
 - **13:** `decision_models/kev/`, `jev27b/`, `bench.py`, `clients.py`, `compare.py`, `slurm/kev.sub`, `slurm/jev27b.sub` are unused; `clients.py` may help with #12.

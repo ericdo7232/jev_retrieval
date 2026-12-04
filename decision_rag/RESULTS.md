@@ -53,29 +53,35 @@ Runs `nq500-flash-r32` (fast) and `nq500-flash-forked-r32` (forked), 2026-11-30.
 
 ### 20 questions (isolated pilot, `pilot20-flash-isolated-r32-kb3m`, against the same 20 from the 500 runs)
 
-| | isolated | fast | forked |
-|---|---|---|---|
-| Hit@1 | 75.0 | 60.0 | 55.0 |
-| R@10 | 85.0 | 75.0 | 75.0 |
-| nDCG@10 | 79.4 | 68.0 | 65.3 |
-| Gold page kept | 95% | 85% | 85% |
-| Median s/question | 687 | 107 | 149 |
+All columns but the last are Flash; only the scoring mode differs (isolated = Flash through its own package, in the layout it was trained on). The paper reports Jev on all 500 questions only, so its column is not on these 20; at n = 20 the standard error is about ±11 points.
+
+| | isolated | fast | forked | Paper, Jev (500 q) |
+|---|---|---|---|---|
+| Hit@1 | 75.0 | 60.0 | 55.0 | 65.4 |
+| R@10 | 85.0 | 75.0 | 75.0 | 86.7 |
+| nDCG@10 | 79.4 | 68.0 | 65.3 | 76.0 |
+| Gold page kept | 95% | 85% | 85% | not reported |
+| Median s/question | 687 | 107 | 149 | 1.7 (API) |
 
 Stage-2 failures came back under isolated: Long John Silver 39 → 1, Patriots 98 → 3, Scooby-Doo 124 → 7, Wonder Woman Blu-ray 11 → 2. Isolated had the better gold page rank on 10 questions, fast on 4 (5 tied). Hit@1 differed on 5 questions only (4 vs 1, not significant).
 
 ### 100 questions (first 100 of the 500; 2026-12-03)
 
-| | fast | forked | isolated | isolated-fast (no parts) |
-|---|---|---|---|---|
-| Hit@1 | 53.0 | 50.0 | 52.0 | 41.0 |
-| R@10 | 62.7 | 58.7 | **73.0** | 51.7 |
-| Hit@10 | 64.0 | 60.0 | **76.0** | 53.0 |
-| nDCG@10 | 57.2 | 53.6 | **62.8** | 46.3 |
-| Gold page kept | 74 | 73 | **84** | 63 |
-| Gold paragraph scored | 67 | 66 | 78 | 54 |
-| Median s/question | 101 | 142 | 691 | 209 |
-| Median tokens/question | 477k | 680k | 3,284k | 932k |
-| Stage-2 tokens (median) | 381k | 565k | 3,125k | 805k |
+All Flash columns differ only in scoring mode. The paper's Jev numbers are on all 500 questions (it reports no per-stage routing), so that column is a reference, not a paired comparison; at n = 100 the standard error is about ±5 points. On the full 500, Flash fast scores 47.0 / 62.0 / 54.5, so these first 100 are somewhat easier than average for Flash.
+
+| | fast | forked | isolated | isolated-fast (no parts) | Paper, Jev (500 q) |
+|---|---|---|---|---|---|
+| Hit@1 | 53.0 | 50.0 | 52.0 | 41.0 | 65.4 |
+| R@10 | 62.7 | 58.7 | **73.0** | 51.7 | 86.7 |
+| Hit@10 | 64.0 | 60.0 | **76.0** | 53.0 | not reported |
+| nDCG@10 | 57.2 | 53.6 | **62.8** | 46.3 | 76.0 |
+| Gold page kept | 74 | 73 | **84** | 63 | not reported |
+| Gold paragraph scored | 67 | 66 | 78 | 54 | not reported |
+| Median s/question | 101 | 142 | 691 | 209 | 1.7 (API) |
+| Median tokens/question | 477k | 680k | 3,284k | 932k | – |
+| Stage-2 tokens (median) | 381k | 565k | 3,125k | 805k | – |
+
+**From Jev to Flash:** on these 100, Flash isolated (Flash at its best, in its trained layout) is 13.4 points below Jev on Hit@1, 13.7 on R@10 and 13.2 on nDCG@10; Flash fast is 12.4, 24.0 and 18.8 below. So of fast's 24-point R@10 gap to Jev, isolated closes about 10 points; the remaining ~14 points look like Flash vs Jev. Caveat: Jev's numbers are on 500 questions and these on 100, and Flash fast scores higher on these 100 than on all 500.
 
 Paired (questions only A gets right / only B):
 
