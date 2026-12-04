@@ -132,7 +132,7 @@ The proposal fixes what a category's description is in option A: its exemplars, 
 
 Default `pivot_sentence`: the pivot's first sentence says what kind of thing the category holds (titles alone were Flash's weak point on DecisionRAG's page stage, where a quarter of gold pages fell outside the top 30), and the other titles show its range, while 50 categories stay at ~3k tokens. Nothing else is shown (no size, no member count): those are not exemplars and could bias choices toward large categories.
 
-**Exemplar selection:** the represent question (`Which page best represents what the pages in this group have in common?`) over the members, sampled to 255; the top e by probability. Clusters with fewer than e members show all of them. After a merge, the merged cluster is re-represented, so its exemplars come from both halves only if the model's ranking says so.
+**Exemplar selection:** the represent question over the members, sampled to 255; the top e by probability. Default (`represent_prompt: general`, decided 2026-12-04): `Which page is about the most general topic that covers the other pages in this group?` The earlier `common` prompt (`Which page best represents what the pages in this group have in common?`) picks the page most typical of the current members, which shifts with cluster composition: on the smoke build it chose narrow examples (Achtung Baby, Paper Planes) that made weak category names. A general-topic pivot names the category rather than describing its current members, so it should stay valid when post-initialization tuning moves pages, and it reads like the distinctive cluster names the 2026-12-03 meeting asked for. Risk: too broad a pivot (e.g. United States for a cluster of US TV shows) can overlap neighbouring categories; the other e − 1 exemplars still show the range. `common` stays available as an ablation. Clusters with fewer than e members show all of them. After a merge, the merged cluster is re-represented, so its exemplars come from both halves only if the model's ranking says so.
 
 **Routing question** (proposal: "wording suited to exemplar labels"): `Is the page with the information needed to answer the user's question likely in Category n? Each category is shown by its most representative pages.` The second sentence goes once in the context header rather than in every question.
 
@@ -165,8 +165,8 @@ Page 1: …
 …
 Page n: …          (all members, sampled to 255 if larger)
 
-Question:
-Which page best represents what the pages in this group have in common?
+Question (represent_prompt: general; common is the earlier wording):
+Which page is about the most general topic that covers the other pages in this group?
 Options: Page 1 … Page n
 ```
 

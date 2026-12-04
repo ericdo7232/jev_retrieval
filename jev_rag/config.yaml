@@ -21,6 +21,8 @@ build:
   seed: 0
   r: 200                          # random pivots per node
   e: 5                            # exemplars per label (the represent step's top e)
+  represent_prompt: general       # general: the page on the broadest covering topic (stable as members move, reads
+                                  # like a category name) | common: the page most typical of the current members
   represent_sample: 255           # members shown when picking a cluster's representative (Flash: at most 255 options)
   merge:                          # IMPLEMENTATION.md, "Merge rule"
     test: members                 # members (pages pick among other members; default) | separability (pages pick between the two labels; circular, see IMPLEMENTATION.md) | none (the proposal's mutual-pick rule, for an ablation)
@@ -42,7 +44,8 @@ build:
   sentence_max_words: 60          # first sentences longer than this are cut, with "…"
   questions:                      # the part that differs per question goes at the end (fast mode shares the start)
     assign: "Which reference page is this page most similar to in topic? Page: {page}"
-    represent: "Which page best represents what the pages in this group have in common?"
+    represent_general: "Which page is about the most general topic that covers the other pages in this group?"
+    represent_common: "Which page best represents what the pages in this group have in common?"
     candidates: 'Choose "None" if no other group is similar. Which other group covers the most similar topic to {label}?'
     separate: "Which group does this page belong to? Page: {page}"
     member: "Which of these pages is most similar in topic to this page? Page: {page}"

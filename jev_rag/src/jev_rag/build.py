@@ -133,7 +133,8 @@ class Builder:
             shown = cl.members if len(cl.members) <= self.c["represent_sample"] else \
                 sorted(self.rng.sample(cl.members, self.c["represent_sample"]))
             opts = [Candidate(f"Page {i + 1}", self.page_text(m)) for i, m in enumerate(shown)]
-            asks.append(SharedChoiceRequest(self.h["represent"], opts, [self.q["represent"]]))
+            question = self.q[f"represent_{self.c.get('represent_prompt', 'general')}"]
+            asks.append(SharedChoiceRequest(self.h["represent"], opts, [question]))
             todo.append((cl, shown))
         if not asks:
             return
