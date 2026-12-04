@@ -1,0 +1,142 @@
+"""Routing evaluation at the root of a built tree (J5). See src/jev_rag/route.py for the routers and metrics.
+
+  --run NAME             the build ($JEV_DIR/runs/NAME/); results go to its routing/ folder
+  --tree jev             jev (tree.json) | embedding (embedding_tree.json) | embedding_hard (embedding_tree_hard.json)
+  --router flash         flash (GPU: slurm/route-flash.sub) | e5 (CPU: slurm/route-e5.sub; writes e5-label and
+                         e5-centroid)
+  --method binary        flash only: binary (the plan's yes/no per category) | choice (one multiple choice per question)
+  --questions N          the first N dev questions whose gold page is in the tree (default: all)
+  --split dev            which question split
+  --table                only print the table of every routing result of the run (light; login node is fine)
+  --force                overwrite an existing result
+  --backend fake / --set pplx.mode=forked   as in build_tree.py
+
+Writes routing/<tree>__<router>.json: settings, summary (recall@k, pages kept@k, median rank), and per question the
+gold page's best category rank and every category's score. Then prints the table: both trees side by side per
+router, with paired McNemar tests (jev vs embedding).
+"""
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from jev_rag.config import data_dir, load_config, splits_dir  # noqa: E402
+from jev_rag.data import read_split  # noqa: E402
+from jev_rag.route import KS, e5_scores, flash_scores, gold_categories, mcnemar, summarize  # noqa: E402
+from build_tree import apply_sets  # noqa: E402
+
+TREES = {"jev": "tree.json", "embedding": "embedding_tree.json", "embedding_hard": "embedding_tree_hard.json"}
+
+
+def table(folder):
+    """Every result in a run's routing folder: recall@k (pages kept@k) per tree and router, and paired tests."""
+    res = {}
+    for f in sorted(folder.glob("*__*.json")):
+        tree, router = f.stem.split("__")
+        res[(tree, router)] = json.loads(f.read_text())
+    if not res:
+        print(f"no routing results in {folder}")
+        return
+    print(f"\nrecall@k (share of pages kept by the top k categories), {folder.parent.name}:")
+    print(f"{'router':<14} {'tree':<15} {'n':>5} {'cats':>5} " + " ".join(f"{'@' + str(k):>13}" for k in KS)
+          + f" {'med rank':>9}")
+    for (tree, router), r in sorted(res.items(), key=lambda kv: (kv[0][1], kv[0][0])):
+        s = r["summary"]
+        cells = " ".join(f"{100 * s[f'recall@{k}']:5.1f} ({100 * s[f'pages_kept@{k}']:4.1f}%)" for k in KS)
+        print(f"{router:<14} {tree:<15} {s['questions']:>5} {s['categories']:>5} {cells} {s['median_rank']:>9.1f}")
+    print("\npaired, jev vs embedding tree (same questions, same router): jev only / embedding only, McNemar p")
+    for (tree, router), r in sorted(res.items()):
+        if tree == "jev":
+            continue
+        other = res.get(("jev", router))
+        if other is None:
+            continue
+        a = {q["id"]: q["rank"] for q in other["per_question"]}
+        b = {q["id"]: q["rank"] for q in r["per_question"]}
+        ids = sorted(a.keys() & b.keys())
+        cells = []
+        for k in KS:
+            x, y, p = mcnemar([a[i] is not None and a[i] <= k for i in ids], [b[i] is not None and b[i] <= k for i in ids])
+            cells.append(f"@{k}: {x}/{y} p={p:.3f}")
+        print(f"  {router:<14} jev vs {tree:<15} n={len(ids)}  " + "  ".join(cells))
+
+
+def write(path, tree_name, router, settings, scores, golds, questions, tree, extra=None):
+    summary, r = summarize(scores, golds, tree)
+    out = {"tree": tree_name, "router": router, "settings": settings, "summary": summary, **(extra or {}),
+           "per_question": [{"id": q["id"], "page_idx": q["page_idx"], "gold_categories": g, "rank": x,
+                             "scores": [round(float(v), 5) for v in row]}
+                            for q, g, x, row in zip(questions, golds, r, scores)]}
+    path.write_text(json.dumps(out))
+    print(f"{router} on {tree_name}: " + ", ".join(f"recall@{k} {100 * summary[f'recall@{k}']:.1f}" for k in KS)
+          + f"; wrote {path}", flush=True)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run", required=True)
+    ap.add_argument("--tree", choices=TREES, default="jev")
+    ap.add_argument("--router", choices=("flash", "e5"), default="flash")
+    ap.add_argument("--method", choices=("binary", "choice"), default="binary")
+    ap.add_argument("--questions", type=int)
+    ap.add_argument("--split", default="dev")
+    ap.add_argument("--table", action="store_true")
+    ap.add_argument("--force", action="store_true")
+    ap.add_argument("--backend")
+    ap.add_argument("--set", action="append", default=[], dest="sets")
+    args = ap.parse_args()
+
+    run = data_dir() / "runs" / args.run
+    folder = run / "routing"
+    if args.table:
+        return table(folder)
+    folder.mkdir(exist_ok=True)
+    names = [f"flash-{args.method}"] if args.router == "flash" else ["e5-label", "e5-centroid"]
+    paths = [folder / f"{args.tree}__{n}.json" for n in names]
+    if not args.force and all(p.exists() for p in paths):
+        raise SystemExit(f"{paths[0]} exists; use --force to redo it")
+
+    cfg = apply_sets(load_config(), args.sets)
+    tree = json.loads((run / TREES[args.tree]).read_text())
+    in_tree = {int(p) for c in tree["categories"] for p in c["members"]}
+    split = read_split(splits_dir() / f"nq_{args.split}.jsonl")
+    questions = [q for q in split if int(q["page_idx"]) in in_tree][:args.questions]
+    golds = gold_categories(tree, questions)
+    print(f"{args.tree} tree of {args.run}: {len(tree['categories'])} categories over {len(in_tree)} pages; "
+          f"{len(questions)} {args.split} questions (of {len(split)}; gold page in the tree)", flush=True)
+    settings = {"run": args.run, "split": args.split, "questions": len(questions)}
+
+    if args.router == "flash":
+        from decision_rag.deciders import load_decider
+        t0 = time.time()
+        decider = load_decider(cfg, **({"backend": args.backend} if args.backend else {}))
+        print(f"loaded decider in {time.time() - t0:.0f} s: {decider.describe()}", flush=True)
+        t1 = time.time()
+        scores, usage = flash_scores(decider, tree, questions, cfg["build"], args.method)
+        cost = {"tokens": usage.tokens, "model_seconds": round(usage.seconds, 1),
+                "wall_seconds": round(time.time() - t1, 1)}
+        write(paths[0], args.tree, names[0], {**settings, "method": args.method, "decider": decider.describe(),
+              "question": cfg["build"]["questions"]["route" if args.method == "binary" else "route_choice"]},
+              scores, golds, questions, tree, {"cost": cost})
+    else:
+        from decision_rag.config import load_config as drag_config, nq_dir
+        from decision_rag.hierarchy import embed
+        d = drag_config()
+        e = d["hierarchy"]["embed"]
+        q = embed([d["check"]["query_prefix"] + x["text"] for x in questions], e["model"], e["batch_size"],
+                  e["max_length"])
+        labels = embed([e["prefix"] + c["label"] for c in tree["categories"]], e["model"], e["batch_size"],
+                       e["max_length"])
+        page_x = np.load(nq_dir() / "page_embeddings.npy", mmap_mode="r")
+        st = {**settings, "model": e["model"]}
+        write(paths[0], args.tree, names[0], st, e5_scores(q, tree, label_x=labels), golds, questions, tree)
+        write(paths[1], args.tree, names[1], st, e5_scores(q, tree, page_x=page_x), golds, questions, tree)
+    table(folder)
+
+
+if __name__ == "__main__":
+    main()

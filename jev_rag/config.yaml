@@ -50,6 +50,8 @@ build:
     separate: "Which group does this page belong to? Page: {page}"
     member: "Which of these pages is most similar in topic to this page? Page: {page}"
     membership: "Which category does this page belong to? Page: {page}"
+    route: "Is the page with the information needed to answer the user's question likely in {label}?"
+    route_choice: "Which category most likely holds the page with the information needed to answer this question? Question: {query}"
   headers:
     assign: "Reference pages:"
     represent: "Pages in one group:"
@@ -57,3 +59,4 @@ build:
     separate: "Two groups of pages, each shown by its most representative pages:"
     member: "Pages:"
     membership: "Categories of pages, each shown by its most representative pages:"
+    route: "Categories of pages, each shown by its most representative pages:"   # a heading under the user question
