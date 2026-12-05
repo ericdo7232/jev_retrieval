@@ -97,6 +97,36 @@ def summarize(scores, golds, tree, ks=KS):
     return out, r
 
 
+BUDGETS = (0.01, 0.02, 0.05, 0.10)
+
+
+def gold_positions(scores, golds, tree):
+    """Per question, the gold page's expected position (as a share of the tree's pages) when pages are read category by
+    category in score order, each category's new pages in random order: the pages of all categories ranked above
+    its best gold category, plus half of that category's new pages. Compares trees with uneven category sizes at an
+    equal number of pages read (a big category costs its size). None if the gold page is in no category."""
+    members = [set(c["members"]) for c in tree["categories"]]
+    total = len(set().union(*members))
+    out = []
+    for row, g in zip(scores, golds):
+        if not g:
+            out.append(None)
+            continue
+        gold, seen = set(g), set()
+        for j in np.argsort(-np.asarray(row), kind="stable"):
+            new = members[j] - seen
+            if j in gold:
+                out.append((len(seen) + (len(new) + 1) / 2) / total)
+                break
+            seen |= new
+    return out
+
+
+def budget_recall(positions, budgets=BUDGETS):
+    """Share of questions whose gold page is found within each budget (share of the tree's pages read)."""
+    return {b: float(np.mean([p is not None and p <= b for p in positions])) for b in budgets}
+
+
 def mcnemar(a, b):
     """Exact two-sided McNemar test on paired successes: (a only, b only, p-value)."""
     x = sum(1 for u, v in zip(a, b) if u and not v)

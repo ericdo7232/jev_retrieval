@@ -26,7 +26,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from jev_rag.config import data_dir, load_config, splits_dir  # noqa: E402
 from jev_rag.data import read_split  # noqa: E402
-from jev_rag.route import KS, e5_scores, flash_scores, gold_categories, mcnemar, summarize  # noqa: E402
+from jev_rag.route import (BUDGETS, KS, budget_recall, e5_scores, flash_scores, gold_categories,  # noqa: E402
+                           gold_positions, mcnemar, summarize)
 from build_tree import apply_sets  # noqa: E402
 
 TREES = {"jev": "tree.json", "embedding": "embedding_tree.json", "embedding_hard": "embedding_tree_hard.json"}
@@ -62,6 +63,37 @@ def table(folder):
         for k in KS:
             x, y, p = mcnemar([a[i] is not None and a[i] <= k for i in ids], [b[i] is not None and b[i] <= k for i in ids])
             cells.append(f"@{k}: {x}/{y} p={p:.3f}")
+        print(f"  {router:<14} jev vs {tree:<15} n={len(ids)}  " + "  ".join(cells))
+
+    # Equal pages read: trees with uneven category sizes compared at the same cost.
+    run, pos = folder.parent, {}
+    trees = {}
+    for (tree, router), r in res.items():
+        if tree not in trees:
+            trees[tree] = json.loads((run / TREES[tree]).read_text())
+        qs = r["per_question"]
+        pos[(tree, router)] = dict(zip((q["id"] for q in qs), gold_positions(
+            np.array([q["scores"] for q in qs]), [q["gold_categories"] for q in qs], trees[tree])))
+    print("\nrecall at an equal share of pages read (categories read in score order; the gold page's category counts "
+          "half its new pages):")
+    print(f"{'router':<14} {'tree':<15} " + " ".join(f"{f'{100 * b:g}% pages':>11}" for b in BUDGETS)
+          + f" {'median gold position':>21}")
+    for (tree, router), p in sorted(pos.items(), key=lambda kv: (kv[0][1], kv[0][0])):
+        rec = budget_recall(list(p.values()))
+        med = np.median([x if x is not None else 1.0 for x in p.values()])
+        print(f"{router:<14} {tree:<15} " + " ".join(f"{100 * rec[b]:>11.1f}" for b in BUDGETS)
+              + f" {100 * med:>20.2f}%")
+    print("\npaired at equal pages read, jev vs embedding tree: jev only / embedding only, McNemar p")
+    for (tree, router), b_pos in sorted(pos.items()):
+        a_pos = pos.get(("jev", router))
+        if tree == "jev" or a_pos is None:
+            continue
+        ids = sorted(a_pos.keys() & b_pos.keys())
+        cells = []
+        for b in BUDGETS:
+            x, y, p = mcnemar([a_pos[i] is not None and a_pos[i] <= b for i in ids],
+                              [b_pos[i] is not None and b_pos[i] <= b for i in ids])
+            cells.append(f"{100 * b:g}%: {x}/{y} p={p:.3f}")
         print(f"  {router:<14} jev vs {tree:<15} n={len(ids)}  " + "  ".join(cells))
 
 

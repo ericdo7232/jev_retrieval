@@ -9,7 +9,8 @@ import numpy as np
 import pytest
 
 from jev_rag.config import load_config
-from jev_rag.route import e5_scores, flash_scores, gold_categories, mcnemar, ranks, summarize
+from jev_rag.route import (budget_recall, e5_scores, flash_scores, gold_categories, gold_positions, mcnemar, ranks,
+                           summarize)
 from decision_rag.deciders import load_decider
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,6 +50,17 @@ def test_ranks_and_summary_by_hand():
     assert s["pages"] == 12 and s["pages_kept@3"] == 1.0
     assert s["pages_kept@1"] == pytest.approx(np.mean([4, 4, 4, 5]) / 12)   # category 1 has 5 members
     assert ranks(np.array([[0.5, 0.5, 0.1]]), [[1]]) == [1]                   # ties do not count against gold
+
+
+def test_gold_positions_charge_for_big_categories():
+    tree = topic_tree()                          # 12 pages; category 1 holds 5 (page 3 is also in category 0)
+    scores = np.array([[0.9, 0.5, 0.1],          # q0: gold in category 0, read first: (0 + (4 + 1) / 2) / 12
+                       [0.9, 0.5, 0.1],          # q1: gold in 1, after category 0 (4 pages); 1 adds 4 new pages
+                       [0.1, 0.9, 0.5]])         # q3: gold in 0 and 1; 1 is first, 5 new pages
+    pos = gold_positions(scores, [[0], [1], [0, 1]], tree)
+    assert pos == pytest.approx([2.5 / 12, (4 + 2.5) / 12, 3 / 12])
+    assert budget_recall(pos, (0.25, 0.5, 0.6)) == {0.25: pytest.approx(2 / 3), 0.5: pytest.approx(2 / 3), 0.6: 1.0}
+    assert gold_positions(scores[:1], [[]], tree) == [None]
 
 
 def test_mcnemar():
