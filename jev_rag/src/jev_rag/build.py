@@ -8,6 +8,9 @@
               or min_clusters remain.
   clean up    clusters smaller than cleanup_min_size are dropped as categories
   membership  each page picks among the final categories; overlap rule (per-page dropoff) adds up to m - 1 more
+  refine      (PILOT_V2.md; refine.rounds > 0) each category keeps the pages whose top choice it is, picks its
+              pivot and exemplars again from them, and every page chooses again; repeated until fewer than
+              refine.stop_moved of the pages change their top category, or refine.rounds rounds
 
 split_node() is that procedure on one set of pages; build_tree() calls it on the root and, with depth > 1, again on
 every category larger than max_leaf (the method is recursive by level). Every question the model answers is logged
@@ -47,6 +50,7 @@ class Log:
     tokens: int = 0
     seconds: float = 0.0
     questions: int = 0
+    snapshots: list[dict] = field(default_factory=list)   # the root node after every refinement round (round 0 first)
 
     def add(self, step, about, options, p, **extra):
         self.rows.append({"step": step, "about": about, "options": options,
@@ -123,7 +127,7 @@ class Builder:
             groups.setdefault(max(range(len(row)), key=row.__getitem__), []).append(pid)
         return [self.new_cluster(groups[i]) for i in sorted(groups)]
 
-    def represent(self, clusters):
+    def represent(self, clusters, **extra):
         """Pivot and exemplars per cluster from one multiple-choice question over its members (sampled)."""
         asks, todo = [], []
         for cl in clusters:
@@ -138,7 +142,7 @@ class Builder:
             todo.append((cl, shown))
         if not asks:
             return
-        res = self.ask(asks, "represent", [[cl.id] for cl, _ in todo])
+        res = self.ask(asks, "represent", [[cl.id] for cl, _ in todo], **extra)
         for (cl, shown), rows in zip(todo, res):
             order = sorted(range(len(shown)), key=lambda i: (-rows[0][i], i))
             cl.exemplars = [shown[i] for i in order[:self.c["e"]]]
@@ -244,18 +248,21 @@ class Builder:
         big = [c for c in clusters if len(c.members) >= self.c["cleanup_min_size"]]
         return big or [max(clusters, key=lambda c: len(c.members))]
 
-    def membership(self, page_ids, categories):
-        """Each page's distribution over the final categories, then the overlap rule."""
+    def membership(self, page_ids, categories, **extra):
+        """Each page's distribution over the categories, then the overlap rule. Also returns each page's top choice
+        (index into categories), which the refinement loop uses."""
         if len(categories) > self.c.get("max_options", 255):
             raise ValueError(f"{len(categories)} categories: over max_options (check_limits should prevent this)")
         opts = [Candidate(f"Category {i + 1}", self.label_text(c)) for i, c in enumerate(categories)]
         qs = [self.q["membership"].format(page=self.page_text(pid)) for pid in page_ids]
-        (p,) = self.ask([SharedChoiceRequest(self.h["membership"], opts, qs)], "membership", [list(page_ids)])
+        (p,) = self.ask([SharedChoiceRequest(self.h["membership"], opts, qs)], "membership", [list(page_ids)],
+                        **extra)
         o = self.c["overlap"]
         members = [dict() for _ in categories]
-        flagged, objective = [], 0.0
+        flagged, objective, top = [], 0.0, {}
         for pid, row in zip(page_ids, p):
             order = sorted(range(len(row)), key=lambda j: (-row[j], j))
+            top[pid] = order[0]
             join = [order[0]]
             if row[order[0]] < self.c["flat_flag"]:
                 flagged.append(pid)
@@ -270,12 +277,74 @@ class Builder:
             for j in join:
                 members[j][pid] = row[j]
                 objective += -math.log(max(row[j], 1e-12))
-        return members, flagged, objective
+        return members, flagged, objective, top
+
+    def refine(self, page_ids, categories, snapshots=None):
+        """PILOT_V2.md: membership -> represent, repeated. Round 0 is version 1's single membership pass. After each
+        pass, every category takes as members the pages whose top choice it is (categories nobody picks first are
+        dropped), picks its pivot and exemplars again from them, and all pages choose again among the new labels.
+        Stops when fewer than stop_moved of the pages change their top category, or after `rounds` rounds.
+        Returns the last pass (categories, members, flagged, objective) and per-round stats; with snapshots (a list),
+        appends every round's node."""
+        r = self.c.get("refine", {}) or {}
+        rounds, stop = r.get("rounds", 0), r.get("stop_moved", 0.0)
+        members, flagged, objective, top = self.membership(page_ids, categories, round=0)
+        log = [self.round_stats(0, categories, members, None, 0, 0)]
+        if snapshots is not None:
+            snapshots.append(self.node(page_ids, categories, members, flagged, objective))
+        for rnd in range(1, rounds + 1):
+            owner = {pid: categories[j].id for pid, j in top.items()}
+            firsts = {}
+            for pid, j in top.items():
+                firsts.setdefault(j, []).append(pid)
+            kept = [c for j, c in enumerate(categories) if j in firsts]
+            dropped = len(categories) - len(kept)
+            old_pivots = {c.id: c.pivot for c in kept}
+            for j, c in enumerate(categories):
+                if j in firsts:
+                    c.members = sorted(firsts[j])
+            categories = kept
+            self.represent(categories, round=rnd)
+            changed = sum(c.pivot != old_pivots[c.id] for c in categories)
+            members, flagged, objective, top = self.membership(page_ids, categories, round=rnd)
+            moved = sum(categories[j].id != owner[pid] for pid, j in top.items()) / len(page_ids)
+            log.append(self.round_stats(rnd, categories, members, moved, dropped, changed))
+            if snapshots is not None:
+                snapshots.append(self.node(page_ids, categories, members, flagged, objective))
+            if moved < stop:
+                break
+        return categories, members, flagged, objective, log
+
+    @staticmethod
+    def round_stats(rnd, categories, members, moved, dropped, pivots_changed):
+        sizes = sorted((len(m) for m in members), reverse=True)
+        s = {"round": rnd, "categories": len(categories), "moved": None if moved is None else round(moved, 4),
+             "dropped_empty": dropped, "pivots_changed": pivots_changed, "size_max": sizes[0],
+             "size_median": sizes[len(sizes) // 2], "size_min": sizes[-1],
+             "top10_share": round(sum(sizes[:10]) / max(1, sum(sizes)), 4)}
+        print(f"  refine round {rnd}: {s['categories']} categories, moved {s['moved']}, dropped {dropped}, "
+              f"pivots changed {pivots_changed}, sizes {s['size_min']}/{s['size_median']}/{s['size_max']}, "
+              f"10 largest hold {100 * s['top10_share']:.1f}% of memberships", flush=True)
+        return s
+
+    def node(self, page_ids, categories, members, flagged, objective, **stats):
+        """A node in tree.json format."""
+        out = []
+        for c, mem in zip(categories, members):
+            out.append({"id": c.id, "pivot": c.pivot, "exemplars": c.exemplars, "label": self.label_text(c),
+                        "members": {str(k): round(v, 6) for k, v in sorted(mem.items())}, "size": len(mem)})
+        sizes = sorted(len(m) for m in members)
+        return {"pages": len(page_ids), "categories": out, "flagged": flagged,
+                "stats": {**stats, "categories": len(out),
+                          "size_min": sizes[0], "size_median": sizes[len(sizes) // 2], "size_max": sizes[-1],
+                          "memberships_per_page": sum(sizes) / len(page_ids), "flagged": len(flagged),
+                          "empty_categories": sum(s == 0 for s in sizes), "objective": objective}}
 
     # ------------------------------------------------------------------ one node
 
-    def split_node(self, page_ids):
-        """Option A on one set of pages: returns the node's categories (pivot, exemplars, members with p)."""
+    def split_node(self, page_ids, snapshots=None):
+        """Option A on one set of pages: returns the node's categories (pivot, exemplars, members with p).
+        snapshots: a list to collect the node after every refinement round (round 0 = version 1)."""
         page_ids = sorted(page_ids)
         clusters = self.assign(page_ids, self.seed(page_ids))
         self.represent(clusters)
@@ -283,20 +352,11 @@ class Builder:
         clusters, rounds = self.merge(clusters)
         after_merge = len(clusters)
         categories = self.cleanup(clusters)
-        members, flagged, objective = self.membership(page_ids, categories)
-        out = []
-        for c, mem in zip(categories, members):
-            out.append({"id": c.id, "pivot": c.pivot, "exemplars": c.exemplars, "label": self.label_text(c),
-                        "members": {str(k): round(v, 6) for k, v in sorted(mem.items())}, "size": len(mem)})
-        sizes = sorted(len(m) for m in members)
-        memberships = sum(sizes)
-        return {"pages": len(page_ids), "categories": out, "flagged": flagged,
-                "stats": {"clusters_after_assign": after_assign, "clusters_after_merge": after_merge,
-                          "categories": len(out), "dropped_small": after_merge - len(out),
-                          "size_min": sizes[0], "size_median": sizes[len(sizes) // 2], "size_max": sizes[-1],
-                          "memberships_per_page": memberships / len(page_ids), "flagged": len(flagged),
-                          "empty_categories": sum(s == 0 for s in sizes), "objective": objective,
-                          "merge_rounds": rounds}}
+        after_cleanup = len(categories)
+        categories, members, flagged, objective, refine = self.refine(page_ids, categories, snapshots)
+        return self.node(page_ids, categories, members, flagged, objective,
+                         clusters_after_assign=after_assign, clusters_after_merge=after_merge,
+                         dropped_small=after_merge - after_cleanup, merge_rounds=rounds, refine_rounds=refine)
 
 
 def check_limits(cfg):
@@ -317,9 +377,10 @@ def build_tree(decider, cfg, pages: dict[int, Page], page_ids=None, log: Log | N
     """The root split, and with depth > 1 the same split again on every category larger than max_leaf."""
     check_limits(cfg)
     b = Builder(decider, cfg, pages, log)
+    snapshots = b.log.snapshots
 
     def node(ids, level):
-        n = b.split_node(ids)
+        n = b.split_node(ids, snapshots if level == 1 else None)
         n["level"] = level
         if level < cfg["depth"]:
             for c in n["categories"]:

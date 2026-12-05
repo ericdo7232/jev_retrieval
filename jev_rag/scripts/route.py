@@ -2,6 +2,7 @@
 
   --run NAME             the build ($JEV_DIR/runs/NAME/); results go to its routing/ folder
   --tree jev             jev (tree.json) | embedding (embedding_tree.json) | embedding_hard (embedding_tree_hard.json)
+                         | jev_round<n> (tree_round<n>.json: the jev tree after refinement round n; 0 = version 1)
   --router flash         flash (GPU: slurm/route-flash.sub) | e5 (CPU: slurm/route-e5.sub; writes e5-label and
                          e5-centroid)
   --method choice        flash only: choice (the main router: one multiple choice per question) | binary (yes/no
@@ -18,6 +19,7 @@ router, with paired McNemar tests (jev vs embedding).
 """
 import argparse
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -32,6 +34,16 @@ from jev_rag.route import (BUDGETS, KS, budget_recall, e5_scores, flash_scores, 
 from build_tree import apply_sets  # noqa: E402
 
 TREES = {"jev": "tree.json", "embedding": "embedding_tree.json", "embedding_hard": "embedding_tree_hard.json"}
+
+
+def tree_file(name):
+    """jev | embedding | embedding_hard, or jev_round<n> (the jev tree after refinement round n; round 0 = version 1)."""
+    if name in TREES:
+        return TREES[name]
+    m = re.fullmatch(r"jev_round(\d+)", name)
+    if not m:
+        raise SystemExit(f"--tree {name!r}: use jev, embedding, embedding_hard or jev_round<n>")
+    return f"tree_round{m.group(1)}.json"
 
 
 def table(folder):
@@ -50,28 +62,27 @@ def table(folder):
         s = r["summary"]
         cells = " ".join(f"{100 * s[f'recall@{k}']:5.1f} ({100 * s[f'pages_kept@{k}']:4.1f}%)" for k in KS)
         print(f"{router:<14} {tree:<15} {s['questions']:>5} {s['categories']:>5} {cells} {s['median_rank']:>9.1f}")
-    print("\npaired, jev vs embedding tree (same questions, same router): jev only / embedding only, McNemar p")
+    print("\npaired, each jev tree vs the embedding tree (same questions, same router): jev only / embedding only, "
+          "McNemar p")
     for (tree, router), r in sorted(res.items()):
-        if tree == "jev":
+        other = res.get(("embedding", router))
+        if not tree.startswith("jev") or other is None:
             continue
-        other = res.get(("jev", router))
-        if other is None:
-            continue
-        a = {q["id"]: q["rank"] for q in other["per_question"]}
-        b = {q["id"]: q["rank"] for q in r["per_question"]}
+        a = {q["id"]: q["rank"] for q in r["per_question"]}
+        b = {q["id"]: q["rank"] for q in other["per_question"]}
         ids = sorted(a.keys() & b.keys())
         cells = []
         for k in KS:
             x, y, p = mcnemar([a[i] is not None and a[i] <= k for i in ids], [b[i] is not None and b[i] <= k for i in ids])
             cells.append(f"@{k}: {x}/{y} p={p:.3f}")
-        print(f"  {router:<14} jev vs {tree:<15} n={len(ids)}  " + "  ".join(cells))
+        print(f"  {router:<14} {tree:<12} vs embedding  n={len(ids)}  " + "  ".join(cells))
 
     # Equal pages read: trees with uneven category sizes compared at the same cost.
     run, pos = folder.parent, {}
     trees = {}
     for (tree, router), r in res.items():
         if tree not in trees:
-            trees[tree] = json.loads((run / TREES[tree]).read_text())
+            trees[tree] = json.loads((run / tree_file(tree)).read_text())
         qs = r["per_question"]
         pos[(tree, router)] = dict(zip((q["id"] for q in qs), gold_positions(
             np.array([q["scores"] for q in qs]), [q["gold_categories"] for q in qs], trees[tree])))
@@ -84,10 +95,10 @@ def table(folder):
         med = np.median([x if x is not None else 1.0 for x in p.values()])
         print(f"{router:<14} {tree:<15} " + " ".join(f"{100 * rec[b]:>11.1f}" for b in BUDGETS)
               + f" {100 * med:>20.2f}%")
-    print("\npaired at equal pages read, jev vs embedding tree: jev only / embedding only, McNemar p")
-    for (tree, router), b_pos in sorted(pos.items()):
-        a_pos = pos.get(("jev", router))
-        if tree == "jev" or a_pos is None:
+    print("\npaired at equal pages read, each jev tree vs the embedding tree: jev only / embedding only, McNemar p")
+    for (tree, router), a_pos in sorted(pos.items()):
+        b_pos = pos.get(("embedding", router))
+        if not tree.startswith("jev") or b_pos is None:
             continue
         ids = sorted(a_pos.keys() & b_pos.keys())
         cells = []
@@ -95,7 +106,7 @@ def table(folder):
             x, y, p = mcnemar([a_pos[i] is not None and a_pos[i] <= b for i in ids],
                               [b_pos[i] is not None and b_pos[i] <= b for i in ids])
             cells.append(f"{100 * b:g}%: {x}/{y} p={p:.3f}")
-        print(f"  {router:<14} jev vs {tree:<15} n={len(ids)}  " + "  ".join(cells))
+        print(f"  {router:<14} {tree:<12} vs embedding  n={len(ids)}  " + "  ".join(cells))
 
 
 def write(path, tree_name, router, settings, scores, golds, questions, tree, extra=None):
@@ -112,7 +123,7 @@ def write(path, tree_name, router, settings, scores, golds, questions, tree, ext
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True)
-    ap.add_argument("--tree", choices=TREES, default="jev")
+    ap.add_argument("--tree", default="jev")
     ap.add_argument("--router", choices=("flash", "e5"), default="flash")
     ap.add_argument("--method", choices=("binary", "choice"), default="choice")
     ap.add_argument("--questions", type=int)
@@ -134,7 +145,7 @@ def main():
         raise SystemExit(f"{paths[0]} exists; use --force to redo it")
 
     cfg = apply_sets(load_config(), args.sets)
-    tree = json.loads((run / TREES[args.tree]).read_text())
+    tree = json.loads((run / tree_file(args.tree)).read_text())
     in_tree = {int(p) for c in tree["categories"] for p in c["members"]}
     split = read_split(splits_dir() / f"nq_{args.split}.jsonl")
     questions = [q for q in split if int(q["page_idx"]) in in_tree][:args.questions]

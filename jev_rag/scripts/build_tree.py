@@ -78,6 +78,9 @@ def main():
     seconds = time.time() - t1
 
     (out / "tree.json").write_text(json.dumps(root, indent=1))
+    if len(log.snapshots) > 1:   # refinement ran: every round's root, for routing per round (round 0 = version 1)
+        for n, snap in enumerate(log.snapshots):
+            (out / f"tree_round{n}.json").write_text(json.dumps(snap))
     with open(out / "calls.jsonl", "w") as f:
         for r in log.rows:
             f.write(json.dumps(r) + "\n")
@@ -96,6 +99,10 @@ def main():
     for r in s["merge_rounds"]:
         print(f"  merge round {r['round']}: {r['clusters']} clusters, {r['candidates']} candidate pairs, "
               f"{r['merged']} merged")
+    for r in s.get("refine_rounds", []):
+        print(f"  refine round {r['round']}: {r['categories']} categories, moved {r['moved']}, "
+              f"pivots changed {r['pivots_changed']}, sizes {r['size_min']}/{r['size_median']}/{r['size_max']}, "
+              f"10 largest hold {100 * r['top10_share']:.1f}%")
     print("\nsample categories:")
     for c in sorted(root["categories"], key=lambda c: -c["size"])[:10]:
         print(f"  [{c['size']:4d}] {c['label'][:150]}")

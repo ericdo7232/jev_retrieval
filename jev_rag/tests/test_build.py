@@ -65,7 +65,9 @@ def test_root_split_recovers_the_topics(fake):
     assert purity(root, topic_of) == 1.0
     assert all(c["pivot"] in c["exemplars"] and len(c["exemplars"]) <= 3 for c in root["categories"])
     assert {r["step"] for r in log.rows} == {"assign", "represent", "candidates", "member", "membership"}
-    assert sum(r["step"] == "assign" for r in log.rows) == 100 == sum(r["step"] == "membership" for r in log.rows)
+    passes = len(s["refine_rounds"])                                 # one membership pass per refinement round
+    assert sum(r["step"] == "assign" for r in log.rows) == 100
+    assert sum(r["step"] == "membership" for r in log.rows) == 100 * passes
     assert all(abs(sum(r["p"]) - 1) < 1e-4 for r in log.rows)
     placed = {int(m) for c in root["categories"] for m in c["members"]}
     assert placed == set(pages)  # every page has a category
@@ -152,3 +154,56 @@ def test_build_refuses_before_any_call(fake):
     c["r"] = 300
     with pytest.raises(ValueError, match="depth"):
         build_tree(fake, c, corpus()[0])
+
+
+def refine_config(rounds=3, stop=0.02):
+    c = config()
+    c["refine"] = {"rounds": rounds, "stop_moved": stop}
+    c["overlap"] = {"rule": "none", "delta": 0.693, "m": 1}
+    return c
+
+
+def test_refine_relabels_from_new_members_and_stops(fake):
+    pages, topic_of = corpus()
+    music = [p for p in pages if topic_of[p] == "music"]
+    space = [p for p in pages if topic_of[p] == "space"]
+    b = Builder(fake, refine_config(), pages)
+    a = Cluster(1, sorted(music[:16] + space[:4]), exemplars=[space[0], space[1], music[0]])  # label mostly space
+    s = Cluster(2, sorted(space[4:] + music[16:]), exemplars=[space[4], space[5], space[6]])
+    ids = sorted(music + space)
+    snaps = []
+    cats, members, _, _, log = b.refine(ids, [a, s], snaps)
+    assert log[0]["round"] == 0 and log[0]["moved"] is None
+    final = {c.id: c for c in cats}
+    assert all(topic_of[x] == "music" for x in final[1].exemplars)  # A's label now comes from its music members
+    tops = {pid: cats[max(range(len(cats)), key=lambda j: members[j].get(pid, 0))].id for pid in ids}
+    assert {tops[p] for p in music} == {1} and {tops[p] for p in space} == {2}
+    assert len(log) < 4 and log[-1]["moved"] < 0.02                 # stopped early on the moved-pages rule
+    assert len(snaps) == len(log)
+
+
+def test_refine_drops_categories_nobody_picks_first(fake):
+    pages, topic_of = corpus()
+    music = [p for p in pages if topic_of[p] == "music"]
+    space = [p for p in pages if topic_of[p] == "space"]
+    chem = [p for p in pages if topic_of[p] == "chemistry"]
+    b = Builder(fake, refine_config(), pages)
+    cats = [Cluster(1, music, exemplars=music[:3]), Cluster(2, space, exemplars=space[:3]),
+            Cluster(3, chem[:2], exemplars=chem[:2])]               # no page of the build is about chemistry
+    out, _, _, _, log = b.refine(sorted(music + space), cats)
+    assert [c.id for c in out] == [1, 2] and log[1]["dropped_empty"] == 1
+
+
+def test_refine_rounds_zero_is_version_one(fake):
+    pages, _ = corpus()
+    root, log = build_tree(fake, refine_config(rounds=0), pages)
+    assert [r["round"] for r in root["stats"]["refine_rounds"]] == [0] and len(log.snapshots) == 1
+
+
+def test_build_with_refinement_keeps_every_round(fake):
+    pages, _ = corpus()
+    root, log = build_tree(fake, refine_config(rounds=3, stop=0.0), pages)
+    rounds = root["stats"]["refine_rounds"]
+    assert len(log.snapshots) == len(rounds) == 4
+    assert log.snapshots[-1]["categories"] == root["categories"]
+    assert {r["step"] for r in log.rows if r.get("round") == 2} >= {"represent", "membership"}

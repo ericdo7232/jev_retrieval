@@ -108,7 +108,7 @@ def test_script_end_to_end_with_fake_decider(tmp_path):
         assert out.returncode == 0, out.stderr
     res = json.loads((run / "routing" / "jev__flash-choice.json").read_text())   # multiple choice is the default
     assert res["summary"]["questions"] == 4 and len(res["per_question"]) == 4
-    assert "jev vs embedding" in out.stdout and "recall@k" in out.stdout
+    assert "jev          vs embedding" in out.stdout and "recall@k" in out.stdout
     again = subprocess.run([sys.executable, "scripts/route.py", "--run", "t", "--backend", "fake"],
                            cwd=ROOT, env=env, capture_output=True, text=True)
     assert again.returncode != 0 and "--force" in again.stderr

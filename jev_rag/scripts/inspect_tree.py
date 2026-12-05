@@ -67,6 +67,10 @@ def main():
         print(f"merge test statistic per round (merged if < {tau}):")
         for r in s["merge_rounds"]:
             print(f"  round {r['round']} ({r['clusters']} clusters): {sorted(r['own_shares'])}")
+    for r in s.get("refine_rounds", []):
+        print(f"refine round {r['round']}: {r['categories']} categories, moved {r['moved']}, pivots changed "
+              f"{r['pivots_changed']}, sizes {r['size_min']}/{r['size_median']}/{r['size_max']}, "
+              f"10 largest hold {100 * r['top10_share']:.1f}% of memberships")
 
     pages = {p for c in cats for p in c["members"]}
     meta = [p for p in pages if titles[int(p)].startswith(META)]
