@@ -246,8 +246,8 @@ class Builder:
 
     def membership(self, page_ids, categories):
         """Each page's distribution over the final categories, then the overlap rule."""
-        if len(categories) > 255:
-            raise ValueError(f"{len(categories)} categories: Flash supports at most 255 options")
+        if len(categories) > self.c.get("max_options", 255):
+            raise ValueError(f"{len(categories)} categories: over max_options (check_limits should prevent this)")
         opts = [Candidate(f"Category {i + 1}", self.label_text(c)) for i, c in enumerate(categories)]
         qs = [self.q["membership"].format(page=self.page_text(pid)) for pid in page_ids]
         (p,) = self.ask([SharedChoiceRequest(self.h["membership"], opts, qs)], "membership", [list(page_ids)])
@@ -299,8 +299,23 @@ class Builder:
                           "merge_rounds": rounds}}
 
 
+def check_limits(cfg):
+    """No multiple-choice question of the build may have more than max_options options (Flash: 255), so no node can
+    have more children than that. A node's children only come from its r pivots (merge and cleanup only reduce them),
+    and pages a node cannot hold go down a level (depth, max_leaf), never into a wider node. Checked before any call."""
+    cap, m = cfg.get("max_options", 255), cfg["merge"]
+    widest = {"r + 1 (merge candidates: every cluster plus None)": cfg["r"] + 1,
+              "represent_sample": cfg["represent_sample"],
+              "2 x merge.member_options (members test)": 2 * m.get("member_options", 4)}
+    over = {k: v for k, v in widest.items() if v > cap}
+    if over:
+        raise ValueError(f"over max_options = {cap}: {over}. A node may not have more than {cap} children: "
+                         f"lower r and use depth > 1 (categories larger than max_leaf are split a level down).")
+
+
 def build_tree(decider, cfg, pages: dict[int, Page], page_ids=None, log: Log | None = None):
     """The root split, and with depth > 1 the same split again on every category larger than max_leaf."""
+    check_limits(cfg)
     b = Builder(decider, cfg, pages, log)
 
     def node(ids, level):

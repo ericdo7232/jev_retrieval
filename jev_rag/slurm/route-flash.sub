@@ -3,7 +3,7 @@
 # A6000. Not preemptible (lil-interns). Submit from jev_rag/. Arguments go to scripts/route.py.
 #   sbatch slurm/route-flash.sub --run pilot10k --tree jev
 #   sbatch slurm/route-flash.sub --run pilot10k --tree embedding
-#   (add --method choice for the cheap multiple-choice check; --questions 200 for a quick look)
+#   (multiple choice by default, ~10 min; add --method binary for the yes/no check, ~75 min)
 #SBATCH --job-name=jev-route-flash
 #SBATCH --partition=lil-interns
 #SBATCH --gres=gpu:nvidia_rtx_a6000:1

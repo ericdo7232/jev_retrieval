@@ -21,7 +21,7 @@ Status as of 2026-12-03.
 - **J2** (from `jev_rag/`): `sbatch slurm/build-flash.sub --run smoke1k --random 1000 --set build.r=50 --set build.merge.min_clusters=10`, then `tail -40 logs/jev-build-flash-*.out`.
 - **J3** (from `jev_rag/`): `sbatch slurm/build-flash.sub --run pilot10k --pages splits/pilot_pages.txt`.
 - **J4** (from `jev_rag/`): `sbatch slurm/baseline.sub --run <run>`, and again with `--hard` for plain k-means.
-- **J5** (from `jev_rag/`, after J4): `sbatch slurm/route-e5.sub --run <run> --tree jev` and `--tree embedding` (CPU, minutes); `sbatch slurm/route-flash.sub --run <run> --tree jev --method choice` and `--tree embedding` (minutes); then the same two without `--method choice` (the plan's yes/no routing, ~40 min each). Table: `python scripts/route.py --run <run> --table`.
+- **J5** (from `jev_rag/`, after J4): `sbatch slurm/route-e5.sub --run <run> --tree jev` and `--tree embedding` (CPU, minutes); `sbatch slurm/route-flash.sub --run <run> --tree jev` and `--tree embedding` (multiple choice, the main router, ~10 min each); optionally the same with `--method binary` (the yes/no check, ~75 min each). Submit the embedding-tree jobs only after J4 has finished (or use `--dependency=afterok:<baseline jobid>`). Table: `python scripts/route.py --run <run> --table`.
 
 ## Milestone 1: DecisionRAG reproduction (open)
 

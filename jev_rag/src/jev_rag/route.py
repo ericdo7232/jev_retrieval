@@ -3,10 +3,10 @@
 Each dev question is routed among one tree's root categories; the question succeeds at k if its gold page is a member
 of at least one of the k highest-scoring categories. Routers:
 
-  flash binary   the plan's routing (step 5): one context per question (the question, then every category by its
-                 label), one yes/no question per category, as in DecisionRAG's cluster stage
-  flash choice   cheap check: one multiple-choice question per question over the categories, listed once in a shared
-                 context (the build's membership format)
+  flash choice   the main router (since 2026-12-05): one multiple-choice question per question over the categories,
+                 listed once in a shared context (the build's membership format: the tree is routed the way it was built)
+  flash binary   the check: one context per question (the question, then every category by its label), one yes/no
+                 question per category, as in DecisionRAG's cluster stage
   e5-label       e5 similarity between the question and each label (what the decision model reads)
   e5-centroid    e5 similarity between the question and the mean embedding of each category's members
 
@@ -48,7 +48,10 @@ def flash_scores(decider, tree, questions, cfg, method="binary", batch=64, log=p
             usage += res.usage
             log(f"  routed {s + len(res.p)}/{len(questions)} ({time.time() - t0:.0f} s, {usage.tokens / 1e6:.1f}M tokens)")
     elif method == "choice":
-        opts = [Candidate(f"Category {i + 1}", c["label"]) for i, c in enumerate(cats)]
+        if len(cats) > cfg.get("max_options", 255):
+            raise ValueError(f"{len(cats)} categories: over max_options = {cfg.get('max_options', 255)}; multiple "
+                             f"choice cannot route this node (build the tree deeper, or use --method binary)")
+        opts =[Candidate(f"Category {i + 1}", c["label"]) for i, c in enumerate(cats)]
         batch = max(batch, 500)   # one shared context per batch of questions; the context is the costly part
         for s in range(0, len(questions), batch):
             qs = [cfg["questions"]["route_choice"].format(query=q["text"]) for q in questions[s:s + batch]]

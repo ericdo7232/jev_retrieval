@@ -22,7 +22,7 @@ Both trees are always routed with the same model and mode, so mode effects never
 | Random pivot seeding | k-means++-style seeding from "none of these" probabilities |
 | Routing evaluation at the root, against an embedding tree with the same shape | Full navigation to paragraphs; tuning (Part 2) |
 
-**Exit check for the first pass:** at the root, the gold page's category is kept (within the top k of ~50) more often in our tree than in the embedding tree, with the same decision model doing the routing. If not, we can tell whether the structure or the labels are to blame (see Evaluation).
+**Exit check for the first pass:** at the root, the gold page's category is kept more often in our tree than in the embedding tree at the same share of pages read, with the same decision model doing the routing (multiple choice since 2026-12-05). If not, we can tell whether the structure or the labels are to blame (see Evaluation).
 
 ## Data and splits
 
@@ -113,6 +113,15 @@ The proposal merges clusters that pick each other as most similar, repeating "un
 **The test's form (changed while building, 2026-12-03): pages pick among other members, not between labels.** The first version showed the two groups by their exemplars and asked each sampled page which group it belongs to. That is circular: a page is in A because, in the assign step, it already picked A's pivot over B's pivot (B's pivot was one of its options), and the exemplars include those pivots, so the test mostly repeats the assign answer. On the synthetic corpus, half of the pairs that were one topic split in two still scored 1.0 (all pages "separate"), like pairs of different topics. The default test (`merge.test: members`) instead shows each sampled page of A `member_options` = 4 random other members of A and 4 of B (shuffled) and asks `Which of these pages is most similar in topic to this page?`. Clusters were never formed member against member, so this does not repeat the assign question, and it has a clear null: if A and B are one topic split in two, the probability on A's members is ~0.5; if they are different topics, ~1. The statistic is that probability, averaged over the sampled pages of both clusters. The label version stays as `merge.test: separability` (with `statistic: soft | hard`) for comparison. On the synthetic corpus the fake decider (word overlap) sees real word differences between halves of a topic, so it cannot tell which test works for the model; the first GPU run stores every answer, so all three can be compared there.
 
 **Open: the threshold τ.** Placeholder 0.75 (between the ~0.5 of a split topic and the ~1 of different topics) so code runs; to be chosen after reading the first run's stored tests (the distribution of the statistic across candidate pairs, and a sample of merged and kept pairs). n_sep = 10 per cluster and 4 + 4 member options are also open.
+
+## Width limit: at most 255 children per node (decided 2026-12-05)
+
+Flash answers multiple-choice questions with at most 255 options, and the tree is built and routed with multiple choice, so **no node may have more children than the model's option limit** (`build.max_options`, 255 for Flash; a model-specific setting, not part of the method). A larger corpus gets **more levels, never wider nodes**: divide and conquer through the hierarchy itself.
+
+- **Why this holds by construction:** a node's children come only from its r pivots; merging and cleanup only reduce them. Pages a node cannot hold go a level down: with `depth > 1`, every category larger than `max_leaf` is split again by the same procedure.
+- **Enforced before any model call** (`build.check_limits`): every multiple-choice question of the build must fit: r + 1 (the merge candidates list every cluster plus "None", so r ≤ 254), `represent_sample` (members shown when picking a pivot), and 2 × `merge.member_options` (the members test). A build with settings over the limit stops with a message to lower r and add depth. Routing with multiple choice also refuses a node over the limit.
+- **Practical width is lower.** Accuracy likely drops well before 255 long labels (position bias, labels mixed up), so nodes should stay around 50–150 children; the pilot's root has 126.
+- **Not built (only if a single decision ever needs more options than the limit):** a tournament (options in groups of ≤ 255, the top few of each group go to a final round). Errors compound across rounds and probabilities are only comparable within the final round, so the tree's own levels are preferred. A tournament with small groups (e.g. 32) might also route better than one question over all 126 categories; a cheap test on the pilot if wanted.
 
 ## How option A shows pivots and categories (spec, for review)
 
@@ -212,7 +221,7 @@ Which category does this page belong to?
 Options: Category 1 … Category 50
 ```
 
-**5. Routing (evaluation; yes/no per child, as in DecisionRAG's cluster stage).** One context per question listing the node's children by exemplars; one yes/no question per child, worded like the paper's cluster question.
+**5. Routing (evaluation).** *Superseded 2026-12-05: the main router is now multiple choice over the children (see "Routing evaluation as built"); the yes/no version below is kept as a check.* One context per question listing the node's children by exemplars; one yes/no question per child, worded like the paper's cluster question.
 ```
 Context:
 User question: who wrote the song let it be
@@ -239,8 +248,8 @@ Works on any build (`--run`), any of its trees (`--tree jev | embedding | embedd
 
 | Router | How | Role | Cost on the pilot |
 |---|---|---|---|
-| `flash-binary` | Step 5: one context per question (the question, then every category by its label under the heading "Categories of pages, each shown by its most representative pages:"); one yes/no question per category: `Is the page with the information needed to answer the user's question likely in Category n?` Score = P(yes) | **The main result** | ~40 min per tree on 1 × A6000 (estimate) |
-| `flash-choice` | One shared context listing the categories (the build's membership format); one multiple-choice question per user question: `Which category most likely holds the page with the information needed to answer this question? Question: …` Score = probability | Quick check. It shares its format with the build's membership step, so it may favour the jev tree | minutes |
+| `flash-choice` | One shared context listing the categories (the build's membership format); one multiple-choice question per user question: `Which category most likely holds the page with the information needed to answer this question? Question: …` Score = probability | **The main result** (decided 2026-12-05, below) | ~10 min per tree on 1 × A6000 |
+| `flash-binary` | Step 5 as first planned: one context per question (the question, then every category by its label under the heading "Categories of pages, each shown by its most representative pages:"); one yes/no question per category: `Is the page with the information needed to answer the user's question likely in Category n?` Score = P(yes) | Check: a router that does not share the build's format | ~75 min per tree |
 | `e5-label` | Cosine between the question (`query: ` prefix) and each label (`passage: ` prefix), e5-base-v2 | Reference, no decision model: are the labels findable? | CPU, minutes |
 | `e5-centroid` | Cosine between the question and the normalized mean of the members' page embeddings | Reference: is the grouping itself findable, whatever the labels say? | CPU, minutes |
 
@@ -253,7 +262,9 @@ Works on any build (`--run`), any of its trees (`--tree jev | embedding | embedd
 - **Paired test, jev vs embedding tree** (same questions, same router): per k, the questions only the jev tree gets right / only the embedding tree gets right, and the exact two-sided McNemar p-value. With 2,000 questions the standard error on recall is about ±1 point.
 - **Cost** (Flash routers): tokens, model seconds and wall seconds.
 
-**Reading the result.** The exit check passes if `flash-binary` recall on the jev tree beats the embedding tree at k = 3–5 (paired test significant) without keeping a larger share of pages. If the jev tree wins under `e5-centroid` too, the grouping itself is better; if it wins only under Flash, the gain comes from categories Flash can tell apart (the intended effect). If it loses under `flash-binary` but the e5 rows are close, look at the labels.
+**Main router: multiple choice (decided 2026-12-05).** The tree is built with multiple-choice decisions (assign, membership), so it is routed with the same operation: the proposal's premise is a tree built by the model that navigates it. On the pilot, multiple choice also routed better than yes/no on *both* trees at equal pages read (k-means tree: 49.1 vs 41.8 at 2%, 80.6 vs 78.8 at 10%), and costs ~7 times less. Every node fits in one question (≤ 255 children for Flash). Yes/no is kept for: (a) a check on a subset, since multiple choice shares its format with the build's membership step and may favour the jev tree; (b) nodes with more than 255 children; (c) an adaptive rule that needs an absolute score (keep every child with P(yes) above a threshold). **The claim this supports**, worded for the write-up: a tree built by the model's multiple-choice decisions routes better under those same decisions than an embedding tree does, with both trees routed identically; not that it is a better tree for any router.
+
+**Reading the result.** The exit check passes if `flash-choice` recall on the jev tree beats the embedding tree at equal pages read (2–10%; paired test significant). The 1% budget is about one average category, so it mostly measures category size. If the jev tree wins under `e5-centroid` too, the grouping itself is better; if it wins only under Flash, the gain comes from categories Flash can tell apart (the intended effect). If it loses under Flash but the e5 rows are close, look at the labels.
 
 **Outputs:** `$JEV_DIR/runs/<run>/routing/<tree>__<router>.json`: settings, summary, cost, and per question the gold categories, gold rank and every category's score (for offline analysis, e.g. rerunning metrics at other k). `scripts/route.py --run <run> --table` prints the table of every result of the run and the paired tests. Slurm: `slurm/route-flash.sub` (GPU), `slurm/route-e5.sub` (CPU).
 

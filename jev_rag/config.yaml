@@ -19,7 +19,10 @@ decider:                          # same interface and backends as decision_rag 
 
 build:
   seed: 0
-  r: 200                          # random pivots per node
+  r: 200                          # random pivots per node (at most max_options - 1: merge candidates add "None")
+  max_options: 255                # the decision model's multiple-choice limit (Flash: 255). No node may have more
+                                  # children: larger corpora get more levels (depth, max_leaf), never wider nodes.
+                                  # Checked before a build starts (build.check_limits) and before routing
   e: 5                            # exemplars per label (the represent step's top e)
   represent_prompt: general       # general: the page on the broadest covering topic (stable as members move, reads
                                   # like a category name) | common: the page most typical of the current members

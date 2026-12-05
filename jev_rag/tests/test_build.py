@@ -131,3 +131,24 @@ def test_label_formats(fake):
     assert b.label_text(cl) == f"{pages[0].title}. {pages[0].sentence} Also: {pages[1].title}; {pages[2].title}"
     b.c["label_format"] = "all_sentences"
     assert b.label_text(cl).count(" | ") == 2
+
+
+def test_check_limits_keeps_every_question_within_max_options():
+    from jev_rag.build import check_limits
+    check_limits(load_config()["build"])                       # the shipped settings pass
+    for change in ({"r": 255}, {"represent_sample": 300}, {"max_options": 100}):
+        c = copy.deepcopy(load_config()["build"])
+        c.update(change)
+        with pytest.raises(ValueError, match="max_options"):
+            check_limits(c)
+    c = copy.deepcopy(load_config()["build"])
+    c["merge"]["member_options"] = 200
+    with pytest.raises(ValueError, match="member_options"):
+        check_limits(c)
+
+
+def test_build_refuses_before_any_call(fake):
+    c = config()
+    c["r"] = 300
+    with pytest.raises(ValueError, match="depth"):
+        build_tree(fake, c, corpus()[0])

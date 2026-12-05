@@ -4,7 +4,8 @@
   --tree jev             jev (tree.json) | embedding (embedding_tree.json) | embedding_hard (embedding_tree_hard.json)
   --router flash         flash (GPU: slurm/route-flash.sub) | e5 (CPU: slurm/route-e5.sub; writes e5-label and
                          e5-centroid)
-  --method binary        flash only: binary (the plan's yes/no per category) | choice (one multiple choice per question)
+  --method choice        flash only: choice (the main router: one multiple choice per question) | binary (yes/no
+                         per category, the check)
   --questions N          the first N dev questions whose gold page is in the tree (default: all)
   --split dev            which question split
   --table                only print the table of every routing result of the run (light; login node is fine)
@@ -113,7 +114,7 @@ def main():
     ap.add_argument("--run", required=True)
     ap.add_argument("--tree", choices=TREES, default="jev")
     ap.add_argument("--router", choices=("flash", "e5"), default="flash")
-    ap.add_argument("--method", choices=("binary", "choice"), default="binary")
+    ap.add_argument("--method", choices=("binary", "choice"), default="choice")
     ap.add_argument("--questions", type=int)
     ap.add_argument("--split", default="dev")
     ap.add_argument("--table", action="store_true")
