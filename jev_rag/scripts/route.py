@@ -37,13 +37,20 @@ TREES = {"jev": "tree.json", "embedding": "embedding_tree.json", "embedding_hard
 
 
 def tree_file(name):
-    """jev | embedding | embedding_hard, or jev_<suffix> -> tree_<suffix>.json: jev_round<n> (the jev tree after
-    refinement round n; round 0 = no refinement)."""
+    """jev | embedding | embedding_hard, or a suffixed version: jev_<suffix> -> tree_<suffix>.json (jev_round<n>: the
+    jev tree after refinement round n, round 0 = no refinement; jev_qwen: relabelled with LM descriptions) and
+    embedding_<suffix> -> embedding_tree_<suffix>.json (embedding_qwen)."""
     if name in TREES:
         return TREES[name]
-    if not re.fullmatch(r"jev_[A-Za-z0-9_.]+", name):
-        raise SystemExit(f"--tree {name!r}: use jev, embedding, embedding_hard or jev_<suffix> (e.g. jev_round0)")
-    return f"tree_{name[4:]}.json"
+    m = re.fullmatch(r"(jev|embedding)_([A-Za-z0-9_.]+)", name)
+    if not m or name == "embedding_hard":
+        raise SystemExit(f"--tree {name!r}: use jev, embedding, embedding_hard, jev_<suffix> or embedding_<suffix>")
+    return f"tree_{m.group(2)}.json" if m.group(1) == "jev" else f"embedding_tree_{m.group(2)}.json"
+
+
+def baseline_for(tree):
+    """The embedding tree a jev tree is compared with: the one labelled the same way."""
+    return "embedding_qwen" if tree.endswith("_qwen") else "embedding"
 
 
 def table(folder):
@@ -65,7 +72,7 @@ def table(folder):
     print("\npaired, each jev tree vs the embedding tree (same questions, same router): jev only / embedding only, "
           "McNemar p")
     for (tree, router), r in sorted(res.items()):
-        other = res.get(("embedding", router))
+        other = res.get((baseline_for(tree), router))
         if not tree.startswith("jev") or other is None:
             continue
         a = {q["id"]: q["rank"] for q in r["per_question"]}
@@ -75,7 +82,7 @@ def table(folder):
         for k in KS:
             x, y, p = mcnemar([a[i] is not None and a[i] <= k for i in ids], [b[i] is not None and b[i] <= k for i in ids])
             cells.append(f"@{k}: {x}/{y} p={p:.3f}")
-        print(f"  {router:<14} {tree:<12} vs embedding  n={len(ids)}  " + "  ".join(cells))
+        print(f"  {router:<14} {tree:<12} vs {baseline_for(tree):<15} n={len(ids)}  " + "  ".join(cells))
 
     # Equal pages read: trees with uneven category sizes compared at the same cost.
     run, pos = folder.parent, {}
@@ -97,7 +104,7 @@ def table(folder):
               + f" {100 * med:>20.2f}%")
     print("\npaired at equal pages read, each jev tree vs the embedding tree: jev only / embedding only, McNemar p")
     for (tree, router), a_pos in sorted(pos.items()):
-        b_pos = pos.get(("embedding", router))
+        b_pos = pos.get((baseline_for(tree), router))
         if not tree.startswith("jev") or b_pos is None:
             continue
         ids = sorted(a_pos.keys() & b_pos.keys())
@@ -106,7 +113,7 @@ def table(folder):
             x, y, p = mcnemar([a_pos[i] is not None and a_pos[i] <= b for i in ids],
                               [b_pos[i] is not None and b_pos[i] <= b for i in ids])
             cells.append(f"{100 * b:g}%: {x}/{y} p={p:.3f}")
-        print(f"  {router:<14} {tree:<12} vs embedding  n={len(ids)}  " + "  ".join(cells))
+        print(f"  {router:<14} {tree:<12} vs {baseline_for(tree):<15} n={len(ids)}  " + "  ".join(cells))
 
 
 def write(path, tree_name, router, settings, scores, golds, questions, tree, extra=None):

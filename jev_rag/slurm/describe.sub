@@ -1,0 +1,20 @@
+#!/bin/bash
+# jev_rag (PILOT_V2.md v2d, no loop): relabel a build's jev and k-means trees with DecisionRAG's Qwen3-8B cluster
+# descriptions, on ONE A6000 (vLLM, decision_rag's environment and model cache). A few minutes.
+# Submit from jev_rag/ after the build and its baseline:   sbatch slurm/describe.sub --run pilot10k
+#SBATCH --job-name=jev-describe
+#SBATCH --partition=lil-interns
+#SBATCH --gres=gpu:nvidia_rtx_a6000:1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=64G
+#SBATCH --time=01:00:00
+#SBATCH --output=logs/%x-%j.out
+set -euo pipefail
+cd "${SLURM_SUBMIT_DIR:-$(pwd)}"
+source ../decision_rag/env.sh          # $DRAG_DIR (corpus titles, the venv), $HF_HOME (Qwen3-8B is cached there)
+export JEV_DIR="${JEV_DIR:-$HOME/scratch/jev_rag}"
+mkdir -p logs
+echo "Node $(hostname)"
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
+source ../decision_rag/slurm/triton_tools.sh
+"$DRAG_DIR/.venv/bin/python" scripts/describe_tree.py "$@"

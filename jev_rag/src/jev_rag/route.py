@@ -38,9 +38,11 @@ def gold_categories(tree, questions):
 def flash_scores(decider, tree, questions, cfg, method="binary", batch=64, log=print):
     """[questions, categories] scores from the decision model, and its usage."""
     cats = tree["categories"]
+    described = tree.get("stats", {}).get("label_kind") == "description"   # LM descriptions (describe_tree.py)
+    h = {k: cfg["headers"][f"{k}_described" if described else k] for k in ("route", "membership")}
     usage, rows, t0 = Usage(), [], time.time()
     if method == "binary":
-        cands = [Candidate(f"Category {i + 1}", c["label"], cfg["headers"]["route"]) for i, c in enumerate(cats)]
+        cands = [Candidate(f"Category {i + 1}", c["label"], h["route"]) for i, c in enumerate(cats)]
         for s in range(0, len(questions), batch):
             res = decider.binary([BinaryRequest(q["text"], cands, cfg["questions"]["route"])
                                   for q in questions[s:s + batch]])
@@ -55,7 +57,7 @@ def flash_scores(decider, tree, questions, cfg, method="binary", batch=64, log=p
         batch = max(batch, 500)   # one shared context per batch of questions; the context is the costly part
         for s in range(0, len(questions), batch):
             qs = [cfg["questions"]["route_choice"].format(query=q["text"]) for q in questions[s:s + batch]]
-            res = decider.choices([SharedChoiceRequest(cfg["headers"]["membership"], opts, qs)])
+            res = decider.choices([SharedChoiceRequest(h["membership"], opts, qs)])
             rows += res.p[0]
             usage += res.usage
             log(f"  routed {s + len(qs)}/{len(questions)} ({time.time() - t0:.0f} s)")

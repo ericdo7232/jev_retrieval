@@ -7,6 +7,8 @@ Version 2 of the 10k-page pilot tree (option A, one level) is a set of ablations
 | **v2a** | Refinement loop (membership → represent, 3 rounds) with the "general topic" prompt | `build.refine` | **Ran** (`pilot10k-v2`): no gain, does not settle, sizes grow |
 | **v2b** | v2a's loop with the "typical member" (common) prompt | none (a setting) | Run it |
 | **v2c** | Mini-batch growth: pages join in batches, labels re-picked after each batch (common prompt), tiny clusters reseeded | `build.grow` | Built; run it |
+| **v2d-0** | v1's trees unchanged, relabelled with DecisionRAG's Qwen3-8B descriptions (both trees): is the LM label helpful at all, with the structure exactly fixed? | `scripts/describe_tree.py` | Built; run it |
+| **v2d** | v2b's loop with the represent step replaced by an LM description (DecisionRAG's Qwen3-8B prompt); the embedding tree described the same way: a strict structure-only comparison | not built | Planned, after v2d-0 |
 
 ## Why: what version 1 showed
 
@@ -81,10 +83,58 @@ final     every page picks once more among the final labels (overlap rule), so p
 - **Reseeding** targets the size problem directly: dead pivots are moved into the largest category, splitting off its worst-fitting part.
 - **Cost:** one membership question per page during growth plus one final pass (~2 passes over 10k pages, as v2a's first refinement round); represent after each batch is cheap while clusters are small (contexts grow to at most 255 members).
 
+## v2d-0: relabel v1's trees with LM descriptions (built, 2026-12-06)
+
+The cheapest test of whether LM labels help at all, with the structure **exactly** fixed: take `pilot10k`'s jev tree and k-means tree as they are (same categories, same memberships) and replace every category's label with a Qwen3-8B description, generated as in v2d below (DecisionRAG's prompt and limits; all members' titles, at most 300, most typical first by the score each tree stores: Flash's membership probability or cosine to the centroid). Routing reads only labels and memberships, so no rebuild is needed; routing over descriptions uses the header "Categories of pages, each described in one sentence:".
+
+- **jev with descriptions vs jev with pages (v1):** does the LM label help Flash?
+- **jev vs k-means, both with descriptions:** the structure-only comparison (the table pairs `jev_qwen` with `embedding_qwen`).
+
+If descriptions help, build v2d (descriptions inside the build: they then also drive merge candidates and membership). Cost: one GPU job, ~263 descriptions (minutes), and two routing runs (~10 min each).
+
+## v2d: LM descriptions as labels (planned, 2026-12-06)
+
+**Goal: compare the two trees on structure alone.** In every other variant the two trees are labelled by their own member pages, so labels and structure are mixed. v2d labels **both** trees with the same generator and prompt, DecisionRAG's cluster descriptions, so a remaining difference comes from how pages were grouped. Only the represent step changes: instead of Flash picking a typical page, an LM writes a one-sentence description of the cluster; everything else is v2b.
+
+```
+seed → assign        pages pick among random pivots (page text), as now
+describe             Qwen3-8B writes one sentence per cluster from its members' titles
+merge                3a: groups shown by their descriptions; 3b: the members test (pages only, unchanged);
+                     merged clusters are described again
+cleanup
+loop                 membership (pages pick among the descriptions) → describe (from each category's new members),
+                     until < 2% of pages move or 3 rounds; then a final membership pass (overlap rule)
+embedding tree       the same k-means clusters as now, described by the same Qwen with the same prompt
+routing              Flash multiple choice over the descriptions, both trees
+```
+
+**Description (as DecisionRAG, `decision_rag/describe.py`, reused):** Qwen3-8B, greedy, thinking off, the paper's prompt (App. B.5: one sentence of at most 30 words naming the main kinds of subjects, including the less typical ones, so a reader can tell whether a page belongs), at most 80 new tokens, longer outputs shortened by the model and then cut.
+
+**Titles given to the LM: all of the cluster's members, at most 300.** The number of titles follows cluster size, as in DecisionRAG (its clusters hold 15–350 pages, so its cap of 300 only trims the largest). Ours hold ~70–300 pages: nearly every cluster sends all its titles (~10 tokens each, ≤ ~3k tokens).
+
+**Order of the titles ("most typical first" in the prompt): each tree's own notion of typical.**
+- jev tree: by Flash's membership probability (how confidently the page picked this category). Right after assign this is similarity to the random starting pivot; in the loop it is how well the page fits the category's previous description.
+- embedding tree: by e5 similarity to the centroid, exactly as DecisionRAG.
+
+The order does not change which pages are in a cluster (membership does that); it changes what the description emphasizes. **Risk: feedback through the order.** In the loop, the pages that fit the old description come first, so the LM tends to write a similar one, and the description decides the next round's membership: descriptions may get sticky (anchoring, milder than with pivots). The log shows it: pages moved per round, and how much each description changes between rounds (e.g. word overlap with the previous one). **Fallback** if they stick: all members in random order, with "most typical first" removed from the prompt, for both trees.
+
+**Context headers.** Prompts that show categories ("each shown by its most representative pages") get description versions ("each described in one sentence"): candidates (3a), membership and routing.
+
+**Running two models in one job.** Flash (4B, ~9 GB) and Qwen3-8B (~16 GB bf16) fit on one A6000. vLLM reserves most of the GPU by default and the build runs in the pplx environment, so Qwen runs through transformers inside the build job (decision_rag's fallback path). ~137 descriptions per round, ~3k-token prompts: a few minutes per round.
+
+**Reading the result:**
+- jev tree beats the embedding tree, both described by Qwen: the grouping is better, independent of labels.
+- v2d vs v2b (same loop, Flash's typical-page labels): how much the label type matters on its own.
+
+**Caveats for the write-up.** In v2d the tree is no longer built entirely by the decision model (an LM writes its labels): an ablation to isolate structure, not option A. The 2026-12-03 meeting noted that LLM-written cluster names did not work well; v2d tests that under controlled conditions.
+
+**To build:** a `represent: describe` option in the builder (titles ordered by membership probability, capped at 300; Qwen through decision_rag's description code), description versions of the headers, descriptions for the embedding baseline (`scripts/baseline_tree.py --describe`), and CPU tests with a stub LM.
+
 ## Order and evaluation
 
 1. **v2b** (one rebuild, no code): the prompt alone.
 2. **v2c** (one rebuild): batching and reseeding on top of the common prompt.
+3. **v2d** (to build, then one rebuild): LM descriptions on both trees, the structure-only comparison.
 
 Version 2 stays at **one level**: it tries to make the root itself better balanced and better labelled. Imbalance that remains is version 3's job (splitting oversized categories a level down).
 
@@ -106,6 +156,15 @@ sbatch slurm/build-flash.sub --run pilot10k-v2c --pages splits/pilot_pages.txt \
   --set build.represent_prompt=common --set build.grow.batch=1000
 ```
 
+v2d-0 (on v1's trees; the k-means tree `embedding_tree.json` already exists):
+```bash
+d=$(sbatch --parsable slurm/describe.sub --run pilot10k)
+sbatch --dependency=afterok:$d slurm/route-flash.sub --run pilot10k --tree jev_qwen
+sbatch --dependency=afterok:$d slurm/route-flash.sub --run pilot10k --tree embedding_qwen
+sbatch --dependency=afterok:$d slurm/route-e5.sub    --run pilot10k --tree jev_qwen
+sbatch --dependency=afterok:$d slurm/route-e5.sub    --run pilot10k --tree embedding_qwen
+```
+
 After each build: `sbatch slurm/baseline.sub --run <run>`, then `slurm/route-flash.sub` and `slurm/route-e5.sub` on `--tree jev` and `--tree embedding` (the embedding ones after the baseline: `--dependency=afterok:<jobid>`), then `scripts/route.py --run <run> --table`.
 
 ## Reading the results: two kinds of cost
@@ -120,4 +179,4 @@ Balance without placing any page against the model's choice. (Capping category s
 
 ## Not in version 2
 
-More or more varied exemplars, distinctive exemplars, a merge check after refinement, and generated descriptions: later, depending on what version 2 shows. Splitting: version 3.
+More or more varied exemplars, distinctive exemplars, and a merge check after refinement: later, depending on what version 2 shows. Generated descriptions: v2d only, as a structure-only comparison. Splitting: version 3.

@@ -70,3 +70,5 @@ build:
     member: "Pages:"
     membership: "Categories of pages, each shown by its most representative pages:"
     route: "Categories of pages, each shown by its most representative pages:"   # a heading under the user question
+    membership_described: "Categories of pages, each described in one sentence:"   # trees labelled by LM descriptions
+    route_described: "Categories of pages, each described in one sentence:"

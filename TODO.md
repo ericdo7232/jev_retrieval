@@ -13,7 +13,7 @@ Status as of 2026-12-03.
 | J3 | Pilot build on the 10k pages | Ran (`pilot10k`) |
 | J4 | Embedding baseline for a built tree | Built; after J2 or J3 (CPU) |
 | J5 | Routing evaluation (both trees × Flash and e5 routing, gold-category recall at k) | Ran on `pilot10k`; results in [jev_rag/PILOT_V2.md](jev_rag/PILOT_V2.md) ("What version 1 showed") |
-| J5b | Pilot version 2: ablations for centroid quality and cluster sizes (v2a refinement, ran; v2b refinement with the common prompt; v2c mini-batch growth), one level. Plan and commands: [jev_rag/PILOT_V2.md](jev_rag/PILOT_V2.md) | v2b, v2c: run them |
+| J5b | Pilot version 2: ablations for centroid quality and cluster sizes (v2a refinement, ran; v2b refinement with the common prompt; v2c mini-batch growth; v2d LM descriptions on both trees, structure only), one level. Plan and commands: [jev_rag/PILOT_V2.md](jev_rag/PILOT_V2.md) | v2b, v2c, v2d-0 (relabel v1 with LM descriptions): run them. v2d: planned |
 | J5c | Version 3: split oversized categories a level down (per-level settings, two-level routing, matched k-means tree). Plan: [jev_rag/PILOT_V2.md](jev_rag/PILOT_V2.md) ("Version 3") | After version 2 |
 | J6 | Set the merge threshold τ from the stored separability tests | After J3 |
 | J7 | Ablations: stability of the build's choices, trained layout, 27B check | After J5 |
