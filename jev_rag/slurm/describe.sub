@@ -16,5 +16,6 @@ export JEV_DIR="${JEV_DIR:-$HOME/scratch/jev_rag}"
 mkdir -p logs
 echo "Node $(hostname)"
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
+PY="$DRAG_DIR/.venv/bin/python"       # triton_tools.sh reads PY
 source ../decision_rag/slurm/triton_tools.sh
-"$DRAG_DIR/.venv/bin/python" scripts/describe_tree.py "$@"
+"$PY" scripts/describe_tree.py "$@"
