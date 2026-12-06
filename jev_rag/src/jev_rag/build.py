@@ -127,6 +127,55 @@ class Builder:
             groups.setdefault(max(range(len(row)), key=row.__getitem__), []).append(pid)
         return [self.new_cluster(groups[i]) for i in sorted(groups)]
 
+    def grow(self, page_ids, pivots):
+        """PILOT_V2.md v2c: mini-batch growth. Every pivot starts a one-page cluster; the other pages, in random order
+        and in batches, pick among the current labels (the membership question) and join their top choice. After each
+        batch, clusters still below reseed_min pages (from the second batch on) are replaced by the worst-fitting page
+        of the largest cluster, and every cluster re-picks its pivot and exemplars from all it holds so far."""
+        g = self.c["grow"]
+        clusters = [self.new_cluster([pv]) for pv in pivots]
+        for cl in clusters:
+            cl.pivot, cl.exemplars = cl.members[0], list(cl.members)
+        is_pivot = set(pivots)
+        rest = [p for p in page_ids if p not in is_pivot]
+        self.rng.shuffle(rest)
+        fit = {pv: 1.0 for pv in pivots}             # each page's top probability when it joined
+        stats, pending = [], []                      # pending: pages of reseeded clusters, placed in the next batch
+        starts = list(range(0, len(rest), g["batch"]))
+        for n, s in enumerate(starts, 1):
+            batch = pending + rest[s:s + g["batch"]]
+            pending = []
+            opts = [Candidate(f"Category {i + 1}", self.label_text(c)) for i, c in enumerate(clusters)]
+            qs = [self.q["membership"].format(page=self.page_text(pid)) for pid in batch]
+            (p,) = self.ask([SharedChoiceRequest(self.h["membership"], opts, qs)], "grow", [batch], batch=n)
+            for pid, row in zip(batch, p):
+                j = max(range(len(row)), key=lambda i: (row[i], -i))
+                clusters[j].members.append(pid)
+                fit[pid] = row[j]
+            reseeded = 0
+            if 2 <= n < len(starts):                 # not after the last batch: its pages must stay placed
+                for cl in [c for c in clusters if len(c.members) < g["reseed_min"]]:
+                    big = max(clusters, key=lambda c: len(c.members))
+                    if len(big.members) <= 2 * g["reseed_min"]:
+                        break
+                    worst = min(big.members, key=lambda m: (fit[m], m))
+                    big.members.remove(worst)
+                    pending += cl.members             # the tiny cluster's pages choose again in the next batch
+                    cl.members = [worst]
+                    fit[worst] = 1.0
+                    reseeded += 1
+            for cl in clusters:
+                cl.members.sort()
+            self.represent(clusters, batch=n)
+            sizes = sorted((len(c.members) for c in clusters), reverse=True)
+            stats.append({"batch": n, "pages": sum(sizes), "reseeded": reseeded, "size_max": sizes[0],
+                          "size_median": sizes[len(sizes) // 2], "size_min": sizes[-1],
+                          "top10_share": round(sum(sizes[:10]) / sum(sizes), 4)})
+            print(f"  grow batch {n}: {sum(sizes)} pages placed, reseeded {reseeded}, sizes "
+                  f"{sizes[-1]}/{sizes[len(sizes) // 2]}/{sizes[0]}, 10 largest hold "
+                  f"{100 * stats[-1]['top10_share']:.1f}%", flush=True)
+        return clusters, stats
+
     def represent(self, clusters, **extra):
         """Pivot and exemplars per cluster from one multiple-choice question over its members (sampled)."""
         asks, todo = [], []
@@ -346,8 +395,13 @@ class Builder:
         """Option A on one set of pages: returns the node's categories (pivot, exemplars, members with p).
         snapshots: a list to collect the node after every refinement round (round 0 = version 1)."""
         page_ids = sorted(page_ids)
-        clusters = self.assign(page_ids, self.seed(page_ids))
-        self.represent(clusters)
+        grow_stats = []
+        if (self.c.get("grow") or {}).get("batch", 0) > 0:
+            clusters, grow_stats = self.grow(page_ids, self.seed(page_ids))
+            clusters = [c for c in clusters if c.members]
+        else:
+            clusters = self.assign(page_ids, self.seed(page_ids))
+            self.represent(clusters)
         after_assign = len(clusters)
         clusters, rounds = self.merge(clusters)
         after_merge = len(clusters)
@@ -356,7 +410,8 @@ class Builder:
         categories, members, flagged, objective, refine = self.refine(page_ids, categories, snapshots)
         return self.node(page_ids, categories, members, flagged, objective,
                          clusters_after_assign=after_assign, clusters_after_merge=after_merge,
-                         dropped_small=after_merge - after_cleanup, merge_rounds=rounds, refine_rounds=refine)
+                         dropped_small=after_merge - after_cleanup, merge_rounds=rounds, refine_rounds=refine,
+                         **({"grow_batches": grow_stats} if grow_stats else {}))
 
 
 def check_limits(cfg):

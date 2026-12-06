@@ -1,6 +1,12 @@
-# Pilot tree, version 2: refinement loop
+# Pilot tree, version 2: centroid quality and cluster sizes
 
-Plan for the second version of the 10k-page pilot tree (option A, one level). Version 1 is the build described in [IMPLEMENTATION.md](IMPLEMENTATION.md) and run as `pilot10k`. Status (2026-12-05): **built and CPU-tested** (`Builder.refine` in `src/jev_rag/build.py`, settings `build.refine` in `config.yaml`, on by default; tests in `tests/test_build.py`); run as `pilot10k-v2`.
+Version 2 of the 10k-page pilot tree (option A, one level) is a set of ablations with one goal: categories whose labels describe what they hold, and whose sizes are even enough that the jev tree's routing advantage survives at an equal number of pages read. Version 1 is the build described in [IMPLEMENTATION.md](IMPLEMENTATION.md), run as `pilot10k`.
+
+| Ablation | What changes | Code | Status (2026-12-06) |
+|---|---|---|---|
+| **v2a** | Refinement loop (membership → represent, 3 rounds) with the "general topic" prompt | `build.refine` | **Ran** (`pilot10k-v2`): no gain, does not settle, sizes grow |
+| **v2b** | v2a's loop with the "typical member" (common) prompt | none (a setting) | Run it |
+| **v2c** | Mini-batch growth: pages join in batches, labels re-picked after each batch (common prompt), tiny clusters reseeded | `build.grow` | Built; run it |
 
 ## Why: what version 1 showed
 
@@ -14,72 +20,104 @@ Routing the 2,000 dev questions with Flash multiple choice (the main router), at
 | k-means tree | **38.9** | 49.1 | 69.2 | 80.6 |
 | paired test | worse | tie (p = 0.44) | tie (p = 0.34) | better (p < 0.001) |
 
-The jev tree misroutes less (it wins once many pages are read) but loses at small budgets. It does not pass the exit check. Two causes stand out:
+At the same k, Flash finds the gold category far more often in the jev tree (49.0 vs 39.6 at k = 1), but the jev tree's top categories hold up to twice as many pages, so at an equal number of pages read the advantage mostly disappears. Two causes:
 
-1. **Uneven category sizes.** At the same k, the jev tree's top categories hold up to twice as many pages as the k-means tree's, so reaching the gold page costs more pages. k-means refines its clusters (25 iterations × 5 restarts); version 1 makes **one** assignment pass to random pivots.
-2. **Labels anchored to the random starting pivots.** Each cluster is "the pages most similar to random pivot X", and its exemplars are chosen from those members, so good representatives skew toward pages near the starting pivot (the represent step often picks the starting pivot again). The final membership pass redistributes pages once, by these labels, but the labels are never updated afterwards: pages that move in never shape their category's label. e5 on the jev tree's labels routes far worse than on k-means's (25 vs 38 at k = 1), although e5 on centroids is equal (49 vs 49): the groups are findable, their labels describe them poorly.
+1. **Uneven category sizes.** k-means refines its clusters (25 iterations × 5 restarts); version 1 makes one assignment pass to random pivots.
+2. **Labels anchored to the random starting pivots.** Each cluster is "the pages most similar to random pivot X", its exemplars are chosen from those members, and the labels are never updated after the final membership pass. e5 on the jev tree's labels routes far worse than on k-means's (25 vs 38 at k = 1), although e5 on centroids is equal (49 vs 49).
 
-## What changes
+## Why k-means gets even clusters and we do not
 
-### 1. Refinement loop (decided)
+k-means does not balance on purpose; two properties do it:
+- **Nearest, not "fits".** A page joins the *nearest* centroid, so a centroid only wins the pages closer to it than to any other: the space is split into neighbourhoods. Our membership question ("which category does this page belong to?") has no notion of nearest: a broad label ("Music", "United States") is a correct answer for many pages.
+- **The update pushes back.** A centroid moves to the mean of its members; if a cluster grabs a spread-out set of pages, its mean moves to its dense core and it loses its outliers to neighbours (and the objective, total distance to centroids, makes sprawling clusters costly). With the "general topic" prompt our loop does the opposite: a category that gained broad members picks a broader pivot, which attracts more pages (positive feedback).
 
-After the bootstrap (seed → assign → represent → merge → cleanup), repeat:
+The **typical-member prompt** (`represent_prompt: common`, "Which page best represents what the pages in this group have in common?") picks the medoid, the decision-model analogue of a centroid, and should give the self-correction k-means has. This is a trade-off against the reason the general prompt was chosen (a pivot that names the category and does not depend on its current members): general names categories well but attracts pages without limit; typical depends on composition but keeps categories compact.
+
+## v2a: refinement loop, general prompt (ran)
+
+After the bootstrap (seed → assign → represent → merge → cleanup), repeat membership → represent until fewer than 2% of pages change their top category, or 3 rounds; a category's members for the next represent step are the pages whose **top** choice it is; categories no page picks first are dropped; a final membership pass applies the overlap rule. Every round's tree is saved (`tree_round{n}.json`, round 0 = no refinement).
+
+**Result (`pilot10k-v2`, 137 categories), Flash multiple choice at equal pages read:**
+
+| Tree | 1% | 2% | 5% | 10% | pages kept@10 |
+|---|---|---|---|---|---|
+| round 0 (no refinement) | 20.9 | 40.8 | **68.8** | **82.9** | 15.6% |
+| round 1 | 20.9 | **45.4** | 67.2 | 81.6 | 15.9% |
+| round 2 | **27.0** | 40.4 | 61.0 | 76.0 | 17.1% |
+| round 3 (final) | 22.9 | 42.7 | 64.8 | 79.5 | 18.2% |
+| k-means tree | **36.4** | **50.2** | 68.3 | 79.8 | 9.7% |
+
+(Last column: the mean share of pages in the 10 categories ranked first per question, "pages kept@10".)
+
+- **No round improves on round 0** at 5–10%, and the scores jump between rounds; the loop never reached the 2% stopping rule (the final tree is round 3).
+- **The categories questions reach grow every round** (pages kept@10: 15.6% → 18.2%): the positive feedback above. Recall at equal k rises (50.6 → 52.0 at k = 1) only because the categories reached are bigger.
+- **The general prompt shows no gain either:** round 0 is not better than version 1 (and e5 on the labels is worse, 21.8 vs 25.2 at k = 1), though the comparison is loose (126 vs 137 categories, different baselines, and version 1's prompt is unconfirmed).
+
+So refinement is off by default again (`refine.rounds: 0`); v2b reruns it with the common prompt.
+
+## v2b: refinement loop, common prompt (a setting)
+
+v2a's loop with `represent_prompt: common`, so the label update moves toward the dense core. Tests the prompt alone. Watch whether pages moved shrinks round after round (it settles) and whether the 10 largest categories' share falls.
+
+## v2c: mini-batch growth (k-means-like updates while clusters form)
+
+Instead of attaching all 10,000 pages to random pivots in one pass and fixing labels afterwards:
 
 ```
-membership  every page picks among the current categories, shown by their labels (as in version 1's final pass)
-represent   every category picks its pivot and exemplars again, from its *new* members
+seed      r random pivots, each a one-page cluster
+grow      the other pages in random order, in batches of grow.batch (1,000):
+            each page in the batch picks among the current labels (the membership question) and joins its top choice
+            reseed: a cluster still below grow.reseed_min pages after the second batch is replaced by the worst-fitting
+                    page (lowest top probability) of the largest cluster, as k-means moves an empty centroid; the tiny
+                    cluster's own pages choose again in the next batch (no reseeding after the last batch)
+            each cluster re-picks its pivot and exemplars from everything it holds so far (represent_prompt: common)
+merge     as before (mutual picks + members test), then cleanup
+final     every page picks once more among the final labels (overlap rule), so pages placed early are not stuck with
+          labels that have since moved (optionally followed by refinement rounds)
 ```
 
-until it settles, then a final membership pass with the final labels. The decision-model version of k-medoids: labels move toward what each category actually holds, pages move toward the labels that describe them, and the random starting pivot's influence fades.
+- **Labels move while clusters form:** after the first 1,000 pages each cluster already has a label based on what it holds, and the remaining pages choose among better labels.
+- **The update direction comes from the common prompt;** the batching only makes the updates happen early and often. With the general prompt, batches would drift toward broad categories sooner.
+- **Reseeding** targets the size problem directly: dead pivots are moved into the largest category, splitting off its worst-fitting part.
+- **Cost:** one membership question per page during growth plus one final pass (~2 passes over 10k pages, as v2a's first refinement round); represent after each batch is cheap while clusters are small (contexts grow to at most 255 members).
 
-- **The roles of the stages.** The bootstrap's assign step mainly gives rough groups to pick better representatives from. It also fixes **which topics exist**: the merge step decides how many categories survive and which, and refinement can change what is in a category but cannot create a topic that never had a pivot. So r stays large (200 pivots for ~126 categories).
-- **What a page uses to choose:** its own text (title and first sentence), as in version 1's membership (mode 1). No questions are used to build the tree.
-- **Memberships inside the loop:** a category's members for the next represent step are the pages whose **top** choice it is (overlap memberships are added only in the final pass), so a page shapes one label.
-- **Stopping rule:** stop when fewer than `refine.stop_moved` (2%) of pages change their top category in a round, or after `refine.rounds` (3) rounds. Unlike k-means, nothing guarantees that each round improves an objective (a page may flip between two similar categories), so the cap is needed.
-- **Empty categories:** a category that no page picks first is dropped (logged).
-- **Logged per round:** pages that moved, category sizes (min, median, max, and the share of pages in the 10 largest), categories dropped, how many pivots changed.
-- **Each round's tree is saved** (`tree_round{n}.json`, round 0 = version 1's tree), so the routing evaluation can be run on every round of one build at ~10 min per tree, showing what each round adds, without separate builds.
+## Order and evaluation
 
-**Risk: rich get richer.** A broad label attracts more pages, and its next representative can be broader still. If the largest categories grow round after round, cap or split them (candidate additions below).
+1. **v2b** (one rebuild, no code): the prompt alone.
+2. **v2c** (one rebuild): batching and reseeding on top of the common prompt.
 
-**Cost on the pilot:** one membership pass over 10k pages per round, ~10–15 min (represent: ~126 questions, negligible). 3 rounds add ~30–45 min to a ~1–2 h build.
+Version 2 stays at **one level**: it tries to make the root itself better balanced and better labelled. Imbalance that remains is version 3's job (splitting oversized categories a level down).
 
-### 2. "General topic" represent prompt (decided, 2026-12-04)
+Each tree is evaluated as before: the k-means baseline rebuilt for it (same pages, same number of categories, matched memberships per page), Flash multiple choice (main) and e5 (reference), read at **equal pages read** (2–10%; 1% mostly measures category size). Also per build: sizes, the 10 largest categories' share, pages moved per round or batch, reseeds.
 
-`Which page is about the most general topic that covers the other pages in this group?` instead of `Which page best represents what the pages in this group have in common?` (`build.represent_prompt: general`, already the default). The pivot should name the category rather than be a typical member, so it stays valid as pages move between rounds. Check whether `pilot10k` already used it: its `run.json` has `represent_prompt: general` if so; otherwise version 2 is also the first test of this prompt.
+**Version 2 succeeds if** some variant beats the k-means tree at 2–5% of pages read (paired test significant) and keeps its lead at 10%.
 
-### Candidate additions (not decided; add if the logs or results call for them)
+## Commands (from `jev_rag/`)
 
-- **More or more varied exemplars.** 5 pages for a category of 80–200 pages is thin. `build.e: 10`, or exemplars chosen greedily to cover the members' subtopics rather than all from the centre.
-- **Distinctive exemplars.** Choose the exemplars that the category's own pages pick and its neighbours' pages do not (neighbours: the categories its pages give their second-highest probability to). Coverage minus confusion per candidate; the pivot stays first. ~5,000 short questions on the pilot.
-- **Merge check after the loop.** New labels can make two categories hard to tell apart; rerun the members test on candidate pairs.
-- **Cap or split oversized categories** if refinement makes sizes more uneven.
+```bash
+source ../decision_rag/env.sh; PY=$DRAG_DIR/.venv/bin/python
 
-Generated descriptions (an LLM writing category names) are out of scope for version 2.
+# v2b: refinement with the common prompt
+sbatch slurm/build-flash.sub --run pilot10k-v2b --pages splits/pilot_pages.txt \
+  --set build.represent_prompt=common --set build.refine.rounds=3
 
-## Evaluation
-
-The same as version 1, so the two compare directly:
-- the k-means baseline rebuilt for the version 2 tree (same pages, same number of categories, matched memberships per page);
-- routing with **Flash multiple choice** (main) and e5 (reference) on both trees, 2,000 dev questions;
-- read at **equal pages read** (2–10%; 1% mostly measures category size).
-
-**Version 2 succeeds if** the jev tree beats the k-means tree at 2–5% of pages read (paired test significant) and keeps its lead at 10%. Also report, per round: routing on that round's tree (does refinement help, and when does it stop helping?), sizes, pages moved.
-
-## Settings (planned)
-
-```yaml
-build:
-  refine:
-    rounds: 3          # at most this many membership → represent rounds after the bootstrap (0 = version 1)
-    stop_moved: 0.02   # stop early when fewer than this share of pages change their top category
+# v2c: mini-batch growth with the common prompt
+sbatch slurm/build-flash.sub --run pilot10k-v2c --pages splits/pilot_pages.txt \
+  --set build.represent_prompt=common --set build.grow.batch=1000
 ```
 
-Everything else as version 1 (r = 200, members test τ = 0.75, floor 50, cleanup 5, dropoff overlap in the final pass, `represent_prompt: general`).
+After each build: `sbatch slurm/baseline.sub --run <run>`, then `slurm/route-flash.sub` and `slurm/route-e5.sub` on `--tree jev` and `--tree embedding` (the embedding ones after the baseline: `--dependency=afterok:<jobid>`), then `scripts/route.py --run <run> --table`.
 
-## Build order
+## Reading the results: two kinds of cost
 
-1. Refinement loop in `build.py` (`Builder.refine`, settings above, per-round log and trees); CPU tests with the fake decider (pages that start under a wrong pivot move to their topic's category; the loop stops on the moved-pages rule; empty categories are dropped).
-2. Rebuild the pilot: `sbatch slurm/build-flash.sub --run pilot10k-v2 --pages splits/pilot_pages.txt`.
-3. k-means baseline for it, then routing (Flash multiple choice and e5, both trees), plus Flash multiple choice on each round's tree.
-4. Inspect sizes and labels (`scripts/inspect_tree.py`); decide on the candidate additions.
+At the same number of categories, Flash multiple choice finds the gold category far more often in the jev tree (v1: 49.0 vs 39.6 at k = 1, 80.8 vs 71.4 at k = 5; v2a: 52.0 vs 38.5 and 83.7 vs 69.1; all p < 0.001), but its categories are larger. Both comparisons are reported:
+- **recall at equal k** (cost = routing decisions): the relevant one when the next step is another level of the tree (version 3);
+- **recall at equal pages read** (cost = pages read after routing): the relevant one when the next step is reading pages; the exit check.
+
+## Version 3 (planned): split oversized categories a level down
+
+Balance without placing any page against the model's choice. (Capping category sizes by moving pages into their second choice was considered and rejected on 2026-12-06: it puts pages exactly where Flash will not route their questions, building misroutes into the index. Balance may only remove clusters that are too small, whose pages then choose again among the remaining categories, or split large ones.) a category larger than a threshold (e.g. 2× the average size) is split by the same procedure into sub-categories, and questions route through both levels (score of a sub-category = P(category) × P(sub-category | category), so the equal-pages metric works over the leaves as now). Needs: settings per level (r and the merge floor scaled to the node's size; the root's r = 200 would give a 300-page category nearly one pivot per page), two-level routing (child questions only for each question's top ~10 categories), and a matched k-means tree split by the same rule. Cost on the pilot: roughly half a root build plus ~10 min of routing per tree.
+
+## Not in version 2
+
+More or more varied exemplars, distinctive exemplars, a merge check after refinement, and generated descriptions: later, depending on what version 2 shows. Splitting: version 3.

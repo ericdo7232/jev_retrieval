@@ -36,8 +36,12 @@ build:
     min_clusters: 50              # stop when this many clusters remain (a floor)
     max_rounds: 20                # and stop when a round merges nothing
   refine:                         # PILOT_V2.md: after the bootstrap, membership -> represent until few pages move
-    rounds: 3                     # at most this many rounds (0 = version 1: one membership pass)
+    rounds: 0                     # at most this many rounds (0 = version 1: one membership pass). v2a (3 rounds,
+                                  # general prompt) did not help: off by default; v2b reruns it with the common prompt
     stop_moved: 0.02              # stop early when fewer than this share of pages change their top category
+  grow:                           # PILOT_V2.md v2c: mini-batch growth instead of one assign pass (off when batch is 0)
+    batch: 0                      # pages per batch; labels re-picked after each batch (use with represent_prompt: common)
+    reseed_min: 2                 # after the second batch, a cluster below this size is moved into the largest cluster
   cleanup_min_size: 5             # smaller clusters are dropped as categories; membership places their pages
   overlap:
     rule: dropoff                 # none (top category only) | dropoff (option 1)

@@ -37,13 +37,13 @@ TREES = {"jev": "tree.json", "embedding": "embedding_tree.json", "embedding_hard
 
 
 def tree_file(name):
-    """jev | embedding | embedding_hard, or jev_round<n> (the jev tree after refinement round n; round 0 = version 1)."""
+    """jev | embedding | embedding_hard, or jev_<suffix> -> tree_<suffix>.json: jev_round<n> (the jev tree after
+    refinement round n; round 0 = no refinement)."""
     if name in TREES:
         return TREES[name]
-    m = re.fullmatch(r"jev_round(\d+)", name)
-    if not m:
-        raise SystemExit(f"--tree {name!r}: use jev, embedding, embedding_hard or jev_round<n>")
-    return f"tree_round{m.group(1)}.json"
+    if not re.fullmatch(r"jev_[A-Za-z0-9_.]+", name):
+        raise SystemExit(f"--tree {name!r}: use jev, embedding, embedding_hard or jev_<suffix> (e.g. jev_round0)")
+    return f"tree_{name[4:]}.json"
 
 
 def table(folder):

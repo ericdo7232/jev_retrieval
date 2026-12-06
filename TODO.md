@@ -13,7 +13,8 @@ Status as of 2026-12-03.
 | J3 | Pilot build on the 10k pages | Ran (`pilot10k`) |
 | J4 | Embedding baseline for a built tree | Built; after J2 or J3 (CPU) |
 | J5 | Routing evaluation (both trees × Flash and e5 routing, gold-category recall at k) | Ran on `pilot10k`; results in [jev_rag/PILOT_V2.md](jev_rag/PILOT_V2.md) ("What version 1 showed") |
-| J5b | Pilot version 2: refinement loop (membership → represent until few pages move), rebuild, rerun J4 and J5. Plan: [jev_rag/PILOT_V2.md](jev_rag/PILOT_V2.md) | Built; run it |
+| J5b | Pilot version 2: ablations for centroid quality and cluster sizes (v2a refinement, ran; v2b refinement with the common prompt; v2c mini-batch growth), one level. Plan and commands: [jev_rag/PILOT_V2.md](jev_rag/PILOT_V2.md) | v2b, v2c: run them |
+| J5c | Version 3: split oversized categories a level down (per-level settings, two-level routing, matched k-means tree). Plan: [jev_rag/PILOT_V2.md](jev_rag/PILOT_V2.md) ("Version 3") | After version 2 |
 | J6 | Set the merge threshold τ from the stored separability tests | After J3 |
 | J7 | Ablations: stability of the build's choices, trained layout, 27B check | After J5 |
 | J8 | Idea, not built: cheap embedding-based diagnostics after a build (size balance, coherence vs random, near-duplicate categories), as a sanity gate before routing. Not for picking hyperparameters: that would favour k-means-like trees | Optional |
@@ -22,7 +23,7 @@ Status as of 2026-12-03.
 - **J2** (from `jev_rag/`): `sbatch slurm/build-flash.sub --run smoke1k --random 1000 --set build.r=50 --set build.merge.min_clusters=10`, then `tail -40 logs/jev-build-flash-*.out`.
 - **J3** (from `jev_rag/`): `sbatch slurm/build-flash.sub --run pilot10k --pages splits/pilot_pages.txt`.
 - **J4** (from `jev_rag/`): `sbatch slurm/baseline.sub --run <run>`, and again with `--hard` for plain k-means.
-- **J5b** (from `jev_rag/`): `sbatch slurm/build-flash.sub --run pilot10k-v2 --pages splits/pilot_pages.txt`; then J4 and J5 with `--run pilot10k-v2`, plus `sbatch slurm/route-flash.sub --run pilot10k-v2 --tree jev_round<n>` for each saved round (n = 0, 1, ...).
+- **J5b** (from `jev_rag/`): commands for v2b and v2c in [jev_rag/PILOT_V2.md](jev_rag/PILOT_V2.md) ("Commands"). v2a ran as `pilot10k-v2`.
 - **J5** (from `jev_rag/`, after J4): `sbatch slurm/route-e5.sub --run <run> --tree jev` and `--tree embedding` (CPU, minutes); `sbatch slurm/route-flash.sub --run <run> --tree jev` and `--tree embedding` (multiple choice, the main router, ~10 min each); optionally the same with `--method binary` (the yes/no check, ~75 min each). Submit the embedding-tree jobs only after J4 has finished (or use `--dependency=afterok:<baseline jobid>`). Table: `python scripts/route.py --run <run> --table`.
 
 ## Milestone 1: DecisionRAG reproduction (open)
