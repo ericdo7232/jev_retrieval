@@ -11,6 +11,8 @@
   refine      (PILOT_V2.md; refine.rounds > 0) each category keeps the pages whose top choice it is, picks its
               pivot and exemplars again from them, and every page chooses again; repeated until fewer than
               refine.stop_moved of the pages change their top category, or refine.rounds rounds
+  final clean up  categories that ended under cleanup_min_size after the last membership pass are dropped and every
+              page chooses again among the rest (final_cleanup_passes passes at most)
 
 split_node() is that procedure on one set of pages; build_tree() calls it on the root and, with depth > 1, again on
 every category larger than max_leaf (the method is recursive by level). Every question the model answers is logged
@@ -408,10 +410,31 @@ class Builder:
         categories = self.cleanup(clusters)
         after_cleanup = len(categories)
         categories, members, flagged, objective, refine = self.refine(page_ids, categories, snapshots)
+        categories, members, flagged, objective, final = self.final_cleanup(page_ids, categories, members, flagged,
+                                                                            objective)
         return self.node(page_ids, categories, members, flagged, objective,
                          clusters_after_assign=after_assign, clusters_after_merge=after_merge,
                          dropped_small=after_merge - after_cleanup, merge_rounds=rounds, refine_rounds=refine,
-                         **({"grow_batches": grow_stats} if grow_stats else {}))
+                         final_cleanup=final, **({"grow_batches": grow_stats} if grow_stats else {}))
+
+    def final_cleanup(self, page_ids, categories, members, flagged, objective):
+        """Cleanup measured on the final sizes. cleanup() runs before the final membership pass, where every page
+        chooses again among all labels, so a category can end below cleanup_min_size. Drop those and let every page
+        choose again among the rest; repeat (at most final_cleanup_passes times, one membership pass each) until none
+        are below. Pages are never assigned against their choice: dropped categories' pages pick again."""
+        floor, passes = self.c["cleanup_min_size"], self.c.get("final_cleanup_passes", 0)
+        stats = []
+        for n in range(1, passes + 1):
+            small = {j for j, m in enumerate(members) if len(m) < floor}
+            if not small or len(small) == len(categories):
+                break
+            categories = [c for j, c in enumerate(categories) if j not in small]
+            members, flagged, objective, _ = self.membership(page_ids, categories, final_cleanup=n)
+            left = sum(len(m) < floor for m in members)
+            stats.append({"pass": n, "dropped": len(small), "categories": len(categories), "below_after": left})
+            print(f"  final cleanup pass {n}: dropped {len(small)} categories under {floor} pages, "
+                  f"{len(categories)} left, {left} still under", flush=True)
+        return categories, members, flagged, objective, stats
 
 
 def check_limits(cfg):

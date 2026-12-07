@@ -1,0 +1,15 @@
+#!/bin/bash
+# jev_rag (PILOT_V3.md): split the k-means tree's large categories to the jev split's mean leaf size. CPU.
+# Submit from jev_rag/ after split-flash.sub:   sbatch slurm/split-kmeans.sub --run pilot10k
+#SBATCH --job-name=jev-split-kmeans
+#SBATCH --partition=lil-interns
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=16G
+#SBATCH --time=00:30:00
+#SBATCH --output=logs/%x-%j.out
+set -euo pipefail
+cd "${SLURM_SUBMIT_DIR:-$(pwd)}"
+source ../decision_rag/env.sh
+export JEV_DIR="${JEV_DIR:-$HOME/scratch/jev_rag}"
+mkdir -p logs
+"$DRAG_DIR/.venv/bin/python" scripts/split_tree.py --kmeans "$@"

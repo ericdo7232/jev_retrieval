@@ -1,0 +1,128 @@
+"""CPU tests of version 3 (PILOT_V3.md): splitting large categories and routing through two levels."""
+import copy
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from jev_rag.build import build_tree
+from jev_rag.config import load_config
+from jev_rag.route import gold_categories, gold_positions
+from jev_rag.split import (child_accuracy, child_settings, default_max_leaf, flash_child_scores, leaves, split_jev,
+                           split_kmeans, two_level_scores)
+from decision_rag.deciders import load_decider
+from test_build import config, corpus
+from test_route import QUESTIONS, topic_tree
+
+ROOT = Path(__file__).resolve().parents[1]
+quiet = lambda *_: None  # noqa: E731
+
+
+@pytest.fixture
+def fake():
+    return load_decider(load_config(), backend="fake")
+
+
+def test_child_settings_scale_with_the_node():
+    cfg = load_config()["build"]
+    assert (child_settings(cfg, 300)["r"], child_settings(cfg, 300)["merge"]["min_clusters"]) == (6, 2)
+    assert (child_settings(cfg, 1000)["r"], child_settings(cfg, 1000)["merge"]["min_clusters"]) == (20, 5)
+    assert child_settings(cfg, 50)["r"] == 4 and child_settings(cfg, 10 ** 6)["r"] == 200
+    assert cfg["r"] == 200 and cfg["merge"]["min_clusters"] == 50                  # the root's settings untouched
+
+
+def test_split_jev_splits_only_large_categories(fake):
+    pages, topic_of = corpus(per_topic=30)
+    for p in [p for p in pages if topic_of[p] == "chemistry"][:15]:             # one small topic: 15 pages
+        del pages[p]
+    cfg = config()
+    root, _ = build_tree(fake, cfg, pages)
+    max_leaf = 25
+    out, log = split_jev(root, fake, cfg, pages, max_leaf, say=quiet)
+    big = [c for c in out["categories"] if c["size"] > max_leaf]
+    assert big and all(c.get("children") and c["children"]["level"] == 2 for c in big)
+    assert all("children" not in c for c in out["categories"] if c["size"] <= max_leaf)
+    for c in big:                                         # every member of a split category is in some child
+        kids = {p for k in c["children"]["categories"] for p in k["members"]}
+        assert kids == set(c["members"])
+    leaf = leaves(out)
+    assert out["stats"]["split"]["leaves"] == len(leaf["categories"]) > len(root["categories"])
+    assert "children" not in root["categories"][0]                                # input not modified
+    assert default_max_leaf(root) == round(2 * np.mean([c["size"] for c in root["categories"]]))
+
+
+def split_topic_tree():
+    """topic_tree with the music category (pages 0..3) split into two children: {0, 1} and {2, 3}."""
+    t = topic_tree()
+    t["categories"][0]["children"] = {"level": 2, "stats": {}, "categories": [
+        {"id": 0, "pivot": 0, "exemplars": [0], "label": "Beatles. beatles album lennon.", "members": {"0": 1, "1": 1},
+         "size": 2},
+        {"id": 1, "pivot": 2, "exemplars": [2], "label": "Guitar. guitar song lyrics.", "members": {"2": 1, "3": 1},
+         "size": 2}]}
+    return t
+
+
+def test_leaves_and_two_level_scores():
+    t = split_topic_tree()
+    leaf = leaves(t)
+    assert [(c["parent"], c["child"]) for c in leaf["categories"]] == [(0, 0), (0, 1), (1, None), (2, None)]
+    assert gold_categories(leaf, QUESTIONS) == [[0], [2], [3], [1, 2]]
+    root = np.array([[0.6, 0.3, 0.1], [0.2, 0.5, 0.3]])
+    s = two_level_scores(t, root, {0: {0: np.array([0.75, 0.25])}})              # question 1 was not asked
+    assert np.allclose(s, [[0.45, 0.15, 0.3, 0.1], [0.1, 0.1, 0.5, 0.3]])
+    assert np.allclose(s.sum(1), 1)
+    pos = gold_positions(s, gold_categories(leaf, QUESTIONS[:2]), leaf)          # pages read count leaves
+    assert pos[0] == pytest.approx(1.5 / 12)                                       # first leaf: 2 pages
+
+
+def test_children_asked_only_for_top_parents(fake):
+    t = split_topic_tree()
+    cfg = load_config()["build"]
+    root = np.array([[0.9, 0.05, 0.05], [0.05, 0.9, 0.05], [0.05, 0.05, 0.9], [0.9, 0.05, 0.05]])
+    got = flash_child_scores(fake, t, QUESTIONS, root, cfg, child_top=1, say=quiet)
+    assert set(got) == {0} and set(got[0]) == {0, 3}                               # music is top 1 for q0 and q3
+    acc = child_accuracy(t, QUESTIONS, got)
+    assert acc["pairs"] == 2 and acc["top1"] is not None
+
+
+def test_split_kmeans_matches_the_leaf_size():
+    pages, topic_of = corpus(per_topic=30)
+    ids = sorted(pages)
+    rng = np.random.default_rng(0)
+    centers = {t: rng.normal(size=16) for t in set(topic_of.values())}
+    x = {p: centers[topic_of[p]] + 0.3 * rng.normal(size=16) for p in ids}
+    x = {p: v / np.linalg.norm(v) for p, v in x.items()}
+    tree = {"categories": [                                   # two categories: one big (3 topics), one small
+        {"id": 0, "label": "a", "members": {str(p): 1 for p in ids if topic_of[p] in ("music", "space", "sport")},
+         "size": 90},
+        {"id": 1, "label": "b", "members": {str(p): 1 for p in ids if topic_of[p] not in ("music", "space", "sport")},
+         "size": 60}], "stats": {"memberships_per_page": 1.0}}
+    cfg = copy.deepcopy(load_config()["build"])
+    out = split_kmeans(tree, lambda p: x[p], pages, cfg, max_leaf=80, leaf_size=30, say=quiet)
+    assert len(out["categories"][0]["children"]["categories"]) == 3 and "children" not in out["categories"][1]
+    assert out["stats"]["split"]["leaves"] == 4
+
+
+def test_route_script_two_levels_end_to_end(tmp_path):
+    run = tmp_path / "jev" / "runs" / "t"
+    run.mkdir(parents=True)
+    (run / "tree.json").write_text(json.dumps(topic_tree()))
+    (run / "tree_split.json").write_text(json.dumps(split_topic_tree()))
+    splits = tmp_path / "splits"
+    splits.mkdir()
+    (splits / "nq_dev.jsonl").write_text("\n".join(json.dumps(q) for q in QUESTIONS))
+    env = {**os.environ, "JEV_DIR": str(tmp_path / "jev"), "JEV_SPLITS_DIR": str(splits)}
+    cmd = [sys.executable, "scripts/route.py", "--run", "t", "--backend", "fake"]
+    early = subprocess.run(cmd + ["--tree", "jev_split"], cwd=ROOT, env=env, capture_output=True, text=True)
+    assert early.returncode != 0 and "route the unsplit tree first" in early.stderr
+    for tree in ("jev", "jev_split"):
+        out = subprocess.run(cmd + ["--tree", tree], cwd=ROOT, env=env, capture_output=True, text=True)
+        assert out.returncode == 0, out.stderr
+    res = json.loads((run / "routing" / "jev_split__flash-choice.json").read_text())
+    assert res["summary"]["categories"] == 4 and len(res["per_question"][0]["scores"]) == 4
+    assert res["child_accuracy"]["pairs"] >= 1
+    assert "jev_split" in out.stdout and "% pages" in out.stdout

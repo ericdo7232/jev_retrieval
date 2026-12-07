@@ -24,8 +24,8 @@ build:
                                   # children: larger corpora get more levels (depth, max_leaf), never wider nodes.
                                   # Checked before a build starts (build.check_limits) and before routing
   e: 5                            # exemplars per label (the represent step's top e)
-  represent_prompt: general       # general: the page on the broadest covering topic (stable as members move, reads
-                                  # like a category name) | common: the page most typical of the current members
+  represent_prompt: common        # common: the page most typical of the current members (v1 and v2b; best so far,
+                                  # PILOT_V2.md) | general: the page on the broadest covering topic (v2a: worse)
   represent_sample: 255           # members shown when picking a cluster's representative (Flash: at most 255 options)
   merge:                          # IMPLEMENTATION.md, "Merge rule"
     test: members                 # members (pages pick among other members; default) | separability (pages pick between the two labels; circular, see IMPLEMENTATION.md) | none (the proposal's mutual-pick rule, for an ablation)
@@ -41,8 +41,10 @@ build:
     stop_moved: 0.02              # stop early when fewer than this share of pages change their top category
   grow:                           # PILOT_V2.md v2c: mini-batch growth instead of one assign pass (off when batch is 0)
     batch: 0                      # pages per batch; labels re-picked after each batch (use with represent_prompt: common)
-    reseed_min: 2                 # after the second batch, a cluster below this size is moved into the largest cluster
+    reseed_min: 2                 # from the second batch until the last, a cluster below this size is replaced by the largest cluster's worst-fitting page; its pages choose again in the next batch
   cleanup_min_size: 5             # smaller clusters are dropped as categories; membership places their pages
+  final_cleanup_passes: 3         # after the final membership, drop categories that ended under cleanup_min_size and
+                                  # let all pages choose again; at most this many passes (0 = v1/v2 behaviour)
   overlap:
     rule: dropoff                 # none (top category only) | dropoff (option 1)
     delta: 0.693                  # log 2: also join category j while log p1 - log pj <= delta

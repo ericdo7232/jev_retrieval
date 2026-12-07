@@ -194,6 +194,28 @@ def test_refine_drops_categories_nobody_picks_first(fake):
     assert [c.id for c in out] == [1, 2] and log[1]["dropped_empty"] == 1
 
 
+def test_final_cleanup_drops_categories_that_end_small(fake):
+    """A category can pass cleanup and still end under cleanup_min_size after the final membership pass; it is
+    dropped there and every page chooses again among the rest."""
+    pages, topic_of = corpus()
+    music = [p for p in pages if topic_of[p] == "music"]
+    space = [p for p in pages if topic_of[p] == "space"]
+    chem = [p for p in pages if topic_of[p] == "chemistry"]
+    c = refine_config()
+    c["cleanup_min_size"] = 5
+    ids = sorted(music + space + chem[:2])                          # only 2 chemistry pages in this build
+    cats = [Cluster(1, music, exemplars=music[:3]), Cluster(2, space, exemplars=space[:3]),
+            Cluster(3, chem[:2], exemplars=chem[:2])]
+    for passes, want in ((0, [1, 2, 3]), (3, [1, 2])):
+        c["final_cleanup_passes"] = passes
+        b = Builder(fake, c, pages)
+        members, flagged, objective, _ = b.membership(ids, cats)
+        assert len(members[2]) == 2                                 # ended under the floor
+        out, members, _, _, stats = b.final_cleanup(ids, cats, members, flagged, objective)
+        assert [x.id for x in out] == want and len(stats) == (passes > 0)
+        assert {p for m in members for p in m} == set(ids)          # every page still has a category
+
+
 def test_refine_rounds_zero_is_version_one(fake):
     pages, _ = corpus()
     root, log = build_tree(fake, refine_config(rounds=0), pages)

@@ -3,10 +3,14 @@
   --run NAME             the build ($JEV_DIR/runs/NAME/); results go to its routing/ folder
   --tree jev             jev (tree.json) | embedding (embedding_tree.json) | embedding_hard (embedding_tree_hard.json)
                          | jev_round<n> (tree_round<n>.json: the jev tree after refinement round n; 0 = version 1)
+                         | jev_split / embedding_split (PILOT_V3.md: large categories split a level down; routed over
+                         the leaves, reusing the root's scores from routing/jev__flash-choice.json)
   --router flash         flash (GPU: slurm/route-flash.sub) | e5 (CPU: slurm/route-e5.sub; writes e5-label and
                          e5-centroid)
   --method choice        flash only: choice (the main router: one multiple choice per question) | binary (yes/no
                          per category, the check)
+  --child-top 10         split trees, flash: ask a split category's children only for questions that rank it
+                         in their top N root categories
   --questions N          the first N dev questions whose gold page is in the tree (default: all)
   --split dev            which question split
   --table                only print the table of every routing result of the run (light; login node is fine)
@@ -31,6 +35,7 @@ from jev_rag.config import data_dir, load_config, splits_dir  # noqa: E402
 from jev_rag.data import read_split  # noqa: E402
 from jev_rag.route import (BUDGETS, KS, budget_recall, e5_scores, flash_scores, gold_categories,  # noqa: E402
                            gold_positions, mcnemar, summarize)
+from jev_rag.split import child_accuracy, flash_child_scores, leaves, two_level_scores  # noqa: E402
 from build_tree import apply_sets  # noqa: E402
 
 TREES = {"jev": "tree.json", "embedding": "embedding_tree.json", "embedding_hard": "embedding_tree_hard.json"}
@@ -49,8 +54,19 @@ def tree_file(name):
 
 
 def baseline_for(tree):
-    """The embedding tree a jev tree is compared with: the one labelled the same way."""
-    return "embedding_qwen" if tree.endswith("_qwen") else "embedding"
+    """The embedding tree a jev tree is compared with: the one labelled (qwen) or split (split) the same way."""
+    suffix = tree[4:] if tree.startswith("jev_") else ""
+    return f"embedding_{suffix}" if suffix in ("qwen", "split") else "embedding"
+
+
+def is_split(tree):
+    return any(c.get("children") for c in tree["categories"])
+
+
+def load_tree(run, name):
+    """A tree as routing sees it: a split tree (version 3) is read as its leaves."""
+    t = json.loads((run / tree_file(name)).read_text())
+    return leaves(t) if is_split(t) else t
 
 
 def table(folder):
@@ -89,7 +105,7 @@ def table(folder):
     trees = {}
     for (tree, router), r in res.items():
         if tree not in trees:
-            trees[tree] = json.loads((run / tree_file(tree)).read_text())
+            trees[tree] = load_tree(run, tree)
         qs = r["per_question"]
         pos[(tree, router)] = dict(zip((q["id"] for q in qs), gold_positions(
             np.array([q["scores"] for q in qs]), [q["gold_categories"] for q in qs], trees[tree])))
@@ -134,6 +150,7 @@ def main():
     ap.add_argument("--router", choices=("flash", "e5"), default="flash")
     ap.add_argument("--method", choices=("binary", "choice"), default="choice")
     ap.add_argument("--questions", type=int)
+    ap.add_argument("--child-top", type=int, default=10)
     ap.add_argument("--split", default="dev")
     ap.add_argument("--table", action="store_true")
     ap.add_argument("--force", action="store_true")
@@ -152,12 +169,15 @@ def main():
         raise SystemExit(f"{paths[0]} exists; use --force to redo it")
 
     cfg = apply_sets(load_config(), args.sets)
-    tree = json.loads((run / tree_file(args.tree)).read_text())
+    full = json.loads((run / tree_file(args.tree)).read_text())
+    two_level = is_split(full)
+    tree = leaves(full) if two_level else full          # routing, recall and pages read are over the leaves
     in_tree = {int(p) for c in tree["categories"] for p in c["members"]}
     split = read_split(splits_dir() / f"nq_{args.split}.jsonl")
     questions = [q for q in split if int(q["page_idx"]) in in_tree][:args.questions]
     golds = gold_categories(tree, questions)
-    print(f"{args.tree} tree of {args.run}: {len(tree['categories'])} categories over {len(in_tree)} pages; "
+    print(f"{args.tree} tree of {args.run}: {len(tree['categories'])} {'leaves' if two_level else 'categories'} over "
+          f"{len(in_tree)} pages; "
           f"{len(questions)} {args.split} questions (of {len(split)}; gold page in the tree)", flush=True)
     settings = {"run": args.run, "split": args.split, "questions": len(questions)}
 
@@ -167,12 +187,33 @@ def main():
         decider = load_decider(cfg, **({"backend": args.backend} if args.backend else {}))
         print(f"loaded decider in {time.time() - t0:.0f} s: {decider.describe()}", flush=True)
         t1 = time.time()
-        scores, usage = flash_scores(decider, tree, questions, cfg["build"], args.method)
-        cost = {"tokens": usage.tokens, "model_seconds": round(usage.seconds, 1),
-                "wall_seconds": round(time.time() - t1, 1)}
+        extra = {}
+        if two_level:
+            if args.method != "choice":
+                raise SystemExit("split trees are routed with --method choice")
+            root_file = folder / f"{args.tree.removesuffix('_split')}__{names[0]}.json"
+            if not root_file.exists():
+                raise SystemExit(f"{root_file} missing: route the unsplit tree first (its root scores are reused)")
+            by_id = {q["id"]: q["scores"] for q in json.loads(root_file.read_text())["per_question"]}
+            missing = [q["id"] for q in questions if q["id"] not in by_id]
+            if missing:
+                raise SystemExit(f"{len(missing)} questions have no root scores in {root_file}")
+            root_scores = np.array([by_id[q["id"]] for q in questions])
+            child = flash_child_scores(decider, full, questions, root_scores, cfg["build"], args.child_top)
+            scores = two_level_scores(full, root_scores, child)
+            extra = {"child_top": args.child_top, "root_scores": root_file.name,
+                     "child_accuracy": child_accuracy(full, questions, child),
+                     "child_questions": sum(len(v) for v in child.values())}
+            print(f"child level: {extra['child_questions']} questions over {len(child)} split categories; top child "
+                  f"right given the right parent {extra['child_accuracy']}", flush=True)
+            cost = {"wall_seconds": round(time.time() - t1, 1)}
+        else:
+            scores, usage = flash_scores(decider, tree, questions, cfg["build"], args.method)
+            cost = {"tokens": usage.tokens, "model_seconds": round(usage.seconds, 1),
+                    "wall_seconds": round(time.time() - t1, 1)}
         write(paths[0], args.tree, names[0], {**settings, "method": args.method, "decider": decider.describe(),
               "question": cfg["build"]["questions"]["route" if args.method == "binary" else "route_choice"]},
-              scores, golds, questions, tree, {"cost": cost})
+              scores, golds, questions, tree, {"cost": cost, **extra})
     else:
         from decision_rag.config import load_config as drag_config, nq_dir
         from decision_rag.hierarchy import embed
