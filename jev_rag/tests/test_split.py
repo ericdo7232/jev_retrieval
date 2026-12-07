@@ -33,6 +33,17 @@ def test_child_settings_scale_with_the_node():
     assert (child_settings(cfg, 1000)["r"], child_settings(cfg, 1000)["merge"]["min_clusters"]) == (20, 5)
     assert child_settings(cfg, 50)["r"] == 4 and child_settings(cfg, 10 ** 6)["r"] == 200
     assert cfg["r"] == 200 and cfg["merge"]["min_clusters"] == 50                  # the root's settings untouched
+    c = child_settings(cfg, 758, pages_per_pivot=25, floor_ratio=0.5)            # split2: more pivots, less merging
+    assert (c["r"], c["merge"]["min_clusters"]) == (30, 15)
+
+
+def test_second_split_names_resolve():
+    import importlib
+    sys.path.insert(0, str(ROOT / "scripts"))
+    route = importlib.import_module("route")
+    assert route.tree_file("jev_split2") == "tree_split2.json"
+    assert route.tree_file("embedding_split2") == "embedding_tree_split2.json"
+    assert route.baseline_for("jev_split2") == "embedding_split2" and route.baseline_for("jev_split") == "embedding_split"
 
 
 def test_split_jev_splits_only_large_categories(fake):

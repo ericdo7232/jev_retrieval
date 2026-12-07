@@ -29,23 +29,25 @@ def default_max_leaf(tree):
     return int(round(2 * sum(sizes) / len(sizes)))
 
 
-def child_settings(cfg, n):
-    """Build settings for a child node of n pages: r and the merge floor scaled as at the root, one level."""
+def child_settings(cfg, n, pages_per_pivot=PAGES_PER_PIVOT, floor_ratio=FLOOR_RATIO):
+    """Build settings for a child node of n pages: r = n / pages_per_pivot and the merge floor r * floor_ratio
+    (defaults: the root's ratios), one level."""
     c = copy.deepcopy(cfg)
-    c["r"] = max(MIN_R, min(cfg["r"], round(n / PAGES_PER_PIVOT), cfg.get("max_options", 255) - 1))
-    c["merge"]["min_clusters"] = max(2, round(c["r"] * FLOOR_RATIO))
+    c["r"] = max(MIN_R, min(cfg["r"], round(n / pages_per_pivot), cfg.get("max_options", 255) - 1))
+    c["merge"]["min_clusters"] = max(2, round(c["r"] * floor_ratio))
     c["depth"] = 1
     return c
 
 
-def split_jev(tree, decider, cfg, pages, max_leaf, log=None, say=print):
+def split_jev(tree, decider, cfg, pages, max_leaf, log=None, say=print, pages_per_pivot=PAGES_PER_PIVOT,
+              floor_ratio=FLOOR_RATIO):
     """A copy of tree with every root category larger than max_leaf split by split_node on its members."""
     out = copy.deepcopy(tree)
     big = [c for c in out["categories"] if c["size"] > max_leaf]
     say(f"splitting {len(big)} of {len(out['categories'])} categories larger than {max_leaf} pages")
     for n, c in enumerate(sorted(big, key=lambda c: -c["size"]), 1):
         ids = sorted(int(p) for p in c["members"])
-        cc = child_settings(cfg, len(ids))
+        cc = child_settings(cfg, len(ids), pages_per_pivot, floor_ratio)
         b = Builder(decider, cc, pages, log)
         log = b.log
         child = b.split_node(ids)
@@ -55,7 +57,8 @@ def split_jev(tree, decider, cfg, pages, max_leaf, log=None, say=print):
         say(f"  [{n}/{len(big)}] {len(ids)} pages, r {cc['r']} -> {len(child['categories'])} children, sizes "
             f"{child['stats']['size_min']}/{child['stats']['size_median']}/{child['stats']['size_max']}: "
             f"{c['label'][:80]}")
-    out["stats"] = {**out["stats"], "split": split_stats(out, max_leaf)}
+    out["stats"] = {**out["stats"], "split": {**split_stats(out, max_leaf), "pages_per_pivot": pages_per_pivot,
+                                              "floor_ratio": floor_ratio}}
     return out, log
 
 

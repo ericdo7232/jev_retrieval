@@ -56,7 +56,7 @@ def tree_file(name):
 def baseline_for(tree):
     """The embedding tree a jev tree is compared with: the one labelled (qwen) or split (split) the same way."""
     suffix = tree[4:] if tree.startswith("jev_") else ""
-    return f"embedding_{suffix}" if suffix in ("qwen", "split") else "embedding"
+    return f"embedding_{suffix}" if suffix == "qwen" or suffix.startswith("split") else "embedding"
 
 
 def is_split(tree):
@@ -191,7 +191,7 @@ def main():
         if two_level:
             if args.method != "choice":
                 raise SystemExit("split trees are routed with --method choice")
-            root_file = folder / f"{args.tree.removesuffix('_split')}__{names[0]}.json"
+            root_file = folder / f"{args.tree.split('_')[0]}__{names[0]}.json"   # jev_split2 -> jev
             if not root_file.exists():
                 raise SystemExit(f"{root_file} missing: route the unsplit tree first (its root scores are reused)")
             by_id = {q["id"]: q["scores"] for q in json.loads(root_file.read_text())["per_question"]}

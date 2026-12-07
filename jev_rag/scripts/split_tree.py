@@ -2,13 +2,16 @@
 
   --run NAME        the build ($JEV_DIR/runs/NAME/)
   --max-leaf N      split root categories with more than N pages (default: 2 x the jev root's mean category size)
+  --pages-per-pivot 50   child r = members / this (4..200)
+  --floor-ratio 0.25     child merge floor = r * this (at least 2)
+  --name split      output name: tree_<name>.json (routed as --tree jev_<name>); split2 etc. for a second setting
   --kmeans          split the k-means tree (embedding_tree.json) instead, on CPU, to the jev split's mean leaf size
-                    (needs tree_split.json first). Writes embedding_tree_split.json
+                    (needs tree_<name>.json first). Writes embedding_tree_<name>.json (--tree embedding_<name>)
   --backend / --set as in build_tree.py (jev only)
 
 jev (GPU, slurm/split-flash.sub): every large category is rebuilt by split_node on its members with the current
 config (common prompt, final cleanup), r = members / 50 (4..200) and the merge floor r / 4. Writes tree_split.json
-and calls_split.jsonl. Routing: scripts/route.py --tree jev_split / embedding_split.
+and calls_<name>.jsonl. Routing: scripts/route.py --tree jev_<name> / embedding_<name>.
 """
 import argparse
 import json
@@ -42,6 +45,9 @@ def main():
     ap.add_argument("--run", required=True)
     ap.add_argument("--max-leaf", type=int)
     ap.add_argument("--kmeans", action="store_true")
+    ap.add_argument("--name", default="split")
+    ap.add_argument("--pages-per-pivot", type=float, default=50)
+    ap.add_argument("--floor-ratio", type=float, default=0.25)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--backend")
     ap.add_argument("--set", action="append", default=[], dest="sets")
@@ -49,13 +55,15 @@ def main():
 
     run = data_dir() / "runs" / args.run
     jev = json.loads((run / "tree.json").read_text())
-    out = run / ("embedding_tree_split.json" if args.kmeans else "tree_split.json")
+    if not args.name.startswith("split"):
+        raise SystemExit("--name must start with 'split' (split, split2, ...)")
+    out = run / (f"embedding_tree_{args.name}.json" if args.kmeans else f"tree_{args.name}.json")
     if out.exists():
         raise SystemExit(f"{out} exists; delete it to redo the split")
     cfg = apply_sets(load_config(), args.sets)
 
     if args.kmeans:
-        js = json.loads((run / "tree_split.json").read_text())["stats"]["split"]
+        js = json.loads((run / f"tree_{args.name}.json").read_text())["stats"]["split"]
         max_leaf = args.max_leaf or js["max_leaf"]
         tree = json.loads((run / "embedding_tree.json").read_text())
         built = json.loads((run / "run.json").read_text())["build"]   # the root's label settings
@@ -79,13 +87,15 @@ def main():
     ids = {int(p) for c in jev["categories"] for p in c["members"]}
     pages = load_page_table(ids)
     t1 = time.time()
-    tree, log = split_jev(jev, decider, cfg["build"], pages, max_leaf, say=lambda s: print(s, flush=True))
+    print(f"child r = members / {args.pages_per_pivot:g}, merge floor = r * {args.floor_ratio:g}", flush=True)
+    tree, log = split_jev(jev, decider, cfg["build"], pages, max_leaf, say=lambda s: print(s, flush=True),
+                          pages_per_pivot=args.pages_per_pivot, floor_ratio=args.floor_ratio)
     seconds = time.time() - t1
     tree["stats"]["split"]["cost"] = {"questions": log.questions if log else 0,
                                       "tokens": log.tokens if log else 0, "wall_seconds": round(seconds, 1)}
     out.write_text(json.dumps(tree, indent=1))
     if log:
-        with open(run / "calls_split.jsonl", "w") as f:
+        with open(run / f"calls_{args.name}.jsonl", "w") as f:
             for r in log.rows:
                 f.write(json.dumps(r) + "\n")
     report(tree, "jev split")
