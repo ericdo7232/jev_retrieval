@@ -13,7 +13,7 @@ from jev_rag.build import build_tree
 from jev_rag.config import load_config
 from jev_rag.route import gold_categories, gold_positions
 from jev_rag.split import (child_accuracy, child_settings, default_max_leaf, flash_child_scores, leaves, split_jev,
-                           split_kmeans, two_level_scores)
+                           split_kmeans, two_level_scores, matched_leaf_size)
 from decision_rag.deciders import load_decider
 from test_build import config, corpus
 from test_route import QUESTIONS, topic_tree
@@ -44,6 +44,13 @@ def test_second_split_names_resolve():
     assert route.tree_file("jev_split2") == "tree_split2.json"
     assert route.tree_file("embedding_split2") == "embedding_tree_split2.json"
     assert route.baseline_for("jev_split2") == "embedding_split2" and route.baseline_for("jev_split") == "embedding_split"
+    assert route.tree_file("embedding_flat_split2") == "embedding_tree_flat_split2.json"
+    names = {"jev", "embedding", "jev_split", "embedding_split", "jev_split2", "embedding_split2", "embedding_flat_split2",
+             "embedding_split2_matched"}
+    assert route.comparisons(names) == [
+        ("jev", "embedding"), ("jev_split", "embedding_split"), ("jev_split", "jev"),
+        ("jev_split2", "embedding_split2"), ("jev_split2", "embedding_split2_matched"),
+        ("jev_split2", "embedding_flat_split2"), ("jev_split2", "jev"), ("jev_split2", "jev_split")]
 
 
 def test_split_jev_splits_only_large_categories(fake):
@@ -116,6 +123,11 @@ def test_split_kmeans_matches_the_leaf_size():
     out = split_kmeans(tree, lambda p: x[p], pages, cfg, max_leaf=80, leaf_size=30, say=quiet)
     assert len(out["categories"][0]["children"]["categories"]) == 3 and "children" not in out["categories"][1]
     assert out["stats"]["split"]["leaves"] == 4
+    L = matched_leaf_size([300, 120, 60, 40], 10)
+    assert sum(max(1, round(s / L)) for s in [300, 120, 60, 40]) == 10
+    tree["categories"][1]["size"] = 60
+    m = split_kmeans(tree, lambda p: x[p], pages, cfg, max_leaf=None, leaf_size=None, say=quiet, leaves_target=5)
+    assert m["stats"]["split"]["leaves"] == 5 and m["stats"]["split"]["leaves_target"] == 5
 
 
 def test_route_script_two_levels_end_to_end(tmp_path):
@@ -137,3 +149,18 @@ def test_route_script_two_levels_end_to_end(tmp_path):
     assert res["summary"]["categories"] == 4 and len(res["per_question"][0]["scores"]) == 4
     assert res["child_accuracy"]["pairs"] >= 1
     assert "jev_split" in out.stdout and "% pages" in out.stdout
+    flat = topic_tree()                                   # a flat tree with as many categories as jev_split's leaves
+    flat["categories"].append({**flat["categories"][0], "id": 3, "members": {"0": 1, "1": 1}, "size": 2})
+    (run / "embedding_tree_flat_split.json").write_text(json.dumps(flat))
+    out = subprocess.run(cmd + ["--tree", "embedding_flat_split"], cwd=ROOT, env=env, capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert "jev_split    vs embedding_flat_split" in out.stdout and "jev_split    vs jev " in out.stdout
+
+    (splits / "nq_tune_confirm.jsonl").write_text("\n".join(json.dumps(q) for q in QUESTIONS[:3]))
+    for tree in ("jev", "jev_split"):                     # held-out split: its own folder, its own root scores
+        out = subprocess.run(cmd + ["--tree", tree, "--split", "tune_confirm"], cwd=ROOT, env=env, capture_output=True,
+                             text=True)
+        assert out.returncode == 0, out.stderr
+    held = json.loads((run / "routing_tune_confirm" / "jev_split__flash-choice.json").read_text())
+    assert held["settings"]["split"] == "tune_confirm" and held["summary"]["questions"] == 3
+    assert json.loads((run / "routing" / "jev__flash-choice.json").read_text())["summary"]["questions"] == 4

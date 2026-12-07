@@ -2,7 +2,7 @@
 
 Version 2 ([PILOT_V2.md](PILOT_V2.md)) showed that no change to how labels are picked or updated evens out the jev tree's category sizes, and that the jev tree's lead at equal k (49 vs 40 at k = 1 on `pilot10k`) disappears at an equal number of pages read because its top categories are large. Version 3 keeps the root as it is and splits the large categories a level down, so a question that reaches a large category reads only one of its children.
 
-Status (2026-12-06): **built, not run.** Code: `src/jev_rag/split.py`, `scripts/split_tree.py`, two-level routing in `scripts/route.py`; Slurm `slurm/split-flash.sub` (GPU), `slurm/split-kmeans.sub` (CPU); tests `tests/test_split.py`.
+Status (2026-12-06): **split and split2 ran; split2 is the best tree so far** (results below). Code: `src/jev_rag/split.py`, `scripts/split_tree.py`, two-level routing in `scripts/route.py`; Slurm `slurm/split-flash.sub` (GPU), `slurm/split-kmeans.sub` (CPU); tests `tests/test_split.py`.
 
 ## Decisions (agreed 2026-12-06)
 
@@ -54,7 +54,7 @@ Cost: the split job builds ~20–25 child nodes over roughly the same number of 
 
 ## Results (`pilot10k`, 2,000 dev questions, 2026-12-06)
 
-Leaves: jev 126 → **182** (large categories split); k-means 126 → **132** (only 6 categories were over max_leaf). Flash multiple choice:
+Leaves: jev 126 → **182** (large categories split); k-means 126 → **132** (only 3 categories were over max_leaf). Flash multiple choice:
 
 | Tree | leaves | recall@1 | @5 | 1% pages | 2% pages | 5% pages | 10% pages | median gold position |
 |---|---|---|---|---|---|---|---|---|
@@ -72,7 +72,7 @@ Paired, jev_split vs embedding_split at equal pages read: 1% 385/488 (p = 0.001,
 
 **The split itself (9.3 min on one A6000):** max_leaf came out at **218**, not ~150 (the mean root size counts overlapping memberships: 109 per category), so 19 categories were split. The children repeat the root's imbalance: in most splits **one child keeps most of the parent** (List of sports 526 → largest child 512; Drama 460 → 385; Patrick Dempsey 505 → 373; Constitution 395 → 2 children, 316; Pathology 228 → 221), and 8 splits ended with only 2–3 children from r = 5–11 pivots. Leaves range 2–512 (mean 84). Likely cause: inside one topic the members test finds most pivot pairs inseparable at τ = 0.75, so merging runs down to the floor (r / 4, often 2). So the gain above comes from a partial split; splitting further (more children, a second pass on leaves still over max_leaf) has room to help.
 
-### split2: more pivots, less merging at the child level (agreed 2026-12-06, not run)
+### split2: more pivots, less merging at the child level (agreed 2026-12-06, ran)
 
 Same root, same max_leaf (218, so the same 19 categories), same routing; only the child settings change, aimed at the merge collapse:
 - **r = members / 25** (was / 50): twice the pivots (758 pages: r 30; 219 pages: r 9);
@@ -89,4 +89,48 @@ sbatch --dependency=afterok:$s slurm/route-e5.sub    --run pilot10k --tree jev_s
 sbatch --dependency=afterok:$k slurm/route-e5.sub    --run pilot10k --tree embedding_split2
 ```
 
-Caveats: the k-means baseline has 132 leaves against jev's 182; equal pages read accounts for size, but a flat k-means tree with k = 182 is the stronger check (to run). jev_split vs unsplit jev is not paired-tested in the table. Dev questions only (the same 2,000 used throughout version 2).
+#### split2 results (`pilot10k`, 2,000 dev questions, 2026-12-06)
+
+**The split (14.2 min):** the same 19 categories → **269 leaves** (sizes 2/33/367, mean 58.3; split: 182, mean 84). The k-means tree split to that leaf size: 3 categories → **135 leaves**. The largest child shrank in most splits (List of sports 526: 512 → 216; Patrick Dempsey 505: 373 → 226; Constitution 395: 316 → 148; Pathology 228: 221 → 151; Drama 460: 385 → 339), but some still hold most of the parent (History of the United States 424 → 367; Can't Get You Out of My Head 758 → 300). Most splits still ended at or near the merge floor (r 18 → 9, r 20 → 10 then 9 after cleanup), so merging still runs down to the floor; the higher floor is what kept more children.
+
+**Child level** (pairs where the gold parent is split and was asked, 1,192 pairs): top child right **76.4%** (split: 82.0%), with more children per parent. k-means: 60.6% (split: 73.4%, 109 pairs).
+
+Flash multiple choice:
+
+| Tree | leaves | recall@1 | @5 | 1% pages | 2% pages | 5% pages | 10% pages | median gold position |
+|---|---|---|---|---|---|---|---|---|
+| jev (v1, unsplit) | 126 | **49.0** | **80.8** | 25.3 | 47.9 | 70.5 | **85.0** | 2.12% |
+| jev_split | 182 | 44.2 | 74.0 | 35.4 | 53.6 | 73.6 | 84.7 | **1.59%** |
+| **jev_split2** | 269 | 42.2 | 72.9 | 40.1 | **55.4** | **74.7** | 84.5 | 1.68% |
+| embedding_split2 | 135 | 38.9 | 70.0 | **40.5** | 49.0 | 69.3 | 80.8 | 2.11% |
+
+Paired, jev_split2 vs embedding_split2 at equal pages read: **1% 433/442 (p = 0.79, a tie)**; **2% 503/377 (p < 0.001), 5% 375/268 (p < 0.001), 10% 273/199 (p = 0.001), better.**
+
+- **The 1% gap is closed** (35.4 → 40.1, k-means 40.5, not significant), and the lead at 2–10% holds and grows at 2% and 5% (+6.4 and +5.4 points over k-means; split: +4.7, +4.3).
+- **Over jev_split:** +4.7 / +1.8 / +1.1 / −0.2 at 1 / 2 / 5 / 10%. Not paired-tested; the 1% gain is the only clearly large one.
+- **e5-centroid on jev_split2 now beats k-means at 2–10%** (62.0 / 79.8 / 90.0 vs 57.5 / 76.2 / 86.6, p ≤ 0.001), and ties at 1%: with labels taken out of the picture, the jev leaves are better groups for retrieval than k-means's. e5-label on jev stays far behind (the labels are titles plus first sentences, which suit Flash better than e5).
+- **Leaf counts now differ by 2×** (269 vs 135): the k-means tree is already even, so it barely splits. Equal pages read accounts for leaf size, but k-means with ~269 leaves is the check that settles the 1% budget (still to run).
+
+### Checks on split2 (agreed 2026-12-06, built, not run)
+
+1. **k-means with as many leaves.** `embedding_split2` has 135 leaves against `jev_split2`'s 269, because the k-means root is already even and few of its categories pass max_leaf. Two matched baselines:
+   - **`embedding_split2_matched`** (the Flash check): the k-means tree split to ~269 leaves. Every k-means category gets k = round(size / L) children by k-means on its members, with one leaf size L chosen so the leaves add up to jev_split2's count, and is split wherever k ≥ 2. Routed through two levels exactly like jev_split2 (root scores reused, children asked for the top 10 parents). A flat 269-category tree cannot be routed by Flash: multiple choice takes at most 255 options.
+   - **`embedding_flat_split2`** (e5 only): flat k-means with k = 269 and jev_split2's memberships per page over its leaves. Tests with e5-centroid whether the jev leaves are better groups than k-means at the same count, with no hierarchy on either side.
+   - The table now also pairs jev_split2 against unsplit jev and against jev_split.
+
+Held-out questions: not yet (decided 2026-12-07). Keep improving on dev first; `tune_fit` / `tune_confirm` stay unseen until then (`route.py --split <name>` writes to `routing_<name>/`, ready for that).
+
+Commands (from `jev_rag/`):
+
+```bash
+# matched k-means trees (CPU), then dev routing
+k=$(sbatch --parsable slurm/split-kmeans.sub --run pilot10k --name split2 --match-leaves)   # embedding_tree_split2_matched.json
+f=$(sbatch --parsable slurm/baseline.sub --run pilot10k --match jev_split2)                 # embedding_tree_flat_split2.json
+sbatch --dependency=afterok:$k slurm/route-flash.sub --run pilot10k --tree embedding_split2_matched
+sbatch --dependency=afterok:$k slurm/route-e5.sub    --run pilot10k --tree embedding_split2_matched
+sbatch --dependency=afterok:$f slurm/route-e5.sub    --run pilot10k --tree embedding_flat_split2
+```
+
+Table: `scripts/route.py --run pilot10k --table`.
+
+Caveats: the k-means baseline has 132 leaves against jev's 182 (split2: 135 vs 269; matched baselines above); jev trees are now paired against each other in the table. Dev questions only (the same 2,000 used throughout version 2).

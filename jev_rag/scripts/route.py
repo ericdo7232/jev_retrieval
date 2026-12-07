@@ -5,6 +5,10 @@
                          | jev_round<n> (tree_round<n>.json: the jev tree after refinement round n; 0 = version 1)
                          | jev_split / embedding_split (PILOT_V3.md: large categories split a level down; routed over
                          the leaves, reusing the root's scores from routing/jev__flash-choice.json)
+                         | embedding_flat_<suffix> (baseline_tree.py --match jev_<suffix>: flat k-means with as many
+                         categories as that tree has leaves; e5 only, over Flash's 255 options)
+                         | embedding_<suffix>_matched (split_tree.py --kmeans --match-leaves: k-means split to as many
+                         leaves, routed through two levels like the jev split)
   --router flash         flash (GPU: slurm/route-flash.sub) | e5 (CPU: slurm/route-e5.sub; writes e5-label and
                          e5-centroid)
   --method choice        flash only: choice (the main router: one multiple choice per question) | binary (yes/no
@@ -12,14 +16,16 @@
   --child-top 10         split trees, flash: ask a split category's children only for questions that rank it
                          in their top N root categories
   --questions N          the first N dev questions whose gold page is in the tree (default: all)
-  --split dev            which question split
-  --table                only print the table of every routing result of the run (light; login node is fine)
+  --split dev            which question split; results of another split go to routing_<split>/ (e.g.
+                         tune_confirm, the held-out check), so dev results are never mixed with them
+  --table                only print the table of every routing result of the run for --split (light; login node is
+                         fine)
   --force                overwrite an existing result
   --backend fake / --set pplx.mode=forked   as in build_tree.py
 
 Writes routing/<tree>__<router>.json: settings, summary (recall@k, pages kept@k, median rank), and per question the
 gold page's best category rank and every category's score. Then prints the table: both trees side by side per
-router, with paired McNemar tests (jev vs embedding).
+router, with paired McNemar tests (see comparisons()).
 """
 import argparse
 import json
@@ -69,6 +75,33 @@ def load_tree(run, name):
     return leaves(t) if is_split(t) else t
 
 
+def comparisons(names):
+    """Paired tests in the table, (a, b) over the tree names present: every jev tree vs its matched embedding tree;
+    jev_<s> vs embedding_<s>_matched (k-means split to as many leaves) and embedding_flat_<s> (flat k-means with as
+    many categories; e5 only, over Flash's option limit); and between jev trees, each split tree vs
+    unsplit jev and jev_split<n> vs jev_split."""
+    out = []
+    for t in sorted(names):
+        if not t.startswith("jev"):
+            continue
+        suffix = t[4:] if t.startswith("jev_") else None
+        cands = [baseline_for(t)] + ([f"embedding_{suffix}_matched", f"embedding_flat_{suffix}"] if suffix else [])
+        if t.startswith("jev_split"):
+            cands += ["jev", "jev_split" if t != "jev_split" else None]
+        out += [(t, b) for b in cands if b and b in names]
+    return out
+
+
+def paired_lines(results, pairs, cells_of):
+    for (a, b) in pairs:
+        for router in sorted({r for (t, r) in results if t == a}):
+            if (b, router) not in results:
+                continue
+            x, y = results[(a, router)], results[(b, router)]
+            ids = sorted(x.keys() & y.keys())
+            print(f"  {router:<14} {a:<12} vs {b:<20} n={len(ids)}  " + "  ".join(cells_of(x, y, ids)))
+
+
 def table(folder):
     """Every result in a run's routing folder: recall@k (pages kept@k) per tree and router, and paired tests."""
     res = {}
@@ -78,27 +111,22 @@ def table(folder):
     if not res:
         print(f"no routing results in {folder}")
         return
-    print(f"\nrecall@k (share of pages kept by the top k categories), {folder.parent.name}:")
-    print(f"{'router':<14} {'tree':<15} {'n':>5} {'cats':>5} " + " ".join(f"{'@' + str(k):>13}" for k in KS)
+    print(f"\nrecall@k (share of pages kept by the top k categories), {folder.parent.name}, {folder.name}:")
+    print(f"{'router':<14} {'tree':<22} {'n':>5} {'cats':>5} " + " ".join(f"{'@' + str(k):>13}" for k in KS)
           + f" {'med rank':>9}")
     for (tree, router), r in sorted(res.items(), key=lambda kv: (kv[0][1], kv[0][0])):
         s = r["summary"]
         cells = " ".join(f"{100 * s[f'recall@{k}']:5.1f} ({100 * s[f'pages_kept@{k}']:4.1f}%)" for k in KS)
-        print(f"{router:<14} {tree:<15} {s['questions']:>5} {s['categories']:>5} {cells} {s['median_rank']:>9.1f}")
-    print("\npaired, each jev tree vs the embedding tree (same questions, same router): jev only / embedding only, "
-          "McNemar p")
-    for (tree, router), r in sorted(res.items()):
-        other = res.get((baseline_for(tree), router))
-        if not tree.startswith("jev") or other is None:
-            continue
-        a = {q["id"]: q["rank"] for q in r["per_question"]}
-        b = {q["id"]: q["rank"] for q in other["per_question"]}
-        ids = sorted(a.keys() & b.keys())
-        cells = []
+        print(f"{router:<14} {tree:<22} {s['questions']:>5} {s['categories']:>5} {cells} {s['median_rank']:>9.1f}")
+    pairs = comparisons({t for t, _ in res})
+    print("\npaired (same questions, same router): first tree only / second tree only, McNemar p")
+    ranks = {key: {q["id"]: q["rank"] for q in r["per_question"]} for key, r in res.items()}
+
+    def at_k(a, b, ids):
         for k in KS:
             x, y, p = mcnemar([a[i] is not None and a[i] <= k for i in ids], [b[i] is not None and b[i] <= k for i in ids])
-            cells.append(f"@{k}: {x}/{y} p={p:.3f}")
-        print(f"  {router:<14} {tree:<12} vs {baseline_for(tree):<15} n={len(ids)}  " + "  ".join(cells))
+            yield f"@{k}: {x}/{y} p={p:.3f}"
+    paired_lines(ranks, pairs, at_k)
 
     # Equal pages read: trees with uneven category sizes compared at the same cost.
     run, pos = folder.parent, {}
@@ -111,25 +139,20 @@ def table(folder):
             np.array([q["scores"] for q in qs]), [q["gold_categories"] for q in qs], trees[tree])))
     print("\nrecall at an equal share of pages read (categories read in score order; the gold page's category counts "
           "half its new pages):")
-    print(f"{'router':<14} {'tree':<15} " + " ".join(f"{f'{100 * b:g}% pages':>11}" for b in BUDGETS)
+    print(f"{'router':<14} {'tree':<22} " + " ".join(f"{f'{100 * b:g}% pages':>11}" for b in BUDGETS)
           + f" {'median gold position':>21}")
     for (tree, router), p in sorted(pos.items(), key=lambda kv: (kv[0][1], kv[0][0])):
         rec = budget_recall(list(p.values()))
         med = np.median([x if x is not None else 1.0 for x in p.values()])
-        print(f"{router:<14} {tree:<15} " + " ".join(f"{100 * rec[b]:>11.1f}" for b in BUDGETS)
+        print(f"{router:<14} {tree:<22} " + " ".join(f"{100 * rec[b]:>11.1f}" for b in BUDGETS)
               + f" {100 * med:>20.2f}%")
-    print("\npaired at equal pages read, each jev tree vs the embedding tree: jev only / embedding only, McNemar p")
-    for (tree, router), a_pos in sorted(pos.items()):
-        b_pos = pos.get((baseline_for(tree), router))
-        if not tree.startswith("jev") or b_pos is None:
-            continue
-        ids = sorted(a_pos.keys() & b_pos.keys())
-        cells = []
-        for b in BUDGETS:
-            x, y, p = mcnemar([a_pos[i] is not None and a_pos[i] <= b for i in ids],
-                              [b_pos[i] is not None and b_pos[i] <= b for i in ids])
-            cells.append(f"{100 * b:g}%: {x}/{y} p={p:.3f}")
-        print(f"  {router:<14} {tree:<12} vs {baseline_for(tree):<15} n={len(ids)}  " + "  ".join(cells))
+    print("\npaired at equal pages read: first tree only / second tree only, McNemar p")
+
+    def at_budget(a, b, ids):
+        for c in BUDGETS:
+            x, y, p = mcnemar([a[i] is not None and a[i] <= c for i in ids], [b[i] is not None and b[i] <= c for i in ids])
+            yield f"{100 * c:g}%: {x}/{y} p={p:.3f}"
+    paired_lines(pos, pairs, at_budget)
 
 
 def write(path, tree_name, router, settings, scores, golds, questions, tree, extra=None):
@@ -159,7 +182,7 @@ def main():
     args = ap.parse_args()
 
     run = data_dir() / "runs" / args.run
-    folder = run / "routing"
+    folder = run / ("routing" if args.split == "dev" else f"routing_{args.split}")
     if args.table:
         return table(folder)
     folder.mkdir(exist_ok=True)

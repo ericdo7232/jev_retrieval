@@ -62,15 +62,35 @@ def split_jev(tree, decider, cfg, pages, max_leaf, log=None, say=print, pages_pe
     return out, log
 
 
-def split_kmeans(tree, x_of, pages, cfg, max_leaf, leaf_size, seed=0, say=print):
+def matched_leaf_size(sizes, target):
+    """The leaf size L for which splitting every category into max(1, round(size / L)) children gives the number of
+    leaves closest to target (the larger L on ties)."""
+    best = None
+    for L in np.arange(max(sizes), 1.0, -0.25):
+        n = sum(max(1, round(s / L)) for s in sizes)
+        if best is None or abs(n - target) < abs(best[1] - target):
+            best = (float(L), n)
+    return best[0]
+
+
+def split_kmeans(tree, x_of, pages, cfg, max_leaf, leaf_size, seed=0, say=print, leaves_target=None):
     """A copy of a k-means tree with every root category larger than max_leaf split by k-means on its members, with
     k = round(size / leaf_size) (leaf_size: the jev split's mean leaf size), at least 2. x_of: page_idx -> unit
-    vector. Memberships per page matched to the root k-means tree's."""
+    vector. Memberships per page matched to the root k-means tree's.
+    leaves_target: instead, split to (about) that many leaves: every category gets k = round(size / L) children,
+    with L from matched_leaf_size, and is split where k >= 2 (max_leaf and leaf_size unused)."""
     out = copy.deepcopy(tree)
     mpp = tree["stats"].get("memberships_per_page", 1.0)
-    big = [c for c in out["categories"] if c["size"] > max_leaf]
-    say(f"splitting {len(big)} of {len(out['categories'])} categories larger than {max_leaf} pages "
-        f"(target leaf size {leaf_size:.0f})")
+    if leaves_target:
+        leaf_size = matched_leaf_size([c["size"] for c in out["categories"]], leaves_target)
+        max_leaf = None
+        big = [c for c in out["categories"] if round(c["size"] / leaf_size) >= 2]
+        say(f"matching {leaves_target} leaves: leaf size {leaf_size:g}, splitting {len(big)} of "
+            f"{len(out['categories'])} categories")
+    else:
+        big = [c for c in out["categories"] if c["size"] > max_leaf]
+        say(f"splitting {len(big)} of {len(out['categories'])} categories larger than {max_leaf} pages "
+            f"(target leaf size {leaf_size:.0f})")
     for c in big:
         ids = sorted(int(p) for p in c["members"])
         k = max(2, min(len(ids), round(len(ids) / leaf_size)))
@@ -78,7 +98,8 @@ def split_kmeans(tree, x_of, pages, cfg, max_leaf, leaf_size, seed=0, say=print)
         child = embedding_tree(x, ids, pages, k, cfg, seed=seed, memberships_per_page=mpp, m=cfg["overlap"]["m"])
         child["level"] = 2
         c["children"] = child
-    out["stats"] = {**out["stats"], "split": split_stats(out, max_leaf)}
+    out["stats"] = {**out["stats"], "split": {**split_stats(out, max_leaf), "leaves_target": leaves_target,
+                                              "child_leaf_size": leaf_size}}
     return out
 
 

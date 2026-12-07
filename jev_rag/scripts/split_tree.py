@@ -7,6 +7,9 @@
   --name split      output name: tree_<name>.json (routed as --tree jev_<name>); split2 etc. for a second setting
   --kmeans          split the k-means tree (embedding_tree.json) instead, on CPU, to the jev split's mean leaf size
                     (needs tree_<name>.json first). Writes embedding_tree_<name>.json (--tree embedding_<name>)
+  --match-leaves    with --kmeans: split the k-means tree to as many leaves as tree_<name>.json has (every category
+                    split to the same leaf size, wherever that gives 2+ children), routed through two levels like the
+                    jev split. Writes embedding_tree_<name>_matched.json (--tree embedding_<name>_matched)
   --backend / --set as in build_tree.py (jev only)
 
 jev (GPU, slurm/split-flash.sub): every large category is rebuilt by split_node on its members with the current
@@ -36,7 +39,7 @@ def load_page_table(ids):
 
 def report(tree, name):
     s = tree["stats"]["split"]
-    print(f"\n{name}: split {s['split']} categories (> {s['max_leaf']} pages) -> {s['leaves']} leaves, sizes "
+    print(f"\n{name}: split {s['split']} categories (> {s['max_leaf'] or 'matched'} pages) -> {s['leaves']} leaves, sizes "
           f"{s['leaf_size_min']}/{s['leaf_size_median']}/{s['leaf_size_max']} (mean {s['leaf_size_mean']:.1f})")
 
 
@@ -45,6 +48,7 @@ def main():
     ap.add_argument("--run", required=True)
     ap.add_argument("--max-leaf", type=int)
     ap.add_argument("--kmeans", action="store_true")
+    ap.add_argument("--match-leaves", action="store_true")
     ap.add_argument("--name", default="split")
     ap.add_argument("--pages-per-pivot", type=float, default=50)
     ap.add_argument("--floor-ratio", type=float, default=0.25)
@@ -57,7 +61,10 @@ def main():
     jev = json.loads((run / "tree.json").read_text())
     if not args.name.startswith("split"):
         raise SystemExit("--name must start with 'split' (split, split2, ...)")
-    out = run / (f"embedding_tree_{args.name}.json" if args.kmeans else f"tree_{args.name}.json")
+    if args.match_leaves and not args.kmeans:
+        raise SystemExit("--match-leaves goes with --kmeans")
+    out = run / (f"embedding_tree_{args.name}{'_matched' if args.match_leaves else ''}.json" if args.kmeans
+                 else f"tree_{args.name}.json")
     if out.exists():
         raise SystemExit(f"{out} exists; delete it to redo the split")
     cfg = apply_sets(load_config(), args.sets)
@@ -72,7 +79,8 @@ def main():
         ids = {int(p) for c in tree["categories"] for p in c["members"]}
         pages = load_page_table(ids)
         out_tree = split_kmeans(tree, lambda p: np.asarray(x_all[p]), pages, built, max_leaf,
-                                js["leaf_size_mean"], seed=args.seed)
+                                js["leaf_size_mean"], seed=args.seed,
+                                leaves_target=js["leaves"] if args.match_leaves else None)
         report({"stats": {"split": js}}, "jev split")
         report(out_tree, "k-means split")
         out.write_text(json.dumps(out_tree, indent=1))
