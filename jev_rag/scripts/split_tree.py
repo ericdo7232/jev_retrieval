@@ -8,7 +8,8 @@
   --kmeans          split the k-means tree (embedding_tree.json) instead, on CPU, to the jev split's mean leaf size
                     (needs tree_<name>.json first). Writes embedding_tree_<name>.json (--tree embedding_<name>)
   --match-leaves    with --kmeans: split the k-means tree to as many leaves as tree_<name>.json has (every category
-                    split to the same leaf size, wherever that gives 2+ children), routed through two levels like the
+                    split to the same leaf size, wherever that gives 2+ children; children's overlap set so the mean
+                    leaf size matches too), routed through two levels like the
                     jev split. Writes embedding_tree_<name>_matched.json (--tree embedding_<name>_matched)
   --backend / --set as in build_tree.py (jev only)
 
@@ -80,7 +81,8 @@ def main():
         pages = load_page_table(ids)
         out_tree = split_kmeans(tree, lambda p: np.asarray(x_all[p]), pages, built, max_leaf,
                                 js["leaf_size_mean"], seed=args.seed,
-                                leaves_target=js["leaves"] if args.match_leaves else None)
+                                leaves_target=js["leaves"] if args.match_leaves else None,
+                                memberships_target=js["leaves"] * js["leaf_size_mean"] if args.match_leaves else None)
         report({"stats": {"split": js}}, "jev split")
         report(out_tree, "k-means split")
         out.write_text(json.dumps(out_tree, indent=1))

@@ -73,20 +73,26 @@ def matched_leaf_size(sizes, target):
     return best[0]
 
 
-def split_kmeans(tree, x_of, pages, cfg, max_leaf, leaf_size, seed=0, say=print, leaves_target=None):
+def split_kmeans(tree, x_of, pages, cfg, max_leaf, leaf_size, seed=0, say=print, leaves_target=None,
+                 memberships_target=None):
     """A copy of a k-means tree with every root category larger than max_leaf split by k-means on its members, with
     k = round(size / leaf_size) (leaf_size: the jev split's mean leaf size), at least 2. x_of: page_idx -> unit
     vector. Memberships per page matched to the root k-means tree's.
     leaves_target: instead, split to (about) that many leaves: every category gets k = round(size / L) children,
-    with L from matched_leaf_size, and is split where k >= 2 (max_leaf and leaf_size unused)."""
+    with L from matched_leaf_size, and is split where k >= 2 (max_leaf and leaf_size unused). memberships_target
+    (with leaves_target): the children's memberships per page are set so all leaves together hold that many
+    memberships (the jev split's), so mean leaf sizes match; otherwise overlap compounds at each level."""
     out = copy.deepcopy(tree)
     mpp = tree["stats"].get("memberships_per_page", 1.0)
     if leaves_target:
         leaf_size = matched_leaf_size([c["size"] for c in out["categories"]], leaves_target)
         max_leaf = None
         big = [c for c in out["categories"] if round(c["size"] / leaf_size) >= 2]
+        if memberships_target:     # children's overlap set so all leaves hold memberships_target memberships in all
+            kept = sum(c["size"] for c in out["categories"] if c not in big)
+            mpp = max(1.0, (memberships_target - kept) / sum(c["size"] for c in big))
         say(f"matching {leaves_target} leaves: leaf size {leaf_size:g}, splitting {len(big)} of "
-            f"{len(out['categories'])} categories")
+            f"{len(out['categories'])} categories, children's memberships per page {mpp:.3f}")
     else:
         big = [c for c in out["categories"] if c["size"] > max_leaf]
         say(f"splitting {len(big)} of {len(out['categories'])} categories larger than {max_leaf} pages "

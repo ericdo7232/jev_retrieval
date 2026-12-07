@@ -128,6 +128,9 @@ def test_split_kmeans_matches_the_leaf_size():
     tree["categories"][1]["size"] = 60
     m = split_kmeans(tree, lambda p: x[p], pages, cfg, max_leaf=None, leaf_size=None, say=quiet, leaves_target=5)
     assert m["stats"]["split"]["leaves"] == 5 and m["stats"]["split"]["leaves_target"] == 5
+    w = split_kmeans(tree, lambda p: x[p], pages, cfg, max_leaf=None, leaf_size=None, say=quiet, leaves_target=5,
+                     memberships_target=180)                              # 150 pages -> 1.2 memberships per page
+    assert w["stats"]["split"]["leaves"] == 5 and abs(w["stats"]["split"]["leaf_size_mean"] * 5 - 180) <= 2
 
 
 def test_route_script_two_levels_end_to_end(tmp_path):
