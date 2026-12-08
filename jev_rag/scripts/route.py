@@ -9,10 +9,13 @@
                          categories as that tree has leaves; e5 only, over Flash's 255 options)
                          | embedding_<suffix>_matched (split_tree.py --kmeans --match-leaves: k-means split to as many
                          leaves, routed through two levels like the jev split)
+                         | <tree>_e<n> (relabel_tree.py: the same tree shown by n exemplars per category)
   --router flash         flash (GPU: slurm/route-flash.sub) | e5 (CPU: slurm/route-e5.sub; writes e5-label and
                          e5-centroid)
   --method choice        flash only: choice (the main router: one multiple choice per question) | binary (yes/no
                          per category, the check)
+  --root NAME            split trees, flash: the routed unsplit tree whose root scores are reused (default: jev or
+                         embedding; a relabelled split tree takes its relabelled root, e.g. --root jev_e15)
   --child-top 10         split trees, flash: ask a split category's children only for questions that rank it
                          in their top N root categories
   --questions N          the first N dev questions whose gold page is in the tree (default: all)
@@ -60,9 +63,16 @@ def tree_file(name):
 
 
 def baseline_for(tree):
-    """The embedding tree a jev tree is compared with: the one labelled (qwen) or split (split) the same way."""
+    """The embedding tree a jev tree is compared with: the one labelled (qwen, e<n>) or split (split) the same way."""
     suffix = tree[4:] if tree.startswith("jev_") else ""
-    return f"embedding_{suffix}" if suffix == "qwen" or suffix.startswith("split") else "embedding"
+    same = suffix == "qwen" or suffix.startswith("split") or re.fullmatch(r"e\d+", suffix)
+    return f"embedding_{suffix}" if same else "embedding"
+
+
+def relabelled(tree):
+    """(base tree, n) for a tree relabelled with n exemplars (relabel_tree.py: <base>_e<n>), else None."""
+    m = re.fullmatch(r"(.+)_e(\d+)", tree)
+    return (m.group(1), int(m.group(2))) if m else None
 
 
 def is_split(tree):
@@ -82,6 +92,11 @@ def comparisons(names):
     unsplit jev and jev_split<n> vs jev_split."""
     out = []
     for t in sorted(names):
+        r = relabelled(t)
+        if r:                                       # relabelled: vs the same tree with the build's labels
+            out.append((t, r[0]))
+            if t.startswith("jev_split"):
+                out.append((t, f"embedding_{r[0][4:]}_matched_e{r[1]}"))
         if not t.startswith("jev"):
             continue
         suffix = t[4:] if t.startswith("jev_") else None
@@ -89,7 +104,8 @@ def comparisons(names):
         if t.startswith("jev_split"):
             cands += ["jev", "jev_split" if t != "jev_split" else None]
         out += [(t, b) for b in cands if b and b in names]
-    return out
+    seen = set()
+    return [x for x in out if x[1] in names and not (x in seen or seen.add(x))]
 
 
 def paired_lines(results, pairs, cells_of):
@@ -174,6 +190,7 @@ def main():
     ap.add_argument("--method", choices=("binary", "choice"), default="choice")
     ap.add_argument("--questions", type=int)
     ap.add_argument("--child-top", type=int, default=10)
+    ap.add_argument("--root")
     ap.add_argument("--split", default="dev")
     ap.add_argument("--table", action="store_true")
     ap.add_argument("--force", action="store_true")
@@ -214,7 +231,8 @@ def main():
         if two_level:
             if args.method != "choice":
                 raise SystemExit("split trees are routed with --method choice")
-            root_file = folder / f"{args.tree.split('_')[0]}__{names[0]}.json"   # jev_split2 -> jev
+            root = args.root or args.tree.split('_')[0]                          # jev_split2 -> jev
+            root_file = folder / f"{root}__{names[0]}.json"
             if not root_file.exists():
                 raise SystemExit(f"{root_file} missing: route the unsplit tree first (its root scores are reused)")
             by_id = {q["id"]: q["scores"] for q in json.loads(root_file.read_text())["per_question"]}

@@ -2,7 +2,7 @@
 
 Version 2 ([PILOT_V2.md](PILOT_V2.md)) showed that no change to how labels are picked or updated evens out the jev tree's category sizes, and that the jev tree's lead at equal k (49 vs 40 at k = 1 on `pilot10k`) disappears at an equal number of pages read because its top categories are large. Version 3 keeps the root as it is and splits the large categories a level down, so a question that reaches a large category reads only one of its children.
 
-Status (2026-12-06): **split and split2 ran; split2 is the best tree so far** (results below). Code: `src/jev_rag/split.py`, `scripts/split_tree.py`, two-level routing in `scripts/route.py`; Slurm `slurm/split-flash.sub` (GPU), `slurm/split-kmeans.sub` (CPU); tests `tests/test_split.py`.
+Status (2026-12-07): **split and split2 ran; split2 is the best jev tree. Against k-means with as many leaves (Flash) it ties at 1–2% of pages read and wins at 5–10%** ("Checks on split2", results). Code: `src/jev_rag/split.py`, `scripts/split_tree.py`, two-level routing in `scripts/route.py`; Slurm `slurm/split-flash.sub` (GPU), `slurm/split-kmeans.sub` (CPU); tests `tests/test_split.py`.
 
 ## Decisions (agreed 2026-12-06)
 
@@ -108,15 +108,40 @@ Paired, jev_split2 vs embedding_split2 at equal pages read: **1% 433/442 (p = 0.
 
 - **The 1% gap is closed** (35.4 → 40.1, k-means 40.5, not significant), and the lead at 2–10% holds and grows at 2% and 5% (+6.4 and +5.4 points over k-means; split: +4.7, +4.3).
 - **Over jev_split:** +4.7 / +1.8 / +1.1 / −0.2 at 1 / 2 / 5 / 10%. Not paired-tested; the 1% gain is the only clearly large one.
-- **e5-centroid on jev_split2 now beats k-means at 2–10%** (62.0 / 79.8 / 90.0 vs 57.5 / 76.2 / 86.6, p ≤ 0.001), and ties at 1%: with labels taken out of the picture, the jev leaves are better groups for retrieval than k-means's. e5-label on jev stays far behind (the labels are titles plus first sentences, which suit Flash better than e5).
+- **e5-centroid on jev_split2 beats this k-means tree at 2–10%** (62.0 / 79.8 / 90.0 vs 57.5 / 76.2 / 86.6, p ≤ 0.001), and ties at 1%. *Withdrawn as evidence of better groups: against k-means with as many leaves, the k-means groups do better (see the checks below).* e5-label on jev stays far behind (the labels are titles plus first sentences, which suit Flash better than e5).
 - **Leaf counts now differ by 2×** (269 vs 135): the k-means tree is already even, so it barely splits. Equal pages read accounts for leaf size, but k-means with ~269 leaves is the check that settles the 1% budget (still to run).
 
-### Checks on split2 (agreed 2026-12-06, built, not run)
+### Checks on split2 (agreed 2026-12-06, ran 2026-12-07)
 
 1. **k-means with as many leaves.** `embedding_split2` has 135 leaves against `jev_split2`'s 269, because the k-means root is already even and few of its categories pass max_leaf. Two matched baselines:
    - **`embedding_split2_matched`** (the Flash check): the k-means tree split to ~269 leaves. Every k-means category gets k = round(size / L) children by k-means on its members, with one leaf size L chosen so the leaves add up to jev_split2's count, and is split wherever k ≥ 2. The children's overlap is set so all leaves together hold as many memberships as jev_split2's, so the mean leaf size matches too (the first try kept the root's overlap at the child level, so overlap compounded: mean leaf 67.4 pages vs jev's 58.3, a ~16% handicap for k-means at equal pages read; discarded). Routed through two levels exactly like jev_split2 (root scores reused, children asked for the top 10 parents). A flat 269-category tree cannot be routed by Flash: multiple choice takes at most 255 options.
    - **`embedding_flat_split2`** (e5 only): flat k-means with k = 269 and jev_split2's memberships per page over its leaves. Tests with e5-centroid whether the jev leaves are better groups than k-means at the same count, with no hierarchy on either side.
    - The table now also pairs jev_split2 against unsplit jev and against jev_split.
+
+#### Results of the checks (`pilot10k`, 2,000 dev questions, 2026-12-07)
+
+The matched k-means tree: 92 of 126 categories split (leaf size 52.25, children's memberships per page 1.165) → **269 leaves, mean 58.3 pages** (sizes 13/59/117), the same count and mean as jev_split2 (sizes 2/33/367). Child level (Flash): top child right given the right parent 73.4% over 1,655 pairs (jev_split2: 76.4%).
+
+Recall at equal pages read:
+
+| Router | Tree | leaves | 1% | 2% | 5% | 10% |
+|---|---|---|---|---|---|---|
+| Flash choice | **jev_split2** | 269 | 40.1 | 55.4 | **74.7** | **84.5** |
+| Flash choice | embedding_split2_matched | 269 | 40.0 | 54.1 | 71.1 | 79.4 |
+| Flash choice | embedding_split2 (earlier baseline) | 135 | 40.5 | 49.0 | 69.3 | 80.8 |
+| e5-centroid | jev_split2 | 269 | 46.3 | 62.0 | 79.8 | 90.0 |
+| e5-centroid | embedding_split2_matched | 269 | 54.1 | 65.8 | 80.8 | 89.7 |
+| e5-centroid | embedding_flat_split2 | 269 | **54.9** | **66.0** | **81.4** | **90.8** |
+
+Paired (first tree only / second only, McNemar p):
+- Flash, jev_split2 vs embedding_split2_matched: 1% 411/409 (p = 0.97), 2% 432/407 (p = 0.41), **5% 358/287 (p = 0.006), 10% 298/195 (p < 0.001)**.
+- e5-centroid, jev_split2 vs embedding_split2_matched: 1% 280/436 (p < 0.001), 2% 267/343 (p = 0.002), worse; 5% and 10% tied. vs flat: the same pattern.
+- Flash, jev_split2 vs jev_split: 1% 143/49 (p < 0.001), 2% 115/81 (p = 0.018), better; 5% p = 0.09; 10% tied.
+
+What this changes:
+- **Much of the earlier 2% lead came from leaf size.** With k-means given as many leaves, jev_split2 ties at 1–2% and leads only at 5% (+3.6) and 10% (+5.1), significantly. The exit check (2–5%) now holds at 5% only.
+- **The jev leaves are not better groups by embedding.** Under e5-centroid, k-means groups of the same count and size win at 1–2% and tie at 5–10%. The jev tree's edge is specific to Flash routing over its labels.
+- **e5-centroid on k-means beats Flash on every tree, at every budget**: flat k-means 54.9 / 66.0 / 81.4 / 90.8 vs the best Flash numbers 40.1 / 55.4 / 74.7 / 84.5 (different routers, so not paired-tested here; gaps of 6–15 points on 2,000 questions). It was already so on version 1's trees (k-means: e5-centroid 45.8 / 57.5 / 75.9 / 86.7 vs Flash 38.9 / 49.1 / 69.2 / 80.6). Likely cause: e5-centroid scores a category by the mean of *all* its members' embeddings, while Flash sees only its label (an exemplar's title and first sentence plus a few more titles, e = 5). So the decision model's routing is not yet adding value over embedding routing at this level, and that matters more than which tree wins under Flash.
 
 Held-out questions: not yet (decided 2026-12-07). Keep improving on dev first; `tune_fit` / `tune_confirm` stay unseen until then (`route.py --split <name>` writes to `routing_<name>/`, ready for that).
 
@@ -134,3 +159,25 @@ sbatch --dependency=afterok:$f slurm/route-e5.sub    --run pilot10k --tree embed
 Table: `scripts/route.py --run pilot10k --table`.
 
 Caveats: the k-means baseline has 132 leaves against jev's 182 (split2: 135 vs 269; matched baselines above); jev trees are now paired against each other in the table. Dev questions only (the same 2,000 used throughout version 2).
+
+## More titles: richer labels for Flash (agreed 2026-12-08, built, not run)
+
+**Question:** on the same tree, e5-centroid beats Flash by 5–7 points at every budget (jev_split2: 46.3 / 62.0 / 79.8 / 90.0 vs 40.1 / 55.4 / 74.7 / 84.5). e5-centroid scores a category by the mean of all its ~58 pages; Flash sees a label of 5 exemplars (the pivot's title and first sentence, then 4 titles). Is Flash losing because it sees too little of each category?
+
+**Change:** labels only, no rebuild. Each category (and each child) is shown by **15 exemplars**: the build's 5 first, in their order, then its other members by their stored score (jev: Flash's membership probability; k-means: cosine to the centroid), the same rule on both trees. Same format (`pivot_sentence`): the pivot's title and first sentence, then "Also:" and 14 titles. Categories and memberships unchanged. The root context grows from ~55 to ~100 tokens per category (~12k tokens for 126 categories, under Flash's 30,720).
+
+**Routing:** the roots (jev_e15, embedding_e15) are routed first, and the split trees reuse *those* root scores (`--root`), so both levels see the new labels. e5-centroid does not read labels, so its numbers stand as they are.
+
+**Read:** jev_split2_e15 vs jev_split2 and vs e5-centroid's 46.3 / 62.0 / 79.8 / 90.0; the same for the matched k-means tree. If Flash closes most of the gap, the gap is what Flash sees (then try e = 25, or first sentences for more exemplars); if not, it is the model (then the 27B check). Also whether the jev tree's lead over matched k-means holds.
+
+Commands (from `jev_rag/`):
+
+```bash
+r=$(sbatch --parsable slurm/relabel.sub --run pilot10k --trees jev embedding jev_split2 embedding_split2_matched --e 15)
+j=$(sbatch --parsable --dependency=afterok:$r slurm/route-flash.sub --run pilot10k --tree jev_e15)
+e=$(sbatch --parsable --dependency=afterok:$r slurm/route-flash.sub --run pilot10k --tree embedding_e15)
+sbatch --dependency=afterok:$j slurm/route-flash.sub --run pilot10k --tree jev_split2_e15 --root jev_e15
+sbatch --dependency=afterok:$e slurm/route-flash.sub --run pilot10k --tree embedding_split2_matched_e15 --root embedding_e15
+```
+
+Code: `src/jev_rag/relabel.py`, `scripts/relabel_tree.py`, `slurm/relabel.sub`; `--root` in `scripts/route.py`; tests in `tests/test_split.py`.

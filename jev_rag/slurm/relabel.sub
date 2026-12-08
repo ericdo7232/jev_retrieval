@@ -1,0 +1,15 @@
+#!/bin/bash
+# jev_rag (PILOT_V3.md, "More titles"): relabel built trees with more exemplars per category. CPU, about a minute.
+# Submit from jev_rag/:   sbatch slurm/relabel.sub --run pilot10k --trees jev embedding --e 15
+#SBATCH --job-name=jev-relabel
+#SBATCH --partition=lil-interns
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=16G
+#SBATCH --time=00:30:00
+#SBATCH --output=logs/%x-%j.out
+set -euo pipefail
+cd "${SLURM_SUBMIT_DIR:-$(pwd)}"
+source ../decision_rag/env.sh
+export JEV_DIR="${JEV_DIR:-$HOME/scratch/jev_rag}"
+mkdir -p logs
+"$DRAG_DIR/.venv/bin/python" scripts/relabel_tree.py "$@"

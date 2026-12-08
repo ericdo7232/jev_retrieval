@@ -167,3 +167,46 @@ def test_route_script_two_levels_end_to_end(tmp_path):
     held = json.loads((run / "routing_tune_confirm" / "jev_split__flash-choice.json").read_text())
     assert held["settings"]["split"] == "tune_confirm" and held["summary"]["questions"] == 3
     assert json.loads((run / "routing" / "jev__flash-choice.json").read_text())["summary"]["questions"] == 4
+
+
+def test_relabel_more_exemplars_and_pairings():
+    import importlib
+    from jev_rag.build import Page
+    from jev_rag.relabel import more_exemplars, relabel
+    sys.path.insert(0, str(ROOT / "scripts"))
+    route = importlib.import_module("route")
+    t = split_topic_tree()
+    t["categories"][0]["members"] = {"0": 0.9, "1": 0.2, "2": 0.7, "3": 0.5}
+    assert more_exemplars(t["categories"][0], 3) == [0, 2, 3]          # build's exemplar first, then by score
+    pages = {i: Page(i, f"Title {i}", f"Sentence {i}.") for i in range(12)}
+    cfg = {"label_format": "pivot_sentence", "sentence_max_words": 60}
+    new = relabel(t, pages, cfg, 3)
+    assert new["categories"][0]["label"] == "Title 0. Sentence 0. Also: Title 2; Title 3"
+    assert new["categories"][0]["children"]["categories"][1]["exemplars"][0] == 2     # children relabelled too
+    assert new["categories"][0]["members"] == t["categories"][0]["members"]         # memberships unchanged
+    assert t["categories"][0]["exemplars"] == [0]                                    # input not modified
+    names = {"jev", "embedding", "jev_e15", "embedding_e15", "jev_split2", "jev_split2_e15",
+             "embedding_split2_matched", "embedding_split2_matched_e15"}
+    pairs = route.comparisons(names)
+    for x in [("jev_e15", "jev"), ("jev_e15", "embedding_e15"), ("embedding_e15", "embedding"),
+              ("jev_split2_e15", "jev_split2"), ("jev_split2_e15", "embedding_split2_matched_e15"),
+              ("embedding_split2_matched_e15", "embedding_split2_matched")]:
+        assert x in pairs
+    assert route.tree_file("embedding_split2_matched_e15") == "embedding_tree_split2_matched_e15.json"
+
+
+def test_split_tree_routes_with_a_given_root(tmp_path):
+    run = tmp_path / "jev" / "runs" / "t"
+    run.mkdir(parents=True)
+    (run / "tree_e3.json").write_text(json.dumps(topic_tree()))
+    (run / "tree_split_e3.json").write_text(json.dumps(split_topic_tree()))
+    splits = tmp_path / "splits"
+    splits.mkdir()
+    (splits / "nq_dev.jsonl").write_text("\n".join(json.dumps(q) for q in QUESTIONS))
+    env = {**os.environ, "JEV_DIR": str(tmp_path / "jev"), "JEV_SPLITS_DIR": str(splits)}
+    cmd = [sys.executable, "scripts/route.py", "--run", "t", "--backend", "fake"]
+    for extra in (["--tree", "jev_e3"], ["--tree", "jev_split_e3", "--root", "jev_e3"]):
+        out = subprocess.run(cmd + extra, cwd=ROOT, env=env, capture_output=True, text=True)
+        assert out.returncode == 0, out.stderr
+    res = json.loads((run / "routing" / "jev_split_e3__flash-choice.json").read_text())
+    assert res["root_scores"] == "jev_e3__flash-choice.json"
