@@ -2,7 +2,20 @@
 
 Version 2 ([PILOT_V2.md](PILOT_V2.md)) showed that no change to how labels are picked or updated evens out the jev tree's category sizes, and that the jev tree's lead at equal k (49 vs 40 at k = 1 on `pilot10k`) disappears at an equal number of pages read because its top categories are large. Version 3 keeps the root as it is and splits the large categories a level down, so a question that reaches a large category reads only one of its children.
 
-Status (2026-12-07): **split and split2 ran; split2 is the best jev tree. Against k-means with as many leaves (Flash) it ties at 1–2% of pages read and wins at 5–10%** ("Checks on split2", results). Code: `src/jev_rag/split.py`, `scripts/split_tree.py`, two-level routing in `scripts/route.py`; Slurm `slurm/split-flash.sub` (GPU), `slurm/split-kmeans.sub` (CPU); tests `tests/test_split.py`.
+Status (2026-12-08): split, split2, the matched k-means checks and "More titles" ran. Key findings below. Code: `src/jev_rag/split.py`, `scripts/split_tree.py`, two-level routing in `scripts/route.py`; Slurm `slurm/split-flash.sub` (GPU), `slurm/split-kmeans.sub` (CPU); tests `tests/test_split.py`.
+
+## Key findings so far (pilot only: `pilot10k`, 2,000 dev questions; 2026-12-08)
+
+Recall at equal pages read (1 / 2 / 5 / 10%). Details in the sections below.
+
+1. **Splitting fixed the size penalty.** jev 25.3 / 47.9 / 70.5 / 85.0 → jev_split2 (269 leaves) 40.1 / 55.4 / 74.7 / 84.5 under Flash. The only change in versions 2–3 that moved results at equal pages read.
+2. **Against k-means with the same leaves, the jev tree's Flash advantage is small and depends on the labels.** With the build's 5-exemplar labels: tie at 1–2%, jev better at 5–10%. With 15 exemplars on both trees: k-means better at 1% (p = 0.017) and 2% (p = 0.052), tie at 5%, jev better only at 10% (p = 0.023).
+3. **Richer labels help Flash on k-means trees (+2 to +5 points) but not on jev trees.** jev members were placed by Flash reading those very labels, so the labels already match how Flash routes; k-means members were never chosen against their labels, so 5 titles under-describe them. The earlier 5% win was partly the k-means tree's weaker labels.
+4. **Embedding routing beats Flash routing on every tree.** e5-centroid on matched k-means: 54.1 / 65.8 / 80.8 / 89.7; best Flash result: 45.3 / 58.9 / 75.1 / 81.5 (matched k-means, 15 titles). Richer labels closed a third to a half of this gap on k-means and none on jev, so what Flash sees explains part of it, not all.
+5. **Under embedding routing, k-means groups are better than jev's** at 1–2% (same count and mean size) and equal at 5–10%. The jev tree's edge exists only under Flash.
+6. **The DecisionRAG paper never tested this.** Checked against its full text (2026-12-07): e5 builds the tree only; every routing experiment uses Jev or GPT-5; no embedding router on the same tree and no hierarchical-retrieval baseline. Its win is end to end (Hit@1 65.4 vs dense 46.2); dense retrieval has higher recall@10 (87.2 vs 86.7) and contains the gold evidence more often in the top 100 (98.4% vs 94.0%). So our finding does not contradict the paper; it tests a comparison the paper left out.
+
+**Open:** is the router gap Flash (4B) or decision-model routing itself (27B check)? Is the label ceiling reached (25 titles / `all_sentences` on the matched k-means tree)? Or reframe: embeddings to shortlist, the decision model to rank. To discuss with Kilian before more tuning.
 
 ## Decisions (agreed 2026-12-06)
 
@@ -160,7 +173,7 @@ Table: `scripts/route.py --run pilot10k --table`.
 
 Caveats: the k-means baseline has 132 leaves against jev's 182 (split2: 135 vs 269; matched baselines above); jev trees are now paired against each other in the table. Dev questions only (the same 2,000 used throughout version 2).
 
-## More titles: richer labels for Flash (agreed 2026-12-08, built, not run)
+## More titles: richer labels for Flash (agreed 2026-12-08, ran 2026-12-08)
 
 **Question:** on the same tree, e5-centroid beats Flash by 5–7 points at every budget (jev_split2: 46.3 / 62.0 / 79.8 / 90.0 vs 40.1 / 55.4 / 74.7 / 84.5). e5-centroid scores a category by the mean of all its ~58 pages; Flash sees a label of 5 exemplars (the pivot's title and first sentence, then 4 titles). Is Flash losing because it sees too little of each category?
 
@@ -181,3 +194,54 @@ sbatch --dependency=afterok:$e slurm/route-flash.sub --run pilot10k --tree embed
 ```
 
 Code: `src/jev_rag/relabel.py`, `scripts/relabel_tree.py`, `slurm/relabel.sub`; `--root` in `scripts/route.py`; tests in `tests/test_split.py`.
+
+### Results (`pilot10k`, 2,000 dev questions, 2026-12-08)
+
+Flash multiple choice, recall at equal pages read (e5-centroid on the same tree for reference; it does not read labels):
+
+| Tree | labels | 1% | 2% | 5% | 10% |
+|---|---|---|---|---|---|
+| jev (root only) | 5 | 25.3 | 47.9 | 70.5 | 85.0 |
+| jev (root only) | 15 | 27.5 | 45.9 | 70.8 | 84.5 |
+| k-means (root only) | 5 | 38.9 | 49.1 | 69.2 | 80.6 |
+| k-means (root only) | 15 | 41.3 | 52.6 | 71.0 | 82.2 |
+| jev_split2 | 5 | 40.1 | 55.4 | 74.7 | 84.5 |
+| jev_split2 | 15 | 41.8 | 56.0 | 74.0 | 84.0 |
+| embedding_split2_matched | 5 | 40.0 | 54.1 | 71.1 | 79.4 |
+| embedding_split2_matched | 15 | **45.3** | **58.9** | **75.1** | 81.5 |
+| *e5-centroid, jev_split2* | | *46.3* | *62.0* | *79.8* | *90.0* |
+| *e5-centroid, embedding_split2_matched* | | *54.1* | *65.8* | *80.8* | *89.7* |
+
+Paired, 15 vs 5 titles: k-means trees better at every budget (matched: p ≤ 0.001 throughout; root: p ≤ 0.03); jev_split2 better only at 1% (p = 0.025), tied at 2–10%; jev root mixed (1% better, 2% worse). jev_split2_e15 vs embedding_split2_matched_e15: **1% worse (p = 0.017), 2% worse (p = 0.052), 5% tie (p = 0.38), 10% better (p = 0.023).**
+
+- **More titles help Flash on the k-means trees (+2 to +5 points) and barely on the jev trees.** Likely reason: jev memberships were decided by Flash reading the 5-exemplar labels, so those labels already match what Flash routes by and more members add little; k-means members were never chosen against their labels, so 5 nearest-to-centroid titles under-describe them.
+- **With equally informative labels, the jev tree's lead under Flash shrinks to 10% only.** The earlier 5% win (74.7 vs 71.1) was partly the k-means tree's weaker labels; at 1–2% k-means now leads.
+- **Flash still trails e5-centroid by 5–8 points on both trees** (matched k-means: 45.3 / 58.9 / 75.1 / 81.5 vs 54.1 / 65.8 / 80.8 / 89.7). Richer labels closed about a third to a half of the gap on k-means and none on jev. So what Flash sees explains part of the router gap, not all of it.
+
+## k-means++ seeding (TODO J5e a; agreed 2026-12-08, built, not run)
+
+**Idea:** random pivots land in proportion to density, so big topics get many pivots (which merge away) and rare topics get none (their pages fall into broad catch-all categories). Seed instead like k-means++, with Flash's "None" as the distance.
+
+**Method** (`build.seeding.method: plusplus`; everything after seeding unchanged):
+1. 20 random pivots.
+2. Each round, 1,000 other pages (sampled) answer the assign question with a "None" option added: `Choose "None" if no reference page is similar in topic. Which reference page is this page most similar to in topic?`
+3. 20 new pivots are drawn without replacement in proportion to P(None) (power 1; k-means++ uses distance squared, gentler here on odd pages).
+4. Repeat until r = 200 (9 rounds, ~9,000 questions: about one more assign pass).
+
+**The check comes with it:** each round logs how P(None) is spread (mean, median, 90th percentile, share where None is the top choice, the picked pages' P(None), and its correlation with 1 − P(top pivot)). If P(None) is flat (Flash rarely picks None), the draw is close to random and the build will look like v1; the log says so before reading any routing.
+
+**Comparison:** the root against v1 (`pilot10k`), same settings except seeding, with `final_cleanup_passes=0` as in v1; each against a k-means tree with the same number of categories. Watch the size distribution first (largest categories, 10 largest's share; v1: largest 758, 10 largest 31.7%), then recall at equal pages read. On the synthetic corpus (fake decider, one topic 16× the others), it covers 4.0 of 5 topics with 5 pivots vs 2.6 for random.
+
+Commands (from `jev_rag/`):
+
+```bash
+b=$(sbatch --parsable slurm/build-flash.sub --run pilot10k-pp --pages splits/pilot_pages.txt \
+      --set build.seeding.method=plusplus --set build.final_cleanup_passes=0)
+k=$(sbatch --parsable --dependency=afterok:$b slurm/baseline.sub --run pilot10k-pp)
+sbatch --dependency=afterok:$b slurm/route-flash.sub --run pilot10k-pp --tree jev
+sbatch --dependency=afterok:$k slurm/route-flash.sub --run pilot10k-pp --tree embedding
+sbatch --dependency=afterok:$b slurm/route-e5.sub    --run pilot10k-pp --tree jev
+sbatch --dependency=afterok:$k slurm/route-e5.sub    --run pilot10k-pp --tree embedding
+```
+
+Code: `Builder.seed_plusplus` in `src/jev_rag/build.py`, `build.seeding` in `config.yaml`; tests in `tests/test_build.py`.

@@ -229,3 +229,47 @@ def test_build_with_refinement_keeps_every_round(fake):
     assert len(log.snapshots) == len(rounds) == 4
     assert log.snapshots[-1]["categories"] == root["categories"]
     assert {r["step"] for r in log.rows if r.get("round") == 2} >= {"represent", "membership"}
+
+
+def uneven_corpus():
+    """music: 80 pages; the other four topics: 5 pages each. Random pivots land mostly in music."""
+    pages, topic_of = corpus(per_topic=5)
+    rng = random.Random(1)
+    for _ in range(75):
+        pid = len(pages)
+        pages[pid] = Page(pid, f"Beatles {pid}", " ".join(rng.sample(TOPICS["music"], 3)) + ".")
+        topic_of[pid] = "music"
+    return pages, topic_of
+
+
+def test_plusplus_seeding_covers_rare_topics(fake):
+    pages, topic_of = uneven_corpus()
+    ids = sorted(pages)
+    covered = {}
+    for method in ("random", "plusplus"):
+        cfg = config()
+        cfg["r"] = 5
+        cfg["seeding"] = {"method": method, "start": 1, "per_round": 1, "sample": 1000, "weight": "none", "power": 1}
+        hits = []
+        for seed in range(5):
+            cfg["seed"] = seed
+            b = Builder(fake, cfg, pages)
+            piv = b.seed(ids)
+            assert len(piv) == 5 and len(set(piv)) == 5
+            hits.append(len({topic_of[x] for x in piv}))
+            if method == "plusplus":
+                st = b.seed_stats
+                assert len(st) == 4 and sum(r["p_none_mean_picked"] for r in st) > sum(r["p_none_mean"] for r in st)
+                assert {r["step"] for r in b.log.rows} == {"seed"} and b.log.rows[0]["options"][-1] == "None"
+        covered[method] = sum(hits) / len(hits)
+    assert covered["plusplus"] >= covered["random"] + 1, covered      # 4.0 vs 2.6 topics of 5
+
+
+def test_plusplus_build_end_to_end(fake):
+    pages, topic_of = uneven_corpus()
+    cfg = config()
+    cfg["seeding"] = {"method": "plusplus", "start": 3, "per_round": 4, "sample": 50, "weight": "none", "power": 1}
+    root, log = build_tree(fake, cfg, pages)
+    assert root["stats"]["seeding"] and root["stats"]["clusters_after_assign"] <= cfg["r"]
+    assert {int(m) for c in root["categories"] for m in c["members"]} == set(pages)
+    assert len({topic_of[c["pivot"]] for c in root["categories"]}) == 5

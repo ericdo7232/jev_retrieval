@@ -23,6 +23,13 @@ build:
   max_options: 255                # the decision model's multiple-choice limit (Flash: 255). No node may have more
                                   # children: larger corpora get more levels (depth, max_leaf), never wider nodes.
                                   # Checked before a build starts (build.check_limits) and before routing
+  seeding:                        # how the r pivots are chosen (TODO J5e)
+    method: random                # random (v1) | plusplus: k-means++ analogue with Flash's P(None) as the distance
+    start: 20                     # plusplus: random pivots to start from
+    per_round: 20                 # plusplus: new pivots drawn per round
+    sample: 1000                  # plusplus: other pages scored per round (each round costs this many questions)
+    weight: none                  # plusplus: none = P(None) | top = 1 - P(top pivot)
+    power: 1                      # plusplus: weight ** power (k-means++ uses distance squared; 1 is gentler on outliers)
   e: 5                            # exemplars per label (the represent step's top e)
   represent_prompt: common        # common: the page most typical of the current members (v1 and v2b; best so far,
                                   # PILOT_V2.md) | general: the page on the broadest covering topic (v2a: worse)
@@ -56,6 +63,7 @@ build:
   sentence_max_words: 60          # first sentences longer than this are cut, with "…"
   questions:                      # the part that differs per question goes at the end (fast mode shares the start)
     assign: "Which reference page is this page most similar to in topic? Page: {page}"
+    seed: 'Choose "None" if no reference page is similar in topic. Which reference page is this page most similar to in topic? Page: {page}'
     represent_general: "Which page is about the most general topic that covers the other pages in this group?"
     represent_common: "Which page best represents what the pages in this group have in common?"
     candidates: 'Choose "None" if no other group is similar. Which other group covers the most similar topic to {label}?'

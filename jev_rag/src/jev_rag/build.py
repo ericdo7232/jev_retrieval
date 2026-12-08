@@ -1,6 +1,8 @@
 """Option A tree builder (IMPLEMENTATION.md): one node is split by
 
-  seed        r random pages become pivots
+  seed        r random pages become pivots; or (seeding.method: plusplus, TODO J5e) a k-means++ analogue: a few
+              random pivots, then in rounds a sample of pages picks among the current pivots or "None", and new
+              pivots are drawn in proportion to P(None), the pages the current pivots do not cover
   assign      each page picks its most similar pivot (one multiple-choice question per page, shared context)
   represent   each cluster picks its most representative member: the top one is the pivot, the top e the label
   merge       rounds of: mutual top picks propose pairs (3a); a pair merges only if the model cannot separate their
@@ -90,6 +92,7 @@ class Builder:
         self.log = log or Log()
         self.rng = random.Random(cfg["seed"])
         self._next_id = 0
+        self.seed_stats = []
 
     # ------------------------------------------------------------------ text
 
@@ -118,7 +121,54 @@ class Builder:
     # ------------------------------------------------------------------ steps
 
     def seed(self, page_ids):
-        return self.rng.sample(sorted(page_ids), min(self.c["r"], len(page_ids)))
+        s = self.c.get("seeding") or {}
+        self.seed_stats = []                                  # per node
+        if s.get("method", "random") == "random":
+            return self.rng.sample(sorted(page_ids), min(self.c["r"], len(page_ids)))
+        if s["method"] != "plusplus":
+            raise ValueError(f"unknown seeding.method {s['method']!r}")
+        return self.seed_plusplus(sorted(page_ids), s)
+
+    def seed_plusplus(self, ids, s):
+        """k-means++ analogue (TODO J5e a). Start from s.start random pivots. Each round, a sample of the other pages
+        picks among the current pivots plus "None" (the assign question with a None option); a page's weight is
+        P(None) (weight: none) or 1 - P(top pivot) (weight: top), to the power s.power; s.per_round new pivots are
+        drawn without replacement in proportion to it (Efraimidis-Spirakis keys). Repeats until r pivots. Per round
+        it records how P(None) is spread, so a flat P(None) (no signal: seeding is then close to random) shows."""
+        r = min(self.c["r"], len(ids))
+        pivots = self.rng.sample(ids, min(s["start"], r))
+        none_opt = Candidate(NONE, "No reference page is similar in topic.")
+        rnd = 0
+        while len(pivots) < r:
+            rnd += 1
+            chosen = set(pivots)
+            rest = [p for p in ids if p not in chosen]
+            sample = rest if len(rest) <= s["sample"] else sorted(self.rng.sample(rest, s["sample"]))
+            opts = [Candidate(f"Pivot {i + 1}", self.page_text(pv)) for i, pv in enumerate(pivots)] + [none_opt]
+            qs = [self.q["seed"].format(page=self.page_text(pid)) for pid in sample]
+            (p,) = self.ask([SharedChoiceRequest(self.h["assign"], opts, qs)], "seed", [sample], round=rnd)
+            p_none = [row[-1] for row in p]
+            top = [max(row[:-1]) for row in p]
+            raw = p_none if s.get("weight", "none") == "none" else [1 - t for t in top]
+            w = [max(x, 0.0) ** s.get("power", 1) for x in raw]
+            k = min(s["per_round"], r - len(pivots), len(sample))
+            keys = sorted(((self.rng.random() ** (1 / w_i) if w_i > 0 else 0.0, pid) for w_i, pid in zip(w, sample)),
+                          reverse=True)
+            new = [pid for _, pid in keys[:k]]
+            pivots += new
+            picked = set(new)
+            q = sorted(p_none)
+            st = {"round": rnd, "pivots": len(pivots), "sampled": len(sample),
+                  "p_none_mean": sum(q) / len(q), "p_none_median": q[len(q) // 2], "p_none_p90": q[int(0.9 * len(q))],
+                  "none_top_share": sum(x >= t for x, t in zip(p_none, top)) / len(q),
+                  "top_mean": sum(top) / len(top), "corr_none_vs_1_minus_top": corr(p_none, [1 - t for t in top]),
+                  "p_none_mean_picked": sum(x for x, pid in zip(p_none, sample) if pid in picked) / max(len(new), 1)}
+            self.seed_stats.append(st)
+            print(f"  seed round {rnd}: {len(pivots)} pivots; P(None) mean {st['p_none_mean']:.3f}, median "
+                  f"{st['p_none_median']:.3f}, p90 {st['p_none_p90']:.3f}, None on top {100 * st['none_top_share']:.1f}%"
+                  f"; picked pages' P(None) {st['p_none_mean_picked']:.3f}; corr with 1 - top "
+                  f"{st['corr_none_vs_1_minus_top']:.2f}", flush=True)
+        return pivots
 
     def assign(self, page_ids, pivots):
         opts = [Candidate(f"Pivot {i + 1}", self.page_text(pv)) for i, pv in enumerate(pivots)]
@@ -415,7 +465,8 @@ class Builder:
         return self.node(page_ids, categories, members, flagged, objective,
                          clusters_after_assign=after_assign, clusters_after_merge=after_merge,
                          dropped_small=after_merge - after_cleanup, merge_rounds=rounds, refine_rounds=refine,
-                         final_cleanup=final, **({"grow_batches": grow_stats} if grow_stats else {}))
+                         final_cleanup=final, **({"grow_batches": grow_stats} if grow_stats else {}),
+                         **({"seeding": self.seed_stats} if self.seed_stats else {}))
 
     def final_cleanup(self, page_ids, categories, members, flagged, objective):
         """Cleanup measured on the final sizes. cleanup() runs before the final membership pass, where every page
@@ -435,6 +486,17 @@ class Builder:
             print(f"  final cleanup pass {n}: dropped {len(small)} categories under {floor} pages, "
                   f"{len(categories)} left, {left} still under", flush=True)
         return categories, members, flagged, objective, stats
+
+
+def corr(a, b):
+    """Pearson correlation (0 when either side is constant)."""
+    n = len(a)
+    ma, mb = sum(a) / n, sum(b) / n
+    va = sum((x - ma) ** 2 for x in a)
+    vb = sum((y - mb) ** 2 for y in b)
+    if va == 0 or vb == 0:
+        return 0.0
+    return sum((x - ma) * (y - mb) for x, y in zip(a, b)) / math.sqrt(va * vb)
 
 
 def check_limits(cfg):
