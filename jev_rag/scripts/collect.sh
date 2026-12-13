@@ -1,0 +1,42 @@
+#!/bin/bash
+# Gather a run's results into jev_rag/results/<run>/ (in the repo) so they can be pushed and read on the laptop.
+# Light (no GPU); the login node is fine. From jev_rag/:
+#   bash scripts/collect.sh pilot10k [split names for --cores ...] [--since 2026-12-13]
+# Writes routing.txt (the full table), cores.txt (largest child's share per split; existing split trees only),
+# split_logs.txt (last 40 lines of the 3 newest split logs), build_logs.txt (same, build logs), jobs.txt (sacct).
+# Then: git add jev_rag/results && git commit -m "results" && git pull --rebase && git push
+set -uo pipefail
+cd "$(dirname "$0")/.."
+source ../decision_rag/env.sh
+export JEV_DIR="${JEV_DIR:-$HOME/scratch/jev_rag}"
+PY="$DRAG_DIR/.venv/bin/python"
+run=$1; shift
+since=$(date -d "7 days ago" +%F 2>/dev/null || date +%F)
+names=()
+while [ $# -gt 0 ]; do
+  if [ "$1" = "--since" ]; then since=$2; shift 2; else names+=("$1"); shift; fi
+done
+R=results/$run; mkdir -p "$R"
+
+"$PY" scripts/route.py --run "$run" --table > /dev/null && echo "wrote $R/routing.txt"
+
+: > "$R/cores.txt"
+for n in "${names[@]}"; do                      # one at a time, so a missing tree does not stop the rest
+  if [ -f "$JEV_DIR/runs/$run/tree_$n.json" ]; then
+    "$PY" scripts/split_tree.py --run "$run" --cores "$n" >> "$R/cores.txt"
+  else
+    echo "$n: tree_$n.json not found (not built yet?)" >> "$R/cores.txt"
+  fi
+done
+[ ${#names[@]} -gt 0 ] && echo "wrote $R/cores.txt"
+
+for kind in split-flash build-flash; do
+  out="$R/${kind%-flash}_logs.txt"; : > "$out"
+  for f in $(ls -t logs/jev-$kind-*.out 2>/dev/null | head -3); do echo "== $f"; tail -n 40 "$f"; done > "$out"
+  echo "wrote $out"
+done
+
+sacct -u "$USER" -S "$since" --format=JobID,JobName%22,State,Elapsed | grep -v "\." > "$R/jobs.txt"
+echo "wrote $R/jobs.txt (jobs since $since)"
+grep -E "FAILED|CANCELLED|TIMEOUT|OUT_OF_ME" "$R/jobs.txt" && echo "^ some jobs did not complete"
+ls -l "$R"
