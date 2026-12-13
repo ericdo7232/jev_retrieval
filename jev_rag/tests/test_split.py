@@ -298,6 +298,8 @@ def test_route_script_three_levels_end_to_end(tmp_path):
     assert res["summary"]["categories"] == 5 and np.allclose([sum(q["scores"]) for q in res["per_question"]], 1,
                                                              atol=1e-3)
     assert "jev_splitr   vs jev_split" in out.stdout
+    saved = Path(os.environ["JEV_RESULTS_DIR"]) / "t" / "routing.txt"     # the table is also written to a file
+    assert "jev_splitr   vs jev_split" in saved.read_text() and saved.read_text().startswith("# scripts/route.py")
 
 
 def test_parent_aware_child_settings():

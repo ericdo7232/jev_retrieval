@@ -24,7 +24,8 @@
   --split dev            which question split; results of another split go to routing_<split>/ (e.g.
                          tune_confirm, the held-out check), so dev results are never mixed with them
   --table                only print the table of every routing result of the run for --split (light; login node is
-                         fine)
+                         fine). Every printed table is also written to jev_rag/results/<run>/<routing folder>.txt
+                         (in the repo, so it can be committed or copied back)
   --force                overwrite an existing result
   --backend fake / --set pplx.mode=forked   as in build_tree.py
 
@@ -34,6 +35,7 @@ router, with paired McNemar tests (see comparisons()).
 """
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -122,7 +124,29 @@ def paired_lines(results, pairs, cells_of):
             print(f"  {router:<14} {a:<12} vs {b:<20} n={len(ids)}  " + "  ".join(cells_of(x, y, ids)))
 
 
+RESULTS = Path(os.environ.get("JEV_RESULTS_DIR") or Path(__file__).resolve().parents[1] / "results")
+
+
 def table(folder):
+    """print_table, also written to results/<run>/<folder name>.txt (replaced each time; written atomically, since
+    several routing jobs may finish together)."""
+    import contextlib
+    import io
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        print_table(folder)
+    text = buf.getvalue()
+    print(text, end="")
+    out = RESULTS / folder.parent.name / f"{folder.name}.txt"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_suffix(f".tmp{os.getpid()}")
+    tmp.write_text(f"# scripts/route.py --run {folder.parent.name} --table ({time.strftime('%Y-%m-%d %H:%M')})\n"
+                   + text)
+    tmp.replace(out)
+    print(f"\nwrote {out}")
+
+
+def print_table(folder):
     """Every result in a run's routing folder: recall@k (pages kept@k) per tree and router, and paired tests."""
     res = {}
     for f in sorted(folder.glob("*__*.json")):
