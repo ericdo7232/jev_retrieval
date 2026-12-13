@@ -93,6 +93,8 @@ class Builder:
         self.rng = random.Random(cfg["seed"])
         self._next_id = 0
         self.seed_stats = []
+        self.barred = set()   # pages that may not be pivots or exemplars (a split category's own label pages,
+                              # split_jev bar_parent), unless a cluster holds nothing else
 
     # ------------------------------------------------------------------ text
 
@@ -124,7 +126,10 @@ class Builder:
         s = self.c.get("seeding") or {}
         self.seed_stats = []                                  # per node
         if s.get("method", "random") == "random":
-            return self.rng.sample(sorted(page_ids), min(self.c["r"], len(page_ids)))
+            ids = sorted(page_ids)
+            free = [p for p in ids if p not in self.barred]
+            ids = free if len(free) >= min(self.c["r"], len(ids)) else ids
+            return self.rng.sample(ids, min(self.c["r"], len(ids)))
         if s["method"] != "plusplus":
             raise ValueError(f"unknown seeding.method {s['method']!r}")
         return self.seed_plusplus(sorted(page_ids), s)
@@ -235,8 +240,12 @@ class Builder:
             if len(cl.members) <= 1:
                 cl.pivot, cl.exemplars = cl.members[0], list(cl.members)
                 continue
-            shown = cl.members if len(cl.members) <= self.c["represent_sample"] else \
-                sorted(self.rng.sample(cl.members, self.c["represent_sample"]))
+            pool = [m for m in cl.members if m not in self.barred] or cl.members
+            if len(pool) == 1:
+                cl.pivot, cl.exemplars = pool[0], list(pool)
+                continue
+            shown = pool if len(pool) <= self.c["represent_sample"] else \
+                sorted(self.rng.sample(pool, self.c["represent_sample"]))
             opts = [Candidate(f"Page {i + 1}", self.page_text(m)) for i, m in enumerate(shown)]
             question = self.q[f"represent_{self.c.get('represent_prompt', 'general')}"]
             asks.append(SharedChoiceRequest(self.h["represent"], opts, [question]))

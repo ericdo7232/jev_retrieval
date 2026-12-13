@@ -13,8 +13,9 @@ Recall at equal pages read (1 / 2 / 5 / 10%). Details in the sections below.
 3. **Richer labels help Flash on k-means trees (+2 to +5 points) but not on jev trees.** jev members were placed by Flash reading those very labels, so the labels already match how Flash routes; k-means members were never chosen against their labels, so 5 titles under-describe them. The earlier 5% win was partly the k-means tree's weaker labels.
 4. **Embedding routing beats Flash routing on every tree.** e5-centroid on matched k-means: 54.1 / 65.8 / 80.8 / 89.7; best Flash result: 45.3 / 58.9 / 75.1 / 81.5 (matched k-means, 15 titles). Richer labels closed a third to a half of this gap on k-means and none on jev, so what Flash sees explains part of it, not all.
 5. **Under embedding routing, k-means groups are better than jev's** at 1–2% (same count and mean size) and equal at 5–10%. The jev tree's edge exists only under Flash.
-6. **k-means++-style seeding made the tree worse** (2026-12-09). Flash's P(None) does mark uncovered pages, but diverse pivots gave fewer, larger categories (111; 10 largest hold 41.3% vs 31.7%), and recall at equal pages read fell at every budget (Flash, jev: 22.1 / 29.2 / 65.2 / 79.8 vs v1's 25.3 / 47.9 / 70.5 / 85.0). Balanced sizes matter more than coverage.
-7. **The DecisionRAG paper never tested this.** Checked against its full text (2026-12-07): e5 builds the tree only; every routing experiment uses Jev or GPT-5; no embedding router on the same tree and no hierarchical-retrieval baseline. Its win is end to end (Hit@1 65.4 vs dense 46.2); dense retrieval has higher recall@10 (87.2 vs 86.7) and contains the gold evidence more often in the top 100 (98.4% vs 94.0%). So our finding does not contradict the paper; it tests a comparison the paper left out.
+6. **Recursive splitting gives a small gain at 1–2% only** (2026-12-13). jev_split2r (309 leaves, depth 4): 42.4 / 56.2 / 74.9 / 84.2 under Flash, vs jev_split2 +2.3 / +0.8 at 1 / 2% (p < 0.001, 0.001), equal at 5–10%. Against k-means with 309 leaves the picture is unchanged: tie at 1–2%, jev better at 5–10% (Flash); k-means better at 1–2% under e5-centroid. Each split peels off small children and leaves a ~200-page core, so leaves stay near max_leaf.
+7. **k-means++-style seeding made the tree worse** (2026-12-09). Flash's P(None) does mark uncovered pages, but diverse pivots gave fewer, larger categories (111; 10 largest hold 41.3% vs 31.7%), and recall at equal pages read fell at every budget (Flash, jev: 22.1 / 29.2 / 65.2 / 79.8 vs v1's 25.3 / 47.9 / 70.5 / 85.0). Balanced sizes matter more than coverage.
+8. **The DecisionRAG paper never tested this.** Checked against its full text (2026-12-07): e5 builds the tree only; every routing experiment uses Jev or GPT-5; no embedding router on the same tree and no hierarchical-retrieval baseline. Its win is end to end (Hit@1 65.4 vs dense 46.2); dense retrieval has higher recall@10 (87.2 vs 86.7) and contains the gold evidence more often in the top 100 (98.4% vs 94.0%). So our finding does not contradict the paper; it tests a comparison the paper left out.
 
 **Open:** is the router gap Flash (4B) or decision-model routing itself (27B check)? Is the label ceiling reached (25 titles / `all_sentences` on the matched k-means tree)? Or reframe: embeddings to shortlist, the decision model to rank. To discuss with Kilian before more tuning.
 
@@ -275,7 +276,7 @@ Code: `Builder.seed_plusplus` in `src/jev_rag/build.py`, `build.seeding` in `con
 
 **Reading.** Seeding did what it was built to do (cover rare topics), and that is the wrong target for recall at equal pages read. Random pivots land in proportion to density, which spreads the dense topics over many pivots; diverse pivots leave the dense topics (fiction, music singles) with few, and those become the largest categories. What matters here is balanced sizes, not coverage. This also argues against J5e (b), the leader algorithm, which targets coverage the same way (and resembles v2c, which also made fewer, larger categories). Not worth splitting this tree like split2: the split would have to undo a worse root.
 
-## Recursive splitting (TODO J5d; agreed 2026-12-12, built, not run)
+## Recursive splitting (TODO J5d; agreed 2026-12-12, ran 2026-12-13 as `jev_split2r`)
 
 **Why:** split and split2 split the root's large categories once ("Depth: one extra level", Decisions above), so split2 still has leaves far over max_leaf = 218 (History of the United States 367, Drama 339, Can't Get You Out of My Head 300, Patrick Dempsey 226). Large leaves are what cost recall at 1–2% of pages read, where jev_split2 ties or trails matched k-means.
 
@@ -304,3 +305,52 @@ sbatch --dependency=afterok:$k slurm/route-e5.sub    --run pilot10k --tree embed
 ```
 
 Code: `split_jev` (`max_depth`), `categories_at`, `node_scores`, `path_scores` in `src/jev_rag/split.py`; `--from`, `--max-depth` in `scripts/split_tree.py`; tests in `tests/test_split.py` (`test_split_jev_recursive`, `test_leaves_and_scores_at_any_depth`, `test_route_script_three_levels_end_to_end`).
+
+### Results (`pilot10k`, 2,000 dev questions, 2026-12-13)
+
+**The split (5.5 min):** 5 leaves were over 218; 8 splits in all (3 at depth 3), **309 leaves, depth 4**, sizes 2/29/219 (mean 52.7; split2: 269 leaves, 2/33/367, mean 58.3). One leaf was left over max_leaf: Wah-Wah's child (219 of 241 pages, did not shrink). The same pattern as split and split2: **each split peels off small children and leaves one large core** (History of the United States 367 → largest child 244 → 194; Drama 339 → 272 → 199; Hey Joe 300 → 241 → 219; Michael Fassbender 226 → 201). The matched k-means tree: 102 root categories split, 309 leaves, sizes 9/53/95 (mean 52.7). So the jev tree's largest leaves are ~2× k-means's largest.
+
+Recall at equal pages read (1 / 2 / 5 / 10%):
+
+| Router | jev_split2 | **jev_split2r** | k-means, 269 leaves | k-means, 309 leaves |
+|---|---|---|---|---|
+| flash-choice | 40.1 / 55.4 / 74.7 / 84.5 | **42.4 / 56.2 / 74.9 / 84.2** | 40.0 / 54.1 / 71.1 / 79.4 | 41.9 / 55.4 / 71.8 / 79.9 |
+| e5-centroid | 46.3 / 62.0 / 79.8 / 90.0 | 48.4 / 63.0 / 81.2 / 90.4 | 54.1 / 65.8 / 80.8 / 89.7 | 56.8 / 67.3 / 81.7 / 90.1 |
+
+Paired at equal pages read:
+- **jev_split2r vs jev_split2, Flash:** 1% 48/0 (p < 0.001), 2% 23/5 (p = 0.001), 5% 23/19 (p = 0.64), 10% 14/22 (p = 0.24). The gain is small and one-sided where expected (smaller leaves cost fewer pages), nothing at 5–10%. e5-centroid also improves at 1–5%.
+- **jev_split2r vs k-means with 309 leaves, Flash:** 1% 427/415 (p = 0.71), 2% 420/403 (p = 0.58), 5% 342/280 (p = 0.014), 10% 291/206 (p < 0.001). The same verdict as split2 vs its matched k-means: tie at 1–2%, jev better at 5–10%. k-means gains about as much from the extra leaves.
+- **e5-centroid:** k-means better at 1% (282/448) and 2% (262/348), tie at 5–10%; unchanged.
+
+**Reading.** Splitting the last large leaves helps a little, but it does not change the comparison with k-means, because k-means also improves with more leaves. max_leaf = 218 is now the binding limit: every jev split stops at a core of ~200 pages, about 2× the largest k-means leaf. Next, if any: `--max-leaf 100` from split2r (splits the ~200-page cores and other leaves over 100; same commands with a new `--name`), with its own matched k-means. The peel-off pattern suggests the split will again leave cores just under the new max_leaf.
+
+## Parent-aware child prompts (TODO J5f; agreed 2026-12-13, built, not run)
+
+**Why:** every split so far ran the root's prompts unchanged, and none of them know that the pages already share a topic. Inside a category that shared topic is the most obvious common ground, so each step drifts back to it: assign compares pages mostly on the parent topic (near-ties), represent ("what the pages in this group have in common") picks the most general page, and in the final membership the child labelled like its parent absorbs most pages. split2r shows it: the 244-page child of History of the United States is labelled "History of the United States" again, and so is its 194-page child. Children should be described by what separates them, not by what they share.
+
+**Method** (`split_tree.py --parent-context`, config `build.parent_context`), only in child splits:
+- Every header (assign, represent, candidates, member test, membership) opens with `All pages below belong to this category: {parent label}`: shared context, so fast mode reuses it.
+- The questions ask about what is left: assign "Apart from the topic all these pages share, which reference page is this page most similar to?"; represent "All these pages share the category's topic. Which page best represents what the pages in this group have in common beyond that topic?"; membership "Apart from the topic all these pages share, which subcategory does this page belong to?"; likewise the merge test.
+- Variant `--bar-parent`: the parent's 5 label pages may not become a child's pivot or label pages (unless a child holds nothing else), so the parent's overview page cannot come back as a child label. Run as a second tree to see which change does the work.
+- Routing unchanged (same root scores, child questions with the usual header), so only the build differs from split2.
+
+**Comparison:** both against split2 (same root, max_leaf 218, the same 19 categories, r = members / 25, floor r / 2; only the prompts differ) and against k-means with as many leaves. First the split itself: how much of its parent the largest child keeps, and how often that child keeps the parent's pivot (printed by the split job; for existing trees, `--cores`). Then recall at equal pages read, mainly 1–2%. Caveat: with the shared topic set aside, the model may split along a facet questions do not follow (era, region, kind of page); only routing shows that.
+
+Commands (from `jev_rag/`):
+
+```bash
+source ../decision_rag/env.sh; export JEV_DIR=$HOME/scratch/jev_rag
+$DRAG_DIR/.venv/bin/python scripts/split_tree.py --run pilot10k --cores split split2 split2r   # baseline, light
+
+for v in "split2pc --parent-context" "split2pcb --parent-context --bar-parent"; do
+  set -- $v; n=$1; shift
+  s=$(sbatch --parsable slurm/split-flash.sub --run pilot10k --name $n --pages-per-pivot 25 --floor-ratio 0.5 "$@")
+  k=$(sbatch --parsable --dependency=afterok:$s slurm/split-kmeans.sub --run pilot10k --name $n --match-leaves)
+  sbatch --dependency=afterok:$s slurm/route-flash.sub --run pilot10k --tree jev_$n
+  sbatch --dependency=afterok:$k slurm/route-flash.sub --run pilot10k --tree embedding_${n}_matched
+  sbatch --dependency=afterok:$s slurm/route-e5.sub    --run pilot10k --tree jev_$n
+  sbatch --dependency=afterok:$k slurm/route-e5.sub    --run pilot10k --tree embedding_${n}_matched
+done
+```
+
+Code: `child_settings(parent_label=...)`, `split_jev(parent_context, bar_parent)`, `core_stats` in `src/jev_rag/split.py`; `Builder.barred` in `src/jev_rag/build.py`; tests `test_parent_aware_child_settings`, `test_split_with_parent_context_and_barred_label_pages`.

@@ -298,3 +298,53 @@ def test_route_script_three_levels_end_to_end(tmp_path):
     assert res["summary"]["categories"] == 5 and np.allclose([sum(q["scores"]) for q in res["per_question"]], 1,
                                                              atol=1e-3)
     assert "jev_splitr   vs jev_split" in out.stdout
+
+
+def test_parent_aware_child_settings():
+    from jev_rag.split import CONTEXT_HEADERS
+    cfg = load_config()["build"]
+    label = 'History of the United States. A {braced} label. Also: Jamestown'
+    c = child_settings(cfg, 300, parent_label=label)
+    for k in CONTEXT_HEADERS:                                   # parent label first, then the usual header
+        assert c["headers"][k].startswith("All pages below belong to this category: " + label)
+        assert c["headers"][k].endswith(cfg["headers"][k])
+    assert c["questions"]["assign"] == cfg["parent_context"]["questions"]["assign"]
+    assert c["questions"]["assign"].format(page="P").endswith("Page: P")      # still formats with braces in the label
+    assert c["questions"]["route_choice"] == cfg["questions"]["route_choice"]  # routing questions unchanged
+    assert cfg["headers"]["assign"] == "Reference pages:"                      # input untouched
+    plain = child_settings(cfg, 300)
+    assert plain["headers"] == cfg["headers"] and plain["questions"] == cfg["questions"]
+
+
+class Recorder:
+    """Wraps a decider and keeps every request's header."""
+    def __init__(self, d):
+        self.d, self.headers = d, []
+
+    def choices(self, requests):
+        self.headers += [r.header for r in requests]
+        return self.d.choices(requests)
+
+
+def test_split_with_parent_context_and_barred_label_pages(fake):
+    from jev_rag.split import core_stats
+    pages, topic_of = corpus(per_topic=30)
+    cfg = config()
+    root, _ = build_tree(fake, cfg, pages)
+    plain, _ = split_jev(root, fake, cfg, pages, 25, say=quiet)
+    rec = Recorder(fake)
+    pc, _ = split_jev(root, rec, cfg, pages, 25, say=quiet, parent_context=True, bar_parent=True)
+    big = [c for c in pc["categories"] if c.get("children")]
+    assert big and pc["stats"]["split"]["parent_context"] and pc["stats"]["split"]["bar_parent"]
+    assert rec.headers and all(h.startswith("All pages below belong to this category: ") for h in rec.headers)
+    for c in big:
+        barred = {int(x) for x in c["exemplars"]}
+        assert c["children"]["stats"]["barred"] == sorted(barred)
+        for k in c["children"]["categories"]:
+            if set(int(m) for m in k["members"]) - barred:          # unless it holds only barred pages
+                assert not barred & {int(x) for x in k["exemplars"]}
+        assert {m for k in c["children"]["categories"] for m in k["members"]} == set(c["members"])
+    s = core_stats(pc)
+    assert s["splits"] == len(big) and 0 < s["largest_share_mean"] <= 1 and s["keeps_parent_pivot"] == 0
+    assert core_stats(plain)["splits"] == sum(1 for c in plain["categories"] if c.get("children"))
+    assert core_stats(root) == {"splits": 0}

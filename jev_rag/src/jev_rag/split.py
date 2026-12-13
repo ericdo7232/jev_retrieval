@@ -32,13 +32,23 @@ def default_max_leaf(tree):
     return int(round(2 * sum(sizes) / len(sizes)))
 
 
-def child_settings(cfg, n, pages_per_pivot=PAGES_PER_PIVOT, floor_ratio=FLOOR_RATIO):
+CONTEXT_HEADERS = ("assign", "represent", "candidates", "separate", "member", "membership")
+
+
+def child_settings(cfg, n, pages_per_pivot=PAGES_PER_PIVOT, floor_ratio=FLOOR_RATIO, parent_label=None):
     """Build settings for a child node of n pages: r = n / pages_per_pivot and the merge floor r * floor_ratio
-    (defaults: the root's ratios), one level."""
+    (defaults: the root's ratios), one level. parent_label: parent-aware prompts (cfg.parent_context): the parent's
+    label opens every header, and the questions ask about what is left beyond the shared topic."""
     c = copy.deepcopy(cfg)
     c["r"] = max(MIN_R, min(cfg["r"], round(n / pages_per_pivot), cfg.get("max_options", 255) - 1))
     c["merge"]["min_clusters"] = max(2, round(c["r"] * floor_ratio))
     c["depth"] = 1
+    if parent_label is not None:
+        pc = cfg["parent_context"]
+        intro = pc["header"].replace("{parent}", parent_label)     # headers are used verbatim, never formatted
+        for k in CONTEXT_HEADERS:
+            c["headers"][k] = f"{intro}\n\n{cfg['headers'][k]}"
+        c["questions"].update(pc["questions"])
     return c
 
 
@@ -46,12 +56,14 @@ MIN_SHRINK = 0.9   # a child over max_leaf is split again only if it holds at mo
 
 
 def split_jev(tree, decider, cfg, pages, max_leaf, log=None, say=print, pages_per_pivot=PAGES_PER_PIVOT,
-              floor_ratio=FLOOR_RATIO, max_depth=2, min_shrink=MIN_SHRINK):
+              floor_ratio=FLOOR_RATIO, max_depth=2, min_shrink=MIN_SHRINK, parent_context=False, bar_parent=False):
     """A copy of tree with every leaf larger than max_leaf split by split_node on its members, largest first. New
     children larger than max_leaf are split again, down to max_depth levels (2: the root's categories only, one
     extra level). A child that kept more than min_shrink of its parent is not split again (the split did not take,
     and repeating it would recurse on nearly the same pages); it is listed in stats.split.not_split, as are leaves
-    left over max_leaf at max_depth. tree may already be split (e.g. split2): only its leaves are considered."""
+    left over max_leaf at max_depth. tree may already be split (e.g. split2): only its leaves are considered.
+    parent_context: build the children with parent-aware prompts (child_settings). bar_parent: the category's own
+    exemplars (its label pages) may not become a child's pivot or exemplars."""
     out = copy.deepcopy(tree)
     queue = sorted(((p, c) for p, c in categories_at(out).items() if not has_children(c) and c["size"] > max_leaf),
                    key=lambda pc: -pc[1]["size"])
@@ -63,17 +75,22 @@ def split_jev(tree, decider, cfg, pages, max_leaf, log=None, say=print, pages_pe
             not_split.append({"path": list(path), "size": c["size"], "reason": "max_depth"})
             continue
         ids = sorted(int(p) for p in c["members"])
-        cc = child_settings(cfg, len(ids), pages_per_pivot, floor_ratio)
+        cc = child_settings(cfg, len(ids), pages_per_pivot, floor_ratio,
+                            parent_label=c["label"] if parent_context else None)
         b = Builder(decider, cc, pages, log)
+        if bar_parent:
+            b.barred = {int(x) for x in c["exemplars"]}
         log = b.log
         child = b.split_node(ids)
         child["level"] = len(path) + 1
-        child["stats"].update(r=cc["r"], min_clusters=cc["merge"]["min_clusters"])
+        child["stats"].update(r=cc["r"], min_clusters=cc["merge"]["min_clusters"], parent_context=parent_context,
+                              barred=sorted(b.barred))
         c["children"] = child
         n += 1
         say(f"  [{n}] depth {len(path)} {list(path)}: {len(ids)} pages, r {cc['r']} -> {len(child['categories'])} "
             f"children, sizes {child['stats']['size_min']}/{child['stats']['size_median']}/"
-            f"{child['stats']['size_max']}: {c['label'][:80]}")
+            f"{child['stats']['size_max']} (largest child {child['stats']['size_max'] / len(ids):.0%} of the "
+            f"parent): {c['label'][:80]}")
         for j, k in enumerate(child["categories"]):
             if k["size"] <= max_leaf:
                 continue
@@ -86,6 +103,7 @@ def split_jev(tree, decider, cfg, pages, max_leaf, log=None, say=print, pages_pe
         say(f"  not split: {x['path']} ({x['size']} pages, {x['reason']})")
     out["stats"] = {**out["stats"], "split": {**split_stats(out, max_leaf), "pages_per_pivot": pages_per_pivot,
                                               "floor_ratio": floor_ratio, "max_depth": max_depth,
+                                              "parent_context": parent_context, "bar_parent": bar_parent,
                                               "not_split": not_split}}
     return out, log
 
@@ -135,6 +153,26 @@ def split_kmeans(tree, x_of, pages, cfg, max_leaf, leaf_size, seed=0, say=print,
     out["stats"] = {**out["stats"], "split": {**split_stats(out, max_leaf), "leaves_target": leaves_target,
                                               "child_leaf_size": leaf_size}}
     return out
+
+
+def core_stats(tree):
+    """How much of each split category its largest child keeps (the core parent-aware prompts target), and whether
+    that child's label pages include the parent's pivot (the parent's topic came back as a child). Works on any split
+    tree, old or new."""
+    rows = []
+    for p, c in categories_at(tree).items():
+        if has_children(c):
+            top = max(kids_of(c), key=lambda k: k["size"])
+            rows.append({"path": list(p), "size": c["size"], "children": len(kids_of(c)),
+                         "largest_share": top["size"] / c["size"],
+                         "keeps_pivot": int(c["pivot"]) in {int(x) for x in top["exemplars"]}})
+    if not rows:
+        return {"splits": 0}
+    shares = sorted(r["largest_share"] for r in rows)
+    return {"splits": len(rows), "largest_share_mean": sum(shares) / len(shares),
+            "largest_share_median": shares[len(shares) // 2],
+            "over_half": sum(x > 0.5 for x in shares), "keeps_parent_pivot": sum(r["keeps_pivot"] for r in rows),
+            "children_mean": sum(r["children"] for r in rows) / len(rows), "rows": rows}
 
 
 def has_children(c):

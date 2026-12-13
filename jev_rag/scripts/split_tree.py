@@ -7,6 +7,11 @@
   --floor-ratio 0.25     child merge floor = r * this (at least 2; with --from, that tree's setting)
   --from NAME       jev only (J5d, recursive splitting): start from tree_<NAME>.json (e.g. split2) instead of the
                     root, and split its leaves still over max_leaf. Use with --max-depth
+  --parent-context  jev only (PILOT_V3.md, "Parent-aware child prompts"): build the children with the parent's label
+                    in every header and questions about what is left beyond the shared topic (config parent_context)
+  --bar-parent      jev only: a split category's own label pages may not become a child's pivot or label pages
+  --cores NAME ...  only print, for existing jev split trees (tree_<NAME>.json), how much of each split category its
+                    largest child keeps and whether that child kept the parent's pivot; light, no GPU
   --max-depth N     levels the tree may reach (default 2, the root's categories split once as in split and split2;
                     6 with --from, i.e. until no leaf is over max_leaf in practice). Deeper:
                     new children over max_leaf are split again, unless a split did not shrink them (kept > 90% of
@@ -35,7 +40,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from jev_rag.build import Page  # noqa: E402
 from jev_rag.config import data_dir, load_config  # noqa: E402
-from jev_rag.split import default_max_leaf, split_jev, split_kmeans  # noqa: E402
+from jev_rag.split import core_stats, default_max_leaf, split_jev, split_kmeans  # noqa: E402
 from build_tree import apply_sets  # noqa: E402
 from decision_rag.data import load_pages  # noqa: E402
 
@@ -52,6 +57,17 @@ def report(tree, name):
           f"(mean {s['leaf_size_mean']:.1f})")
 
 
+def print_cores(tree, name):
+    s = core_stats(tree)
+    if not s["splits"]:
+        print(f"{name}: no split categories")
+        return
+    print(f"{name}: {s['splits']} splits, {s['children_mean']:.1f} children each; largest child keeps "
+          f"{100 * s['largest_share_mean']:.0f}% of its parent on average (median "
+          f"{100 * s['largest_share_median']:.0f}%), over half in {s['over_half']}; largest child keeps the parent's "
+          f"pivot in {s['keeps_parent_pivot']}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True)
@@ -63,17 +79,26 @@ def main():
     ap.add_argument("--floor-ratio", type=float)
     ap.add_argument("--from", dest="source")
     ap.add_argument("--max-depth", type=int)
+    ap.add_argument("--parent-context", action="store_true")
+    ap.add_argument("--bar-parent", action="store_true")
+    ap.add_argument("--cores", nargs="+")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--backend")
     ap.add_argument("--set", action="append", default=[], dest="sets")
     args = ap.parse_args()
 
     run = data_dir() / "runs" / args.run
+    if args.cores:
+        for n in args.cores:
+            print_cores(json.loads((run / f"tree_{n}.json").read_text()), n)
+        return
     jev = json.loads((run / "tree.json").read_text())
     if not args.name.startswith("split"):
         raise SystemExit("--name must start with 'split' (split, split2, ...)")
     if args.match_leaves and not args.kmeans:
         raise SystemExit("--match-leaves goes with --kmeans")
+    if args.kmeans and (args.parent_context or args.bar_parent):
+        raise SystemExit("--parent-context and --bar-parent are for the jev split")
     if args.source and args.kmeans:
         raise SystemExit("--from is for the jev split; for k-means use --kmeans --match-leaves --name <new name>")
     if args.source == args.name:
@@ -119,9 +144,12 @@ def main():
     pages = load_page_table(ids)
     t1 = time.time()
     print(f"{'from tree_' + args.source + '.json; ' if args.source else ''}max_leaf {max_leaf}, max depth "
-          f"{depth}; child r = members / {ppp:g}, merge floor = r * {floor:g}", flush=True)
+          f"{depth}; child r = members / {ppp:g}, merge floor = r * {floor:g}"
+          f"{'; parent-aware prompts' if args.parent_context else ''}"
+          f"{'; parent label pages barred' if args.bar_parent else ''}", flush=True)
     tree, log = split_jev(jev, decider, cfg["build"], pages, max_leaf, say=lambda s: print(s, flush=True),
-                          pages_per_pivot=ppp, floor_ratio=floor, max_depth=depth)
+                          pages_per_pivot=ppp, floor_ratio=floor, max_depth=depth,
+                          parent_context=args.parent_context, bar_parent=args.bar_parent)
     seconds = time.time() - t1
     if args.source:
         tree["stats"]["split"]["from"] = {"tree": f"tree_{args.source}.json", "leaves": src["leaves"],
@@ -134,6 +162,7 @@ def main():
             for r in log.rows:
                 f.write(json.dumps(r) + "\n")
     report(tree, "jev split")
+    print_cores(tree, args.name)
     print(f"done in {seconds / 60:.1f} min; wrote {out}")
 
 

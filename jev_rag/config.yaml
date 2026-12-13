@@ -82,3 +82,16 @@ build:
     route: "Categories of pages, each shown by its most representative pages:"   # a heading under the user question
     membership_described: "Categories of pages, each described in one sentence:"   # trees labelled by LM descriptions
     route_described: "Categories of pages, each described in one sentence:"
+  parent_context:                 # PILOT_V3.md, "Parent-aware child prompts": used when a category is split with
+                                  # split_tree.py --parent-context. Inside a category every page shares the parent's
+                                  # topic, so the root's prompts drift back to it (the child labelled like its parent
+                                  # absorbs most pages). The parent's label goes first in every header (shared context);
+                                  # these questions replace the root's and ask about what is left beyond that topic.
+    header: "All pages below belong to this category: {parent}"
+    questions:
+      assign: "Apart from the topic all these pages share, which reference page is this page most similar to? Page: {page}"
+      represent_common: "All these pages share the category's topic. Which page best represents what the pages in this group have in common beyond that topic?"
+      candidates: 'Choose "None" if no other group is similar. Apart from the topic all these pages share, which other group covers the most similar subtopic to {label}?'
+      separate: "Apart from the topic all these pages share, which group does this page belong to? Page: {page}"
+      member: "Apart from the topic all these pages share, which of these pages is most similar to this page? Page: {page}"
+      membership: "Apart from the topic all these pages share, which subcategory does this page belong to? Page: {page}"
