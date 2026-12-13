@@ -12,8 +12,8 @@ import pytest
 from jev_rag.build import build_tree
 from jev_rag.config import load_config
 from jev_rag.route import gold_categories, gold_positions
-from jev_rag.split import (child_accuracy, child_settings, default_max_leaf, flash_child_scores, leaves, split_jev,
-                           split_kmeans, two_level_scores, matched_leaf_size)
+from jev_rag.split import (categories_at, child_accuracy, child_settings, default_max_leaf, flash_child_scores, leaves,
+                           matched_leaf_size, path_scores, split_jev, split_kmeans)
 from decision_rag.deciders import load_decider
 from test_build import config, corpus
 from test_route import QUESTIONS, topic_tree
@@ -90,7 +90,8 @@ def test_leaves_and_two_level_scores():
     assert [(c["parent"], c["child"]) for c in leaf["categories"]] == [(0, 0), (0, 1), (1, None), (2, None)]
     assert gold_categories(leaf, QUESTIONS) == [[0], [2], [3], [1, 2]]
     root = np.array([[0.6, 0.3, 0.1], [0.2, 0.5, 0.3]])
-    s = two_level_scores(t, root, {0: {0: np.array([0.75, 0.25])}})              # question 1 was not asked
+    s = path_scores(t, root, {(0,): {0: np.array([0.75, 0.25])}})               # question 1 was not asked
+    assert np.allclose(s, path_scores(t, root, {0: {0: np.array([0.75, 0.25])}}))   # a root index = its path
     assert np.allclose(s, [[0.45, 0.15, 0.3, 0.1], [0.1, 0.1, 0.5, 0.3]])
     assert np.allclose(s.sum(1), 1)
     pos = gold_positions(s, gold_categories(leaf, QUESTIONS[:2]), leaf)          # pages read count leaves
@@ -102,9 +103,9 @@ def test_children_asked_only_for_top_parents(fake):
     cfg = load_config()["build"]
     root = np.array([[0.9, 0.05, 0.05], [0.05, 0.9, 0.05], [0.05, 0.05, 0.9], [0.9, 0.05, 0.05]])
     got = flash_child_scores(fake, t, QUESTIONS, root, cfg, child_top=1, say=quiet)
-    assert set(got) == {0} and set(got[0]) == {0, 3}                               # music is top 1 for q0 and q3
+    assert set(got) == {(0,)} and set(got[(0,)]) == {0, 3}                         # music is top 1 for q0 and q3
     acc = child_accuracy(t, QUESTIONS, got)
-    assert acc["pairs"] == 2 and acc["top1"] is not None
+    assert acc["pairs"] == 2 and acc["top1"] is not None and acc["by_depth"]["1"]["pairs"] == 2
 
 
 def test_split_kmeans_matches_the_leaf_size():
@@ -210,3 +211,90 @@ def test_split_tree_routes_with_a_given_root(tmp_path):
         assert out.returncode == 0, out.stderr
     res = json.loads((run / "routing" / "jev_split_e3__flash-choice.json").read_text())
     assert res["root_scores"] == "jev_e3__flash-choice.json"
+
+
+def deep_topic_tree():
+    """split_topic_tree with its first child (pages {0, 1}) split again: {0} and {1}. Leaves: [0,0,0], [0,0,1],
+    [0,1], [1], [2]."""
+    t = split_topic_tree()
+    t["categories"][0]["children"]["categories"][0]["children"] = {"level": 3, "stats": {}, "categories": [
+        {"id": 0, "pivot": 0, "exemplars": [0], "label": "Beatles. beatles album.", "members": {"0": 1}, "size": 1},
+        {"id": 1, "pivot": 1, "exemplars": [1], "label": "Lennon. lennon.", "members": {"1": 1}, "size": 1}]}
+    return t
+
+
+def test_leaves_and_scores_at_any_depth(fake):
+    t = deep_topic_tree()
+    leaf = leaves(t)
+    assert [c["path"] for c in leaf["categories"]] == [[0, 0, 0], [0, 0, 1], [0, 1], [1], [2]]
+    assert [(c["parent"], c["child"]) for c in leaf["categories"]] == [(0, 0), (0, 0), (0, 1), (1, None), (2, None)]
+    root = np.array([[0.6, 0.3, 0.1], [0.2, 0.5, 0.3]])
+    s = path_scores(t, root, {(0,): {0: np.array([0.75, 0.25])}, (0, 0): {0: np.array([0.2, 0.8])}})
+    assert np.allclose(s, [[0.09, 0.36, 0.15, 0.3, 0.1], [0.05, 0.05, 0.1, 0.5, 0.3]])   # q1: uniform at each level
+    cfg = load_config()["build"]
+    top = np.array([[0.9, 0.05, 0.05], [0.05, 0.9, 0.05], [0.05, 0.05, 0.9], [0.9, 0.05, 0.05]])
+    got = flash_child_scores(fake, t, QUESTIONS, top, cfg, child_top=1, say=quiet)
+    assert set(got) <= {(0,), (0, 0)} and set(got[(0,)]) == {0, 3}
+    # depth 2: (0, 0) is asked for the questions where it beats (0, 1) on path score
+    s2 = path_scores(t, top, {(0,): got[(0,)]})
+    want = {q for q in range(4) if s2[q, 0] + s2[q, 1] >= s2[q, 2]}
+    assert set(got.get((0, 0), {})) == want
+    two = split_topic_tree()                               # with two levels, the same answers as before
+    assert set(flash_child_scores(fake, two, QUESTIONS, top, cfg, child_top=1, say=quiet)) == {(0,)}
+    acc = child_accuracy(t, QUESTIONS, got)
+    assert set(acc["by_depth"]) <= {"1", "2"} and acc["by_depth"]["1"]["pairs"] == 2
+
+
+def test_split_jev_recursive(fake):
+    pages, topic_of = corpus(per_topic=30)
+    cfg = config()
+    root, _ = build_tree(fake, cfg, pages)
+    once, _ = split_jev(root, fake, cfg, pages, 12, say=quiet)                  # max_depth 2: one level, as before
+    assert once["stats"]["split"]["depth"] <= 2
+    deep, _ = split_jev(once, fake, cfg, pages, 12, say=quiet, max_depth=4)    # from the split tree, again
+    st = deep["stats"]["split"]
+    assert st["depth"] > 2 and st["leaves"] > once["stats"]["split"]["leaves"]
+    left = {tuple(x["path"]) for x in st["not_split"]}
+    for p, c in categories_at(deep).items():
+        if c.get("children"):                                                # children cover the parent
+            assert {m for k in c["children"]["categories"] for m in k["members"]} == set(c["members"])
+            assert c["children"]["level"] == len(p) + 1
+        elif c["size"] > 12:
+            assert p in left                                                 # over max_leaf only if listed
+    for p, c in categories_at(once).items():                                 # the first split is kept as is
+        if c.get("children"):
+            assert categories_at(deep)[p]["children"]["categories"][0]["members"] == \
+                c["children"]["categories"][0]["members"]
+    assert "children" not in root["categories"][0]
+
+
+def test_recursive_split_pairs_with_its_source():
+    import importlib
+    sys.path.insert(0, str(ROOT / "scripts"))
+    route = importlib.import_module("route")
+    names = {"jev", "jev_split", "jev_split2", "jev_split2r", "embedding_split2r_matched", "embedding_split2_matched"}
+    pairs = route.comparisons(names)
+    for x in [("jev_split2r", "embedding_split2r_matched"), ("jev_split2r", "jev"), ("jev_split2r", "jev_split"),
+              ("jev_split2r", "jev_split2"), ("jev_split2", "jev_split")]:
+        assert x in pairs
+    assert ("jev_split2", "jev_split2r") not in pairs
+
+
+def test_route_script_three_levels_end_to_end(tmp_path):
+    run = tmp_path / "jev" / "runs" / "t"
+    run.mkdir(parents=True)
+    (run / "tree.json").write_text(json.dumps(topic_tree()))
+    (run / "tree_split.json").write_text(json.dumps(split_topic_tree()))
+    (run / "tree_splitr.json").write_text(json.dumps(deep_topic_tree()))
+    splits = tmp_path / "splits"
+    splits.mkdir()
+    (splits / "nq_dev.jsonl").write_text("\n".join(json.dumps(q) for q in QUESTIONS))
+    env = {**os.environ, "JEV_DIR": str(tmp_path / "jev"), "JEV_SPLITS_DIR": str(splits)}
+    cmd = [sys.executable, "scripts/route.py", "--run", "t", "--backend", "fake"]
+    for tree in ("jev", "jev_split", "jev_splitr"):
+        out = subprocess.run(cmd + ["--tree", tree], cwd=ROOT, env=env, capture_output=True, text=True)
+        assert out.returncode == 0, out.stderr
+    res = json.loads((run / "routing" / "jev_splitr__flash-choice.json").read_text())
+    assert res["summary"]["categories"] == 5 and np.allclose([sum(q["scores"]) for q in res["per_question"]], 1,
+                                                             atol=1e-3)
+    assert "jev_splitr   vs jev_split" in out.stdout

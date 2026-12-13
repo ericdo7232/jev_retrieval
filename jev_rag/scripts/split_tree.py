@@ -1,9 +1,16 @@
-"""Version 3 (PILOT_V3.md): split a built tree's large root categories one level down.
+"""Version 3 (PILOT_V3.md): split a built tree's large categories a level down (or several: --from, --max-depth).
 
   --run NAME        the build ($JEV_DIR/runs/NAME/)
-  --max-leaf N      split root categories with more than N pages (default: 2 x the jev root's mean category size)
-  --pages-per-pivot 50   child r = members / this (4..200)
-  --floor-ratio 0.25     child merge floor = r * this (at least 2)
+  --max-leaf N      split leaves with more than N pages (default: 2 x the jev root's mean category size; with
+                    --from, that tree's max_leaf)
+  --pages-per-pivot 50   child r = members / this (4..200; with --from, that tree's setting)
+  --floor-ratio 0.25     child merge floor = r * this (at least 2; with --from, that tree's setting)
+  --from NAME       jev only (J5d, recursive splitting): start from tree_<NAME>.json (e.g. split2) instead of the
+                    root, and split its leaves still over max_leaf. Use with --max-depth
+  --max-depth N     levels the tree may reach (default 2, the root's categories split once as in split and split2;
+                    6 with --from, i.e. until no leaf is over max_leaf in practice). Deeper:
+                    new children over max_leaf are split again, unless a split did not shrink them (kept > 90% of
+                    the parent); leftovers are listed in stats.split.not_split
   --name split      output name: tree_<name>.json (routed as --tree jev_<name>); split2 etc. for a second setting
   --kmeans          split the k-means tree (embedding_tree.json) instead, on CPU, to the jev split's mean leaf size
                     (needs tree_<name>.json first). Writes embedding_tree_<name>.json (--tree embedding_<name>)
@@ -40,8 +47,9 @@ def load_page_table(ids):
 
 def report(tree, name):
     s = tree["stats"]["split"]
-    print(f"\n{name}: split {s['split']} categories (> {s['max_leaf'] or 'matched'} pages) -> {s['leaves']} leaves, sizes "
-          f"{s['leaf_size_min']}/{s['leaf_size_median']}/{s['leaf_size_max']} (mean {s['leaf_size_mean']:.1f})")
+    print(f"\n{name}: split {s['split']} categories (> {s['max_leaf'] or 'matched'} pages) -> {s['leaves']} leaves, "
+          f"depth {s.get('depth', 2)}, sizes {s['leaf_size_min']}/{s['leaf_size_median']}/{s['leaf_size_max']} "
+          f"(mean {s['leaf_size_mean']:.1f})")
 
 
 def main():
@@ -51,8 +59,10 @@ def main():
     ap.add_argument("--kmeans", action="store_true")
     ap.add_argument("--match-leaves", action="store_true")
     ap.add_argument("--name", default="split")
-    ap.add_argument("--pages-per-pivot", type=float, default=50)
-    ap.add_argument("--floor-ratio", type=float, default=0.25)
+    ap.add_argument("--pages-per-pivot", type=float)
+    ap.add_argument("--floor-ratio", type=float)
+    ap.add_argument("--from", dest="source")
+    ap.add_argument("--max-depth", type=int)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--backend")
     ap.add_argument("--set", action="append", default=[], dest="sets")
@@ -64,6 +74,10 @@ def main():
         raise SystemExit("--name must start with 'split' (split, split2, ...)")
     if args.match_leaves and not args.kmeans:
         raise SystemExit("--match-leaves goes with --kmeans")
+    if args.source and args.kmeans:
+        raise SystemExit("--from is for the jev split; for k-means use --kmeans --match-leaves --name <new name>")
+    if args.source == args.name:
+        raise SystemExit("--from and --name must differ (the source tree is kept)")
     out = run / (f"embedding_tree_{args.name}{'_matched' if args.match_leaves else ''}.json" if args.kmeans
                  else f"tree_{args.name}.json")
     if out.exists():
@@ -89,7 +103,14 @@ def main():
         print(f"wrote {out}")
         return
 
-    max_leaf = args.max_leaf or default_max_leaf(jev)
+    src = {}
+    if args.source:                   # split again from an existing split, with its settings unless given
+        jev = json.loads((run / f"tree_{args.source}.json").read_text())
+        src = jev["stats"]["split"]
+    max_leaf = args.max_leaf or src.get("max_leaf") or default_max_leaf(jev)
+    ppp = args.pages_per_pivot or src.get("pages_per_pivot") or 50
+    floor = args.floor_ratio or src.get("floor_ratio") or 0.25
+    depth = args.max_depth or (6 if args.source else 2)
     from decision_rag.deciders import load_decider
     t0 = time.time()
     decider = load_decider(cfg, **({"backend": args.backend} if args.backend else {}))
@@ -97,10 +118,14 @@ def main():
     ids = {int(p) for c in jev["categories"] for p in c["members"]}
     pages = load_page_table(ids)
     t1 = time.time()
-    print(f"child r = members / {args.pages_per_pivot:g}, merge floor = r * {args.floor_ratio:g}", flush=True)
+    print(f"{'from tree_' + args.source + '.json; ' if args.source else ''}max_leaf {max_leaf}, max depth "
+          f"{depth}; child r = members / {ppp:g}, merge floor = r * {floor:g}", flush=True)
     tree, log = split_jev(jev, decider, cfg["build"], pages, max_leaf, say=lambda s: print(s, flush=True),
-                          pages_per_pivot=args.pages_per_pivot, floor_ratio=args.floor_ratio)
+                          pages_per_pivot=ppp, floor_ratio=floor, max_depth=depth)
     seconds = time.time() - t1
+    if args.source:
+        tree["stats"]["split"]["from"] = {"tree": f"tree_{args.source}.json", "leaves": src["leaves"],
+                                          "depth": src.get("depth", 2)}
     tree["stats"]["split"]["cost"] = {"questions": log.questions if log else 0,
                                       "tokens": log.tokens if log else 0, "wall_seconds": round(seconds, 1)}
     out.write_text(json.dumps(tree, indent=1))

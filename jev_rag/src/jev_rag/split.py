@@ -1,12 +1,15 @@
-"""Version 3 (PILOT_V3.md): split a built tree's large root categories one level down, and route through both levels.
+"""Version 3 (PILOT_V3.md): split a built tree's large categories a level down, and route through every level.
 
-  split        every root category with more than max_leaf pages is split again by the same procedure on its members
-               (jev: split_node with settings scaled to the node; k-means: k-means on its members). One level only.
-  leaves       the categories that are not split, plus the children of those that are: the units routing ranks and
-               the equal-pages metric reads
-  two levels   score(leaf) = P(parent) * P(child | parent); an unsplit category scores P(parent). Children are asked
-               only for each question's top `child_top` root categories; other split parents spread P(parent) evenly
-               over their children
+  split        every leaf with more than max_leaf pages is split again by the same procedure on its members (jev:
+               split_node with settings scaled to the node; k-means: k-means on its members). jev: max_depth = 2 is
+               one extra level (split, split2); deeper (J5d, "Recursive splitting") splits the new children again
+               while they are over max_leaf, down to max_depth levels
+  path         a category's position: (root index, child index, ...)
+  leaves       the categories with no children: the units routing ranks and the equal-pages metric reads
+  scores       score(leaf) = product of P(child | parent) down its path; P(root category) from the root routing.
+               Level by level, a split category's children are asked only for the questions that rank it among their
+               top `child_top` categories of its depth (by path score); otherwise its score is spread evenly over its
+               children. With two levels this is the top child_top root categories, as before
 """
 from __future__ import annotations
 
@@ -39,26 +42,51 @@ def child_settings(cfg, n, pages_per_pivot=PAGES_PER_PIVOT, floor_ratio=FLOOR_RA
     return c
 
 
+MIN_SHRINK = 0.9   # a child over max_leaf is split again only if it holds at most this share of its parent's pages
+
+
 def split_jev(tree, decider, cfg, pages, max_leaf, log=None, say=print, pages_per_pivot=PAGES_PER_PIVOT,
-              floor_ratio=FLOOR_RATIO):
-    """A copy of tree with every root category larger than max_leaf split by split_node on its members."""
+              floor_ratio=FLOOR_RATIO, max_depth=2, min_shrink=MIN_SHRINK):
+    """A copy of tree with every leaf larger than max_leaf split by split_node on its members, largest first. New
+    children larger than max_leaf are split again, down to max_depth levels (2: the root's categories only, one
+    extra level). A child that kept more than min_shrink of its parent is not split again (the split did not take,
+    and repeating it would recurse on nearly the same pages); it is listed in stats.split.not_split, as are leaves
+    left over max_leaf at max_depth. tree may already be split (e.g. split2): only its leaves are considered."""
     out = copy.deepcopy(tree)
-    big = [c for c in out["categories"] if c["size"] > max_leaf]
-    say(f"splitting {len(big)} of {len(out['categories'])} categories larger than {max_leaf} pages")
-    for n, c in enumerate(sorted(big, key=lambda c: -c["size"]), 1):
+    queue = sorted(((p, c) for p, c in categories_at(out).items() if not has_children(c) and c["size"] > max_leaf),
+                   key=lambda pc: -pc[1]["size"])
+    say(f"{len(queue)} leaves larger than {max_leaf} pages; splitting down to {max_depth} levels")
+    not_split, n = [], 0
+    while queue:
+        path, c = queue.pop(0)
+        if len(path) >= max_depth:
+            not_split.append({"path": list(path), "size": c["size"], "reason": "max_depth"})
+            continue
         ids = sorted(int(p) for p in c["members"])
         cc = child_settings(cfg, len(ids), pages_per_pivot, floor_ratio)
         b = Builder(decider, cc, pages, log)
         log = b.log
         child = b.split_node(ids)
-        child["level"] = 2
+        child["level"] = len(path) + 1
         child["stats"].update(r=cc["r"], min_clusters=cc["merge"]["min_clusters"])
         c["children"] = child
-        say(f"  [{n}/{len(big)}] {len(ids)} pages, r {cc['r']} -> {len(child['categories'])} children, sizes "
-            f"{child['stats']['size_min']}/{child['stats']['size_median']}/{child['stats']['size_max']}: "
-            f"{c['label'][:80]}")
+        n += 1
+        say(f"  [{n}] depth {len(path)} {list(path)}: {len(ids)} pages, r {cc['r']} -> {len(child['categories'])} "
+            f"children, sizes {child['stats']['size_min']}/{child['stats']['size_median']}/"
+            f"{child['stats']['size_max']}: {c['label'][:80]}")
+        for j, k in enumerate(child["categories"]):
+            if k["size"] <= max_leaf:
+                continue
+            if k["size"] > min_shrink * len(ids):
+                not_split.append({"path": list(path) + [j], "size": k["size"], "reason": "did not shrink"})
+            else:
+                queue.append((path + (j,), k))
+        queue.sort(key=lambda pc: -pc[1]["size"])
+    for x in not_split:
+        say(f"  not split: {x['path']} ({x['size']} pages, {x['reason']})")
     out["stats"] = {**out["stats"], "split": {**split_stats(out, max_leaf), "pages_per_pivot": pages_per_pivot,
-                                              "floor_ratio": floor_ratio}}
+                                              "floor_ratio": floor_ratio, "max_depth": max_depth,
+                                              "not_split": not_split}}
     return out, log
 
 
@@ -109,81 +137,131 @@ def split_kmeans(tree, x_of, pages, cfg, max_leaf, leaf_size, seed=0, say=print,
     return out
 
 
+def has_children(c):
+    return bool((c.get("children") or {}).get("categories"))
+
+
+def kids_of(c):
+    return c["children"]["categories"]
+
+
+def categories_at(tree):
+    """{path: category} for every category at every depth, in depth-first order (path: (root index, child index,
+    ...))."""
+    out = {}
+
+    def walk(node, path):
+        for i, c in enumerate(node["categories"]):
+            out[path + (i,)] = c
+            if has_children(c):
+                walk(c["children"], path + (i,))
+    walk(tree, ())
+    return out
+
+
 def leaves(tree):
-    """The leaf categories in order (a split category is replaced by its children), each with "parent" (index of its
-    root category) and "child" (index among the parent's children, or None), as a tree dict routing can read."""
-    out = []
-    for i, c in enumerate(tree["categories"]):
-        kids = (c.get("children") or {}).get("categories")
-        if kids:
-            out += [{**k, "parent": i, "child": j} for j, k in enumerate(kids)]
-        else:
-            out.append({**{k: v for k, v in c.items() if k != "children"}, "parent": i, "child": None})
+    """The leaf categories in depth-first order (a split category is replaced by its children, recursively), each
+    with "path", "parent" (its root category's index) and "child" (index among the root category's children, or
+    None), as a tree dict routing can read."""
+    out = [{**{k: v for k, v in c.items() if k != "children"}, "path": list(p), "parent": p[0],
+            "child": p[1] if len(p) > 1 else None}
+           for p, c in categories_at(tree).items() if not has_children(c)]
     return {"pages": tree.get("pages"), "categories": out, "stats": tree.get("stats", {})}
 
 
 def split_stats(tree, max_leaf):
     leaf = leaves(tree)["categories"]
     sizes = sorted(c["size"] for c in leaf)
-    return {"max_leaf": max_leaf, "split": sum(1 for c in tree["categories"] if c.get("children")),
+    return {"max_leaf": max_leaf, "split": sum(1 for c in categories_at(tree).values() if has_children(c)),
+            "depth": max(len(c["path"]) for c in leaf),
             "leaves": len(leaf), "leaf_size_min": sizes[0], "leaf_size_median": sizes[len(sizes) // 2],
             "leaf_size_max": sizes[-1], "leaf_size_mean": sum(sizes) / len(sizes)}
 
 
-def flash_child_scores(decider, tree, questions, root_scores, cfg, child_top=10, batch=500, say=print):
-    """{parent index: {question index: probabilities over its children}} for every split parent among each
-    question's top child_top root categories; one shared context per parent (its children as options)."""
-    described = tree.get("stats", {}).get("label_kind") == "description"
-    header = cfg["headers"]["membership_described" if described else "membership"]
-    top = np.argsort(-np.asarray(root_scores), axis=1, kind="stable")[:, :child_top]
-    out = {}
-    split = [i for i, c in enumerate(tree["categories"]) if c.get("children")]
-    for n, i in enumerate(split, 1):
-        kids = tree["categories"][i]["children"]["categories"]
-        if len(kids) > cfg.get("max_options", 255):
-            raise ValueError(f"category {i}: {len(kids)} children, over max_options")
-        qi = [q for q in range(len(questions)) if i in top[q]]
-        if not qi:
+def _key(k):
+    return k if isinstance(k, tuple) else (k,)       # a root index stands for its path
+
+
+def node_scores(tree, root_scores, child_scores, upto=None):
+    """{path: [questions] P(path)} for every category down to depth upto (default: all): P(root category) from
+    root_scores, times P(child | parent) down the path. P(child | parent) is uniform where the children were not
+    asked; asked probabilities are renormalized over the children (they sum to ~1 already)."""
+    root = np.asarray(root_scores, dtype=np.float64)
+    asked = {_key(k): v for k, v in child_scores.items()}
+    cats, out, cond = categories_at(tree), {}, {}
+    for p in sorted(cats, key=lambda p: (len(p), p)):
+        if upto and len(p) > upto:
+            break
+        if len(p) == 1:
+            out[p] = root[:, p[0]]
             continue
-        opts = [Candidate(f"Category {j + 1}", k["label"]) for j, k in enumerate(kids)]
-        got = {}
-        for s in range(0, len(qi), batch):
-            part = qi[s:s + batch]
-            qs = [cfg["questions"]["route_choice"].format(query=questions[q]["text"]) for q in part]
-            res = decider.choices([SharedChoiceRequest(header, opts, qs)])
-            got.update(zip(part, (np.asarray(p, dtype=np.float64) for p in res.p[0])))
-        out[i] = got
-        say(f"  children of category {i} ({n}/{len(split)}): {len(kids)} options, {len(qi)} questions")
+        parent = p[:-1]
+        if parent not in cond:
+            n = len(kids_of(cats[parent]))
+            cond[parent] = c = np.full((len(root), n), 1.0 / n)
+            for q, pr in asked.get(parent, {}).items():
+                c[q] = pr / max(pr.sum(), 1e-12)
+        out[p] = out[parent] * cond[parent][:, p[-1]]
     return out
 
 
-def two_level_scores(tree, root_scores, child_scores):
-    """[questions, leaves] = P(parent) * P(child | parent); P(child | parent) is uniform where the children were not
-    asked. Child probabilities are renormalized over the children (they sum to ~1 already)."""
-    root = np.asarray(root_scores, dtype=np.float64)
-    cols = []
-    for i, c in enumerate(tree["categories"]):
-        kids = (c.get("children") or {}).get("categories")
-        if not kids:
-            cols.append(root[:, i:i + 1])
+def path_scores(tree, root_scores, child_scores):
+    """[questions, leaves] (leaves in leaves() order): the product of probabilities down each leaf's path. Sums to 1
+    over the leaves."""
+    s = node_scores(tree, root_scores, child_scores)
+    return np.stack([s[p] for p, c in categories_at(tree).items() if not has_children(c)], axis=1)
+
+
+def flash_child_scores(decider, tree, questions, root_scores, cfg, child_top=10, batch=500, say=print):
+    """{path: {question index: probabilities over its children}} for every split category, asked level by level:
+    at depth d, a split category's children are asked for the questions that rank it among their top child_top
+    categories of depth d by path score (depth 1: the root scores); one shared context per split category (its
+    children as options)."""
+    described = tree.get("stats", {}).get("label_kind") == "description"
+    header = cfg["headers"]["membership_described" if described else "membership"]
+    cats = categories_at(tree)
+    out = {}
+    for d in range(1, max(len(p) for p in cats)):
+        level = sorted(p for p in cats if len(p) == d)
+        split = [p for p in level if has_children(cats[p])]
+        if not split:
             continue
-        cond = np.full((len(root), len(kids)), 1.0 / len(kids))
-        for q, p in child_scores.get(i, {}).items():
-            cond[q] = p / max(p.sum(), 1e-12)
-        cols.append(root[:, i:i + 1] * cond)
-    return np.hstack(cols)
+        s = node_scores(tree, root_scores, out, upto=d)
+        top = np.argsort(-np.stack([s[p] for p in level], axis=1), axis=1, kind="stable")[:, :child_top]
+        col = {p: j for j, p in enumerate(level)}
+        for n, p in enumerate(split, 1):
+            kids = kids_of(cats[p])
+            if len(kids) > cfg.get("max_options", 255):
+                raise ValueError(f"category {list(p)}: {len(kids)} children, over max_options")
+            qi = [int(q) for q in np.flatnonzero((top == col[p]).any(axis=1))]
+            if not qi:
+                continue
+            opts = [Candidate(f"Category {j + 1}", k["label"]) for j, k in enumerate(kids)]
+            got = {}
+            for b in range(0, len(qi), batch):
+                part = qi[b:b + batch]
+                qs = [cfg["questions"]["route_choice"].format(query=questions[q]["text"]) for q in part]
+                res = decider.choices([SharedChoiceRequest(header, opts, qs)])
+                got.update(zip(part, (np.asarray(x, dtype=np.float64) for x in res.p[0])))
+            out[p] = got
+            say(f"  depth {d}, children of {list(p)} ({n}/{len(split)}): {len(kids)} options, {len(qi)} questions")
+    return out
 
 
 def child_accuracy(tree, questions, child_scores):
-    """Given a gold root category that was split and whose children were asked: share of (question, parent) pairs
-    where the top child holds the gold page."""
-    hits = total = 0
-    for i, got in child_scores.items():
-        kids = tree["categories"][i]["children"]["categories"]
+    """Given a split category that holds the gold page and whose children were asked: share of (question, category)
+    pairs where the top child holds the gold page, overall and by the split category's depth."""
+    cats = categories_at(tree)
+    by = {}
+    for path, got in child_scores.items():
+        kids = kids_of(cats[_key(path)])
+        d = by.setdefault(len(_key(path)), [0, 0])
         for q, p in got.items():
             pid = str(int(questions[q]["page_idx"]))
             gold = [j for j, k in enumerate(kids) if pid in k["members"]]
             if gold:
-                total += 1
-                hits += int(np.argmax(p)) in gold
-    return {"pairs": total, "top1": hits / total if total else None}
+                d[1] += 1
+                d[0] += int(np.argmax(p)) in gold
+    hits, total = sum(h for h, _ in by.values()), sum(t for _, t in by.values())
+    return {"pairs": total, "top1": hits / total if total else None,
+            "by_depth": {str(d): {"pairs": t, "top1": h / t if t else None} for d, (h, t) in sorted(by.items())}}

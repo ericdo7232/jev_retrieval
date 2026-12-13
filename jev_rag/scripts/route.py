@@ -5,6 +5,8 @@
                          | jev_round<n> (tree_round<n>.json: the jev tree after refinement round n; 0 = version 1)
                          | jev_split / embedding_split (PILOT_V3.md: large categories split a level down; routed over
                          the leaves, reusing the root's scores from routing/jev__flash-choice.json)
+                         | jev_split2r etc. (split_tree.py --from split2: leaves split again, any depth; routed the
+                         same way, level by level)
                          | embedding_flat_<suffix> (baseline_tree.py --match jev_<suffix>: flat k-means with as many
                          categories as that tree has leaves; e5 only, over Flash's 255 options)
                          | embedding_<suffix>_matched (split_tree.py --kmeans --match-leaves: k-means split to as many
@@ -17,7 +19,7 @@
   --root NAME            split trees, flash: the routed unsplit tree whose root scores are reused (default: jev or
                          embedding; a relabelled split tree takes its relabelled root, e.g. --root jev_e15)
   --child-top 10         split trees, flash: ask a split category's children only for questions that rank it
-                         in their top N root categories
+                         in their top N categories of its depth (depth 1: root categories; deeper: by path score)
   --questions N          the first N dev questions whose gold page is in the tree (default: all)
   --split dev            which question split; results of another split go to routing_<split>/ (e.g.
                          tune_confirm, the held-out check), so dev results are never mixed with them
@@ -44,7 +46,7 @@ from jev_rag.config import data_dir, load_config, splits_dir  # noqa: E402
 from jev_rag.data import read_split  # noqa: E402
 from jev_rag.route import (BUDGETS, KS, budget_recall, e5_scores, flash_scores, gold_categories,  # noqa: E402
                            gold_positions, mcnemar, summarize)
-from jev_rag.split import child_accuracy, flash_child_scores, leaves, two_level_scores  # noqa: E402
+from jev_rag.split import child_accuracy, flash_child_scores, leaves, path_scores  # noqa: E402
 from build_tree import apply_sets  # noqa: E402
 
 TREES = {"jev": "tree.json", "embedding": "embedding_tree.json", "embedding_hard": "embedding_tree_hard.json"}
@@ -89,7 +91,8 @@ def comparisons(names):
     """Paired tests in the table, (a, b) over the tree names present: every jev tree vs its matched embedding tree;
     jev_<s> vs embedding_<s>_matched (k-means split to as many leaves) and embedding_flat_<s> (flat k-means with as
     many categories; e5 only, over Flash's option limit); and between jev trees, each split tree vs
-    unsplit jev and jev_split<n> vs jev_split."""
+    unsplit jev and vs every split tree whose name it extends (jev_split2 vs jev_split; jev_split2r, split again
+    from split2, vs jev_split2 and jev_split)."""
     out = []
     for t in sorted(names):
         r = relabelled(t)
@@ -102,7 +105,8 @@ def comparisons(names):
         suffix = t[4:] if t.startswith("jev_") else None
         cands = [baseline_for(t)] + ([f"embedding_{suffix}_matched", f"embedding_flat_{suffix}"] if suffix else [])
         if t.startswith("jev_split"):
-            cands += ["jev", "jev_split" if t != "jev_split" else None]
+            cands += ["jev"] + sorted((u for u in names if u.startswith("jev_split") and u != t and t.startswith(u)),
+                                      key=len)
         out += [(t, b) for b in cands if b and b in names]
     seen = set()
     return [x for x in out if x[1] in names and not (x in seen or seen.add(x))]
@@ -241,7 +245,7 @@ def main():
                 raise SystemExit(f"{len(missing)} questions have no root scores in {root_file}")
             root_scores = np.array([by_id[q["id"]] for q in questions])
             child = flash_child_scores(decider, full, questions, root_scores, cfg["build"], args.child_top)
-            scores = two_level_scores(full, root_scores, child)
+            scores = path_scores(full, root_scores, child)
             extra = {"child_top": args.child_top, "root_scores": root_file.name,
                      "child_accuracy": child_accuracy(full, questions, child),
                      "child_questions": sum(len(v) for v in child.values())}

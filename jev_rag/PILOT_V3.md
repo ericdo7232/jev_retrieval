@@ -13,7 +13,8 @@ Recall at equal pages read (1 / 2 / 5 / 10%). Details in the sections below.
 3. **Richer labels help Flash on k-means trees (+2 to +5 points) but not on jev trees.** jev members were placed by Flash reading those very labels, so the labels already match how Flash routes; k-means members were never chosen against their labels, so 5 titles under-describe them. The earlier 5% win was partly the k-means tree's weaker labels.
 4. **Embedding routing beats Flash routing on every tree.** e5-centroid on matched k-means: 54.1 / 65.8 / 80.8 / 89.7; best Flash result: 45.3 / 58.9 / 75.1 / 81.5 (matched k-means, 15 titles). Richer labels closed a third to a half of this gap on k-means and none on jev, so what Flash sees explains part of it, not all.
 5. **Under embedding routing, k-means groups are better than jev's** at 1–2% (same count and mean size) and equal at 5–10%. The jev tree's edge exists only under Flash.
-6. **The DecisionRAG paper never tested this.** Checked against its full text (2026-12-07): e5 builds the tree only; every routing experiment uses Jev or GPT-5; no embedding router on the same tree and no hierarchical-retrieval baseline. Its win is end to end (Hit@1 65.4 vs dense 46.2); dense retrieval has higher recall@10 (87.2 vs 86.7) and contains the gold evidence more often in the top 100 (98.4% vs 94.0%). So our finding does not contradict the paper; it tests a comparison the paper left out.
+6. **k-means++-style seeding made the tree worse** (2026-12-09). Flash's P(None) does mark uncovered pages, but diverse pivots gave fewer, larger categories (111; 10 largest hold 41.3% vs 31.7%), and recall at equal pages read fell at every budget (Flash, jev: 22.1 / 29.2 / 65.2 / 79.8 vs v1's 25.3 / 47.9 / 70.5 / 85.0). Balanced sizes matter more than coverage.
+7. **The DecisionRAG paper never tested this.** Checked against its full text (2026-12-07): e5 builds the tree only; every routing experiment uses Jev or GPT-5; no embedding router on the same tree and no hierarchical-retrieval baseline. Its win is end to end (Hit@1 65.4 vs dense 46.2); dense retrieval has higher recall@10 (87.2 vs 86.7) and contains the gold evidence more often in the top 100 (98.4% vs 94.0%). So our finding does not contradict the paper; it tests a comparison the paper left out.
 
 **Open:** is the router gap Flash (4B) or decision-model routing itself (27B check)? Is the label ceiling reached (25 titles / `all_sentences` on the matched k-means tree)? Or reframe: embeddings to shortlist, the decision model to rank. To discuss with Kilian before more tuning.
 
@@ -218,7 +219,7 @@ Paired, 15 vs 5 titles: k-means trees better at every budget (matched: p ≤ 0.0
 - **With equally informative labels, the jev tree's lead under Flash shrinks to 10% only.** The earlier 5% win (74.7 vs 71.1) was partly the k-means tree's weaker labels; at 1–2% k-means now leads.
 - **Flash still trails e5-centroid by 5–8 points on both trees** (matched k-means: 45.3 / 58.9 / 75.1 / 81.5 vs 54.1 / 65.8 / 80.8 / 89.7). Richer labels closed about a third to a half of the gap on k-means and none on jev. So what Flash sees explains part of the router gap, not all of it.
 
-## k-means++ seeding (TODO J5e a; agreed 2026-12-08, built, not run)
+## k-means++ seeding (TODO J5e a; agreed 2026-12-08, ran 2026-12-09 as `pilot10k-pp`)
 
 **Idea:** random pivots land in proportion to density, so big topics get many pivots (which merge away) and rare topics get none (their pages fall into broad catch-all categories). Seed instead like k-means++, with Flash's "None" as the distance.
 
@@ -245,3 +246,61 @@ sbatch --dependency=afterok:$k slurm/route-e5.sub    --run pilot10k-pp --tree em
 ```
 
 Code: `Builder.seed_plusplus` in `src/jev_rag/build.py`, `build.seeding` in `config.yaml`; tests in `tests/test_build.py`.
+
+### Results (`pilot10k-pp` vs `pilot10k`, 2,000 dev questions, 2026-12-09; build job 718467)
+
+**P(None) carries signal.** The pages drawn as new pivots had P(None) 0.54 vs a mean of 0.30 in round 1, and 0.24 vs 0.05 in round 9; P(None) correlates 0.57–0.91 with 1 − P(top pivot). "None" was the top choice for 39% of sampled pages in round 1 and 10% in round 9, so coverage improved as intended.
+
+**But the categories are fewer and more uneven.**
+
+| | v1 `pilot10k` | `pilot10k-pp` |
+|---|---|---|
+| Categories | 126 | 111 |
+| Largest | 758 | 938 (Horror fiction), then 847 (Single (music)), 573 (Judy Garland) |
+| 10 largest hold | 31.7% | 41.3% |
+
+**Recall at equal pages read (1 / 2 / 5 / 10%):**
+
+| Router | Tree | v1 `pilot10k` | `pilot10k-pp` |
+|---|---|---|---|
+| flash-choice | jev | 25.3 / 47.9 / 70.5 / 85.0 | 22.1 / 29.2 / 65.2 / 79.8 |
+| flash-choice | k-means (same count) | 38.9 / 49.1 / 69.2 / 80.6 | 34.7 / 47.8 / 69.0 / 81.3 |
+| e5-centroid | jev | 25.6 / 44.8 / 73.2 / 86.7 | 23.2 / 29.2 / 66.7 / 79.9 |
+| e5-centroid | k-means (same count) | 45.8 / 57.5 / 75.9 / 86.7 | 42.6 / 56.5 / 75.4 / 86.2 |
+
+- k-means++ is worse than v1 at every budget, under both routers; worst at 2% (−18.7 under Flash), where the top category alone (3.3% of pages on average, vs 2.1% in v1) often does not fit.
+- Within the run, Flash on jev now loses to k-means at 1–5% (p ≤ 0.008) and ties at 10% (p = 0.22); in v1 it tied at 2–5% and won at 10%.
+- Counted by categories instead (recall@k), k-means++ looks better (Flash @1: 52.8 vs 49.0), only because its categories are bigger.
+- No paired test across runs (separate builds); the gaps at 2–10% are far larger than the within-run differences that reach significance. One build each, so build-to-build noise is not measured.
+
+**Reading.** Seeding did what it was built to do (cover rare topics), and that is the wrong target for recall at equal pages read. Random pivots land in proportion to density, which spreads the dense topics over many pivots; diverse pivots leave the dense topics (fiction, music singles) with few, and those become the largest categories. What matters here is balanced sizes, not coverage. This also argues against J5e (b), the leader algorithm, which targets coverage the same way (and resembles v2c, which also made fewer, larger categories). Not worth splitting this tree like split2: the split would have to undo a worse root.
+
+## Recursive splitting (TODO J5d; agreed 2026-12-12, built, not run)
+
+**Why:** split and split2 split the root's large categories once ("Depth: one extra level", Decisions above), so split2 still has leaves far over max_leaf = 218 (History of the United States 367, Drama 339, Can't Get You Out of My Head 300, Patrick Dempsey 226). Large leaves are what cost recall at 1–2% of pages read, where jev_split2 ties or trails matched k-means.
+
+**Method** (`split_tree.py --from split2 --name split2r`):
+- Start from `tree_split2.json` unchanged; every leaf still over max_leaf is split by the same `split_node` with split2's settings (max_leaf 218, r = members / 25, merge floor r / 2; all read from split2's stats).
+- New children over max_leaf are split again, down to 6 levels (in practice: until none remain).
+- Guard: a child that kept more than 90% of its parent's pages is not split again (the split did not take; repeating it recurses on nearly the same pages). Leftovers are listed in `stats.split.not_split` and printed.
+
+**Routing, level by level** (generalizes the two-level rule; with two levels it is the same):
+- leaf score = product of P(child | parent) down its path, P(root category) from `routing/jev__flash-choice.json`;
+- at each depth, a split category's children are asked for the questions that rank it among their top 10 categories of that depth by path score; otherwise its score is spread evenly over its children.
+- The level-2 questions are the same as jev_split2's (same root scores, same contexts), so jev_split2r vs jev_split2 isolates the extra levels.
+- `child_accuracy` is reported by depth.
+
+**Comparison:** jev_split2r vs k-means split to as many leaves (`--kmeans --match-leaves`, two levels: the k-means root is already even, so it needs no deeper levels to reach the same leaf size; memberships matched as before), and vs jev_split2. Watch 1–2% of pages read. Expect a modest change: only the few leaves over 218 (~4) are split. If it helps, a lower max_leaf (`--max-leaf 120`, new `--name`) splits more.
+
+Commands (from `jev_rag/`):
+
+```bash
+s=$(sbatch --parsable slurm/split-flash.sub --run pilot10k --from split2 --name split2r)
+k=$(sbatch --parsable --dependency=afterok:$s slurm/split-kmeans.sub --run pilot10k --name split2r --match-leaves)
+sbatch --dependency=afterok:$s slurm/route-flash.sub --run pilot10k --tree jev_split2r
+sbatch --dependency=afterok:$k slurm/route-flash.sub --run pilot10k --tree embedding_split2r_matched
+sbatch --dependency=afterok:$s slurm/route-e5.sub    --run pilot10k --tree jev_split2r
+sbatch --dependency=afterok:$k slurm/route-e5.sub    --run pilot10k --tree embedding_split2r_matched
+```
+
+Code: `split_jev` (`max_depth`), `categories_at`, `node_scores`, `path_scores` in `src/jev_rag/split.py`; `--from`, `--max-depth` in `scripts/split_tree.py`; tests in `tests/test_split.py` (`test_split_jev_recursive`, `test_leaves_and_scores_at_any_depth`, `test_route_script_three_levels_end_to_end`).
