@@ -407,3 +407,14 @@ def test_split_with_parent_context_and_barred_label_pages(fake):
     assert s["splits"] == len(big) and 0 < s["largest_share_mean"] <= 1 and s["keeps_parent_pivot"] == 0
     assert core_stats(plain)["splits"] == sum(1 for c in plain["categories"] if c.get("children"))
     assert core_stats(root) == {"splits": 0}
+
+
+def test_other_split_methods_pair_with_the_reference_split():
+    import importlib
+    sys.path.insert(0, str(ROOT / "scripts"))
+    route = importlib.import_module("route")
+    pairs = route.comparisons({"jev", "jev_split2", "jev_split2r", "jev_split2rc", "jev_split2t", "jev_split2t2"})
+    for x in [("jev_split2rc", "jev_split2r"), ("jev_split2t", "jev_split2r"), ("jev_split2t2", "jev_split2r"),
+              ("jev_split2t2", "jev_split2t"), ("jev_split2r", "jev_split2")]:
+        assert x in pairs
+    assert ("jev_split2", "jev_split2r") not in pairs and ("jev_split2r", "jev_split2r") not in pairs

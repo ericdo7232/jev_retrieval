@@ -92,6 +92,9 @@ def load_tree(run, name):
     return leaves(t) if is_split(t) else t
 
 
+REFERENCE_SPLIT = "jev_split2r"   # the split other split methods are compared with (PILOT_V3.md)
+
+
 def comparisons(names):
     """Paired tests in the table, (a, b) over the tree names present: every jev tree vs its matched embedding tree;
     jev_<s> vs embedding_<s>_matched (k-means split to as many leaves) and embedding_flat_<s> (flat k-means with as
@@ -115,6 +118,9 @@ def comparisons(names):
         if t.startswith("jev_split"):
             cands += ["jev"] + sorted((u for u in names if u.startswith("jev_split") and u != t and t.startswith(u)),
                                       key=len)
+            # every other split method vs the reference split (not its own sources: those pairs exist the other way)
+            if not REFERENCE_SPLIT.startswith(t) and not relabelled(t):
+                cands.append(REFERENCE_SPLIT)
         out += [(t, b) for b in cands if b and b in names]
     seen = set()
     return [x for x in out if x[1] in names and not (x in seen or seen.add(x))]

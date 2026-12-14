@@ -520,3 +520,30 @@ fk=$(sbatch --parsable --dependency=afterok:$ks slurm/route-flash.sub --run $R -
 ek=$(sbatch --parsable --dependency=afterok:$ks slurm/route-e5.sub --run $R --tree embedding_split2rc_matched_root100)
 sbatch --dependency=afterany:$f:$e:$fk:$ek slurm/collect.sub $R split2r split2rc -- --since 2026-12-14
 ```
+
+## LLM-proposed subcategories: option B for splits (agreed 2026-12-14, not run)
+
+**Why:** the proposal's option B ("small LLM categories", never built). In a split, Flash can only choose, so it cannot name the directions a category's pages differ in; told to set the shared topic aside it merged more (parent-aware prompts). A generative model asked for the subtopics of "Actor" names distinct ones by itself (by medium, era, country). The pages are still placed by Flash, and labels stay exemplar pages (LLM descriptions as labels hurt Flash: PILOT_V2.md v2d-0).
+
+**Design** (`src/jev_rag/propose.py`; per level, two jobs, since Flash and Qwen live in different environments):
+
+1. **Propose** (`scripts/propose_topics.py`, `slurm/propose.sub`; Qwen3-8B, greedy, thinking off; minutes): for every leaf over max_leaf, the LLM reads the category's label and 300 random members' titles and proposes up to b = size / 100 subcategories (3..30), each "Name: one sentence on which pages belong", distinct, similar in size, none covering the whole category, no "Other" (`build.proposer.prompt`). Written to `proposals_<name>.json` with the raw outputs.
+2. **Split** (`split_tree.py --proposals <name>`; Flash): each page picks among the proposed subcategories or "None" (`assign_topic`); then as split2r: exemplar labels (represent), merge (members test, floor = topics / 2), cleanup, final membership over every page ("None" pages included). Logged per split: topics, None share, pages per topic.
+3. **Next level:** children still over max_leaf are listed as "no proposal"; propose again from the new tree (`--from`) and split with `--from`.
+
+**Run:** `pilot30k-pp`, max_leaf 702 (as split2r), two levels (`split2t`, then `split2t2` from it), against jev_split2r (paired, same root; `route.py` now pairs every split method with jev_split2r), and the best k-means shape (100-category root) split to as many leaves. Note b = size / 100 gives ~7–17 subcategories per split vs split2r's ~29 children: shape changes too.
+
+```bash
+R=pilot30k-pp
+p1=$(sbatch --parsable slurm/propose.sub --run $R --name split2t --max-leaf-from pilot30k:split2r)
+s1=$(sbatch --parsable --dependency=afterok:$p1 slurm/split-flash.sub --run $R --name split2t --proposals split2t --floor-ratio 0.5)
+p2=$(sbatch --parsable --dependency=afterok:$s1 slurm/propose.sub --run $R --name split2t2 --from split2t)
+s2=$(sbatch --parsable --dependency=afterok:$p2 slurm/split-flash.sub --run $R --name split2t2 --from split2t --proposals split2t2 --floor-ratio 0.5)
+ks=$(sbatch --parsable --dependency=afterok:$s2 slurm/split-kmeans.sub --run $R --name split2t2 --match-leaves --kmeans-root root100)
+f=$(sbatch --parsable --dependency=afterok:$s2 slurm/route-flash.sub --run $R --tree jev_split2t2)
+e=$(sbatch --parsable --dependency=afterok:$s2 slurm/route-e5.sub --run $R --tree jev_split2t2)
+fk=$(sbatch --parsable --dependency=afterok:$ks slurm/route-flash.sub --run $R --tree embedding_split2t2_matched_root100)
+ek=$(sbatch --parsable --dependency=afterok:$ks slurm/route-e5.sub --run $R --tree embedding_split2t2_matched_root100)
+dg=$(sbatch --parsable --dependency=afterok:$s2 slurm/diagnose.sub $R:split2t $R:split2t2)
+sbatch --dependency=afterany:$f:$e:$fk:$ek:$dg slurm/collect.sub $R split2r split2rc split2t split2t2 -- --since 2026-12-14
+```

@@ -30,6 +30,22 @@ for n in "${names[@]}"; do                      # one at a time, so a missing tr
 done
 [ ${#names[@]} -gt 0 ] && echo "wrote $R/cores.txt"
 
+if ls "$JEV_DIR/runs/$run"/proposals_*.json >/dev/null 2>&1; then   # option B: the LLM's subcategories, readable
+  "$PY" - "$JEV_DIR/runs/$run" > "$R/proposals.txt" <<'EOF'
+import json, sys
+from pathlib import Path
+for f in sorted(Path(sys.argv[1]).glob("proposals_*.json")):
+    d = json.loads(f.read_text())
+    print(f"== {f.name} (from {d.get('from') or 'the root'}, max_leaf {d['max_leaf']}, {len(d['categories'])} categories)")
+    for c in d["categories"]:
+        print(f"\n{c['path']} {c['size']} pages, b {c['b']}: {c['label'][:100]}")
+        for t in c["topics"]:
+            print(f"   - {t[:160]}")
+    print()
+EOF
+  echo "wrote $R/proposals.txt"
+fi
+
 for kind in split-flash build-flash; do
   out="$R/${kind%-flash}_logs.txt"; : > "$out"
   # this run's logs only: they name its folder (".../runs/<run>/..." or ".../runs/<run>" at a line end;

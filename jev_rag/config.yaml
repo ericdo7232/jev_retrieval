@@ -34,6 +34,25 @@ build:
   represent_prompt: common        # common: the page most typical of the current members (v1 and v2b; best so far,
                                   # PILOT_V2.md) | general: the page on the broadest covering topic (v2a: worse)
   represent_sample: 255           # members shown when picking a cluster's representative (Flash: at most 255 options)
+  proposer:                       # PILOT_V3.md, "LLM-proposed subcategories" (option B for splits): Qwen3-8B names a
+                                  # category's subcategories (scripts/propose_topics.py), Flash places the pages
+                                  # (split_tree.py --proposals). b = size / pages_per_topic within min..max_topics
+    pages_per_topic: 100
+    min_topics: 3
+    max_topics: 30
+    sample_titles: 300            # random members' titles shown to the LLM
+    max_new_tokens: 1500
+    prompt: |-
+      The Wikipedia pages below all belong to one category of a search index:
+      {parent}
+
+      Divide this category into at most {b} subcategories so that a reader could tell from a page's title and first sentence which subcategory it belongs to. Make the subcategories distinct from each other and of similar size, and together covering the pages; do not propose a subcategory that covers the whole category, and do not propose "Other".
+
+      Output one subcategory per line, in the form
+      Name: one sentence saying which pages belong in it
+
+      Sample of the page titles:
+      {titles}
   contrastive:                    # PILOT_V3.md, "Contrastive labels": re-pick each cluster's pivot and exemplars among
                                   # its most typical members by typical x distinct^power (distinct: P(None) when the page
                                   # picks among the other clusters' labels), after assign and before the final membership.
@@ -74,6 +93,7 @@ build:
     represent_general: "Which page is about the most general topic that covers the other pages in this group?"
     represent_common: "Which page best represents what the pages in this group have in common?"
     candidates: 'Choose "None" if no other group is similar. Which other group covers the most similar topic to {label}?'
+    assign_topic: 'Choose "None" if no subcategory fits. Which subcategory does this page belong to? Page: {page}'
     contrast: 'Choose "None" if this page belongs to none of these groups. Which group does this page belong to? Page: {page}'
     separate: "Which group does this page belong to? Page: {page}"
     member: "Which of these pages is most similar in topic to this page? Page: {page}"
@@ -82,6 +102,7 @@ build:
     route_choice: "Which category most likely holds the page with the information needed to answer this question? Question: {query}"
   headers:
     assign: "Reference pages:"
+    assign_topic: "Subcategories of pages:"
     represent: "Pages in one group:"
     candidates: "Groups of pages, each shown by its most representative pages:"
     separate: "Two groups of pages, each shown by its most representative pages:"

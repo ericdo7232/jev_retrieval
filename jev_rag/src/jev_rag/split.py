@@ -56,14 +56,18 @@ MIN_SHRINK = 0.9   # a child over max_leaf is split again only if it holds at mo
 
 
 def split_jev(tree, decider, cfg, pages, max_leaf, log=None, say=print, pages_per_pivot=PAGES_PER_PIVOT,
-              floor_ratio=FLOOR_RATIO, max_depth=2, min_shrink=MIN_SHRINK, parent_context=False, bar_parent=False):
+              floor_ratio=FLOOR_RATIO, max_depth=2, min_shrink=MIN_SHRINK, parent_context=False, bar_parent=False,
+              proposals=None):
     """A copy of tree with every leaf larger than max_leaf split by split_node on its members, largest first. New
     children larger than max_leaf are split again, down to max_depth levels (2: the root's categories only, one
     extra level). A child that kept more than min_shrink of its parent is not split again (the split did not take,
     and repeating it would recurse on nearly the same pages); it is listed in stats.split.not_split, as are leaves
     left over max_leaf at max_depth. tree may already be split (e.g. split2): only its leaves are considered.
     parent_context: build the children with parent-aware prompts (child_settings). bar_parent: the category's own
-    exemplars (its label pages) may not become a child's pivot or exemplars."""
+    exemplars (its label pages) may not become a child's pivot or exemplars.
+    proposals: option B (propose.py): {path tuple: [topic, ...]}; only those leaves are split, each from its proposed
+    subcategories (merge floor = topics * floor_ratio); new children over max_leaf are listed as not split ("no
+    proposal": propose for them from this tree, then split again with --from)."""
     out = copy.deepcopy(tree)
     queue = sorted(((p, c) for p, c in categories_at(out).items() if not has_children(c) and c["size"] > max_leaf),
                    key=lambda pc: -pc[1]["size"])
@@ -74,20 +78,29 @@ def split_jev(tree, decider, cfg, pages, max_leaf, log=None, say=print, pages_pe
         if len(path) >= max_depth:
             not_split.append({"path": list(path), "size": c["size"], "reason": "max_depth"})
             continue
+        topics = None
+        if proposals is not None:
+            topics = proposals.get(tuple(path))
+            if not topics:
+                not_split.append({"path": list(path), "size": c["size"], "reason": "no proposal"})
+                continue
         ids = sorted(int(p) for p in c["members"])
         cc = child_settings(cfg, len(ids), pages_per_pivot, floor_ratio,
                             parent_label=c["label"] if parent_context else None)
+        if topics:
+            cc["merge"]["min_clusters"] = max(2, round(len(topics) * floor_ratio))
         b = Builder(decider, cc, pages, log)
         if bar_parent:
             b.barred = {int(x) for x in c["exemplars"]}
         log = b.log
-        child = b.split_node(ids)
+        child = b.split_node(ids, topics=topics)
         child["level"] = len(path) + 1
         child["stats"].update(r=cc["r"], min_clusters=cc["merge"]["min_clusters"], parent_context=parent_context,
                               barred=sorted(b.barred))
         c["children"] = child
         n += 1
-        say(f"  [{n}] depth {len(path)} {list(path)}: {len(ids)} pages, r {cc['r']} -> {len(child['categories'])} "
+        start = f"{len(topics)} proposed subcategories" if topics else f"r {cc['r']}"
+        say(f"  [{n}] depth {len(path)} {list(path)}: {len(ids)} pages, {start} -> {len(child['categories'])} "
             f"children, sizes {child['stats']['size_min']}/{child['stats']['size_median']}/"
             f"{child['stats']['size_max']} (largest child {child['stats']['size_max'] / len(ids):.0%} of the "
             f"parent): {c['label'][:80]}")
@@ -104,7 +117,7 @@ def split_jev(tree, decider, cfg, pages, max_leaf, log=None, say=print, pages_pe
     out["stats"] = {**out["stats"], "split": {**split_stats(out, max_leaf), "pages_per_pivot": pages_per_pivot,
                                               "floor_ratio": floor_ratio, "max_depth": max_depth,
                                               "parent_context": parent_context, "bar_parent": bar_parent,
-                                              "not_split": not_split}}
+                                              "not_split": not_split, "proposals": proposals is not None}}
     return out, log
 
 

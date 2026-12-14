@@ -95,7 +95,8 @@ class Builder:
         self._next_id = 0
         self.seed_stats = []
         self.contrast_stats = []
-        self.barred = set()  # pages that may not be pivots or exemplars (a split category's own label pages,
+        self.topic_stats = None
+        self.barred = set() # pages that may not be pivots or exemplars (a split category's own label pages,
                               # split_jev bar_parent), unless a cluster holds nothing else
 
     # ------------------------------------------------------------------ text
@@ -185,6 +186,27 @@ class Builder:
         for pid, row in zip(page_ids, p):
             groups.setdefault(max(range(len(row)), key=row.__getitem__), []).append(pid)
         return [self.new_cluster(groups[i]) for i in sorted(groups)]
+
+    def assign_topics(self, page_ids, topics):
+        """Option B (src/jev_rag/propose.py): each page picks among LLM-proposed subcategories ("Name: description")
+        or "None". Pages whose top choice is None join no group here; the final membership places them."""
+        opts = [Candidate(f"Subcategory {i + 1}", t) for i, t in enumerate(topics)]
+        opts.append(Candidate(NONE, "None of these subcategories fits this page."))
+        qs = [self.q["assign_topic"].format(page=self.page_text(pid)) for pid in page_ids]
+        (p,) = self.ask([SharedChoiceRequest(self.h["assign_topic"], opts, qs)], "assign_topic", [list(page_ids)])
+        groups, none = {}, 0
+        for pid, row in zip(page_ids, p):
+            j = max(range(len(row)), key=row.__getitem__)
+            if j == len(topics):
+                none += 1
+                continue
+            groups.setdefault(j, []).append(pid)
+        self.topic_stats = {"topics": list(topics), "none_share": none / max(1, len(page_ids)),
+                            "topic_sizes": [len(groups.get(j, [])) for j in range(len(topics))]}
+        print(f"  assign to {len(topics)} proposed subcategories: {len(groups)} used, None for "
+              f"{100 * self.topic_stats['none_share']:.0f}% of pages, sizes {sorted(map(len, groups.values()))}",
+              flush=True)
+        return [self.new_cluster(groups[j]) for j in sorted(groups)]
 
     def grow(self, page_ids, pivots):
         """PILOT_V2.md v2c: mini-batch growth. Every pivot starts a one-page cluster; the other pages, in random order
@@ -500,12 +522,20 @@ class Builder:
 
     # ------------------------------------------------------------------ one node
 
-    def split_node(self, page_ids, snapshots=None):
+    def split_node(self, page_ids, snapshots=None, topics=None):
         """Option A on one set of pages: returns the node's categories (pivot, exemplars, members with p).
-        snapshots: a list to collect the node after every refinement round (round 0 = version 1)."""
+        snapshots: a list to collect the node after every refinement round (round 0 = version 1).
+        topics: option B (propose.py): the first grouping comes from LLM-proposed subcategories instead of random
+        pivots; everything after is the same."""
         page_ids = sorted(page_ids)
         grow_stats = []
-        if (self.c.get("grow") or {}).get("batch", 0) > 0:
+        self.topic_stats = None
+        if topics:
+            clusters = self.assign_topics(page_ids, topics)
+            if not clusters:                              # every page said None: fall back to random pivots
+                clusters = self.assign(page_ids, self.seed(page_ids))
+            self.represent(clusters)
+        elif (self.c.get("grow") or {}).get("batch", 0) > 0:
             clusters, grow_stats = self.grow(page_ids, self.seed(page_ids))
             clusters = [c for c in clusters if c.members]
         else:
@@ -527,7 +557,8 @@ class Builder:
                          dropped_small=after_merge - after_cleanup, merge_rounds=rounds, refine_rounds=refine,
                          final_cleanup=final, **({"grow_batches": grow_stats} if grow_stats else {}),
                          **({"seeding": self.seed_stats} if self.seed_stats else {}),
-                         **({"contrast": self.contrast_stats} if self.contrast_stats else {}))
+                         **({"contrast": self.contrast_stats} if self.contrast_stats else {}),
+                         **({"proposed": self.topic_stats} if self.topic_stats else {}))
 
     def final_cleanup(self, page_ids, categories, members, flagged, objective):
         """Cleanup measured on the final sizes. cleanup() runs before the final membership pass, where every page

@@ -29,6 +29,9 @@ from jev_rag.config import data_dir, load_config  # noqa: E402
 from jev_rag.split import categories_at, child_settings, has_children, kids_of  # noqa: E402
 
 
+FIRST = ("assign", "assign_topic")     # a split's first grouping: random pivots, or proposed subcategories (option B)
+
+
 def segments(path):
     """The calls of each split, in order: a list of rows per split (a split starts at an assign row that follows a
     non-assign row)."""
@@ -36,7 +39,7 @@ def segments(path):
     with open(path) as f:
         for line in f:
             r = json.loads(line)
-            if r["step"] == "assign" and prev != "assign":
+            if r["step"] in FIRST and prev not in FIRST:
                 out.append([])
             if out:
                 out[-1].append(r)
@@ -50,10 +53,13 @@ def argmax(p):
 
 def replay(rows, stats, tau, min_size):
     """Groups (page sets) after assign, after merge and after cleanup, and the last membership's top choices."""
-    assign = [r for r in rows if r["step"] == "assign"]
+    assign = [r for r in rows if r["step"] in FIRST]
     groups = {}
     for r in assign:
-        groups.setdefault(argmax(r["p"]), set()).add(int(r["about"]))
+        j = argmax(r["p"])
+        if r["step"] == "assign_topic" and j == len(r["options"]) - 1:
+            continue                            # "None": in no group until the final membership
+        groups.setdefault(j, set()).add(int(r["about"]))
     clusters = [(i + 1, groups[k]) for i, k in enumerate(sorted(groups))]       # ids 1.. in pivot order, as assign
     after_assign = [set(m) for _, m in clusters]
     next_id = len(clusters)
@@ -122,7 +128,7 @@ def main():
     print(f"{'split':<14} {'pages':>5} {'groups':>13}  {'assign':>6} {'merge':>6} {'clean':>6} {'member':>6} "
           f"{'final':>6}  {'core from assign':>16} {'merge':>6}  label")
     for seg in segs:
-        n = len({int(r["about"]) for r in seg if r["step"] == "assign"})
+        n = len({int(r["about"]) for r in seg if r["step"] in FIRST})
         match = next((k for k, (_, c) in enumerate(todo) if len(c["members"]) == n), None)
         if match is None:
             print(f"  a logged split of {n} pages matches no split category; skipped")

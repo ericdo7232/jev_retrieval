@@ -12,6 +12,9 @@
   --parent-context  jev only (PILOT_V3.md, "Parent-aware child prompts"): build the children with the parent's label
                     in every header and questions about what is left beyond the shared topic (config parent_context)
   --bar-parent      jev only: a split category's own label pages may not become a child's pivot or label pages
+  --proposals NAME  jev only, option B (PILOT_V3.md, "LLM-proposed subcategories"): split the leaves that
+                    proposals_<NAME>.json (scripts/propose_topics.py) has subcategories for, starting from those
+                    subcategories instead of random pivots; its max_leaf and source tree (--from) must match
   --cores NAME ...  only print, for existing jev split trees (tree_<NAME>.json), how much of each split category its
                     largest child keeps and whether that child kept the parent's pivot; light, no GPU
   --max-depth N     levels the tree may reach (default 2, the root's categories split once as in split and split2;
@@ -90,6 +93,7 @@ def main():
     ap.add_argument("--max-depth", type=int)
     ap.add_argument("--parent-context", action="store_true")
     ap.add_argument("--bar-parent", action="store_true")
+    ap.add_argument("--proposals")
     ap.add_argument("--cores", nargs="+")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--backend")
@@ -110,7 +114,7 @@ def main():
         raise SystemExit("--kmeans-root goes with --kmeans --match-leaves")
     if args.kmeans_root and not args.kmeans_root.startswith("root"):
         raise SystemExit("--kmeans-root takes a root made by baseline_tree.py --k K, e.g. root25")
-    if args.kmeans and (args.parent_context or args.bar_parent):
+    if args.kmeans and (args.parent_context or args.bar_parent or args.proposals):
         raise SystemExit("--parent-context and --bar-parent are for the jev split")
     if args.source and args.kmeans:
         raise SystemExit("--from is for the jev split; for k-means use --kmeans --match-leaves --name <new name>")
@@ -156,10 +160,22 @@ def main():
         args.max_leaf = json.loads((data_dir() / "runs" / other / f"tree_{name}.json").read_text()
                                    )["stats"]["split"]["max_leaf"]
         print(f"max_leaf {args.max_leaf} from {args.max_leaf_from}", flush=True)
+    proposals = None
+    if args.proposals:
+        pr = json.loads((run / f"proposals_{args.proposals}.json").read_text())
+        if pr.get("from") != args.source:
+            raise SystemExit(f"proposals_{args.proposals}.json was made from {pr.get('from') or 'the root'}, not "
+                             f"{args.source or 'the root'}: use the same --from")
+        if args.max_leaf and args.max_leaf != pr["max_leaf"]:
+            raise SystemExit(f"--max-leaf {args.max_leaf} differs from the proposals' {pr['max_leaf']}")
+        args.max_leaf = pr["max_leaf"]
+        proposals = {tuple(r["path"]): r["topics"] for r in pr["categories"] if len(r["topics"]) >= 2}
+        print(f"proposals_{args.proposals}.json: subcategories for {len(proposals)} of {len(pr['categories'])} "
+              f"leaves", flush=True)
     max_leaf = args.max_leaf or src.get("max_leaf") or default_max_leaf(jev)
     ppp = args.pages_per_pivot or src.get("pages_per_pivot") or 50
     floor = args.floor_ratio or src.get("floor_ratio") or 0.25
-    depth = args.max_depth or (6 if args.source else 2)
+    depth = args.max_depth or (6 if args.source or proposals is not None else 2)
     from decision_rag.deciders import load_decider
     t0 = time.time()
     decider = load_decider(cfg, **({"backend": args.backend} if args.backend else {}))
@@ -173,7 +189,7 @@ def main():
           f"{'; parent label pages barred' if args.bar_parent else ''}", flush=True)
     tree, log = split_jev(jev, decider, cfg["build"], pages, max_leaf, say=lambda s: print(s, flush=True),
                           pages_per_pivot=ppp, floor_ratio=floor, max_depth=depth,
-                          parent_context=args.parent_context, bar_parent=args.bar_parent)
+                          parent_context=args.parent_context, bar_parent=args.bar_parent, proposals=proposals)
     seconds = time.time() - t1
     if args.source:
         tree["stats"]["split"]["from"] = {"tree": f"tree_{args.source}.json", "leaves": src["leaves"],
