@@ -144,6 +144,14 @@ def pilot_pages(splits, all_pages, total, seed):
     return sorted(gold | set(extra)), len(gold)
 
 
+def extend_pages(base, all_pages, total, seed):
+    """A bigger pilot that contains the old one: base plus random other pages up to `total` (seed), sorted. Every
+    question whose gold page is in base keeps it, so results on the two compare directly."""
+    base = set(base)
+    rest = sorted(set(all_pages) - base)
+    return sorted(base | set(random.Random(seed).sample(rest, max(0, min(total - len(base), len(rest))))))
+
+
 def write_split(path, questions):
     with open(path, "w") as f:
         for q in questions:

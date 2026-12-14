@@ -78,3 +78,12 @@ def test_write_and_read_split(tmp_path):
     data.write_split(tmp_path / "s.jsonl", [q])
     assert data.read_split(tmp_path / "s.jsonl") == [{"id": "t1", "text": "who wrote hey jude", "page_idx": 0,
                                                      "title": "Hey Jude", "gold_paragraphs": ["p0-1"]}]
+
+
+def test_extend_pages_is_a_superset():
+    from jev_rag.data import extend_pages
+    base = [3, 7, 11]
+    big = extend_pages(base, range(100), 20, seed=0)
+    assert len(big) == 20 and set(base) <= set(big) and big == sorted(big)
+    assert big == extend_pages(base, range(100), 20, seed=0)                  # fixed seed
+    assert extend_pages(base, range(5), 20, seed=0) == [0, 1, 2, 3, 4, 7, 11]  # capped by the corpus
