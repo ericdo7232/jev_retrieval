@@ -1,0 +1,22 @@
+#!/bin/bash
+# jev_rag (PILOT_V3.md, "Where the core forms"): where a split's big child forms, from its logged calls. CPU only.
+# Submit from jev_rag/ with RUN:NAME pairs; each writes results/RUN/diagnose_NAME.txt (in the repo, to push):
+#   sbatch slurm/diagnose.sub pilot10k:split2 pilot30k:split2r pilot30k-pp:split2r
+#SBATCH --job-name=jev-diagnose
+#SBATCH --partition=lil-interns
+#SBATCH --cpus-per-task=2
+#SBATCH --mem=24G
+#SBATCH --time=01:00:00
+#SBATCH --output=logs/%x-%j.out
+set -uo pipefail
+cd "${SLURM_SUBMIT_DIR:-$(pwd)}"
+source ../decision_rag/env.sh
+export JEV_DIR="${JEV_DIR:-$HOME/scratch/jev_rag}"
+mkdir -p logs
+for rn in "$@"; do
+  r=${rn%%:*}; n=${rn#*:}
+  mkdir -p "results/$r"
+  echo "== $r $n"
+  "$DRAG_DIR/.venv/bin/python" scripts/split_diagnose.py --run "$r" --name "$n" > "results/$r/diagnose_$n.txt" 2>&1 \
+    && echo "wrote results/$r/diagnose_$n.txt" || echo "FAILED: see results/$r/diagnose_$n.txt"
+done
