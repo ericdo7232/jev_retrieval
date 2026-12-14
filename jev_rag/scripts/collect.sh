@@ -32,7 +32,10 @@ done
 
 for kind in split-flash build-flash; do
   out="$R/${kind%-flash}_logs.txt"; : > "$out"
-  for f in $(ls -t logs/jev-$kind-*.out 2>/dev/null | head -3); do echo "== $f"; tail -n 40 "$f"; done > "$out"
+  # this run's logs only: they name its folder (".../runs/<run>/..." or ".../runs/<run>" at a line end;
+  # the "/" or line end keeps pilot30k apart from pilot30k-pp)
+  mine=$(ls -t logs/jev-$kind-*.out 2>/dev/null | xargs -r grep -lE "/runs/${run}(/|[[:space:]]*\$)" 2>/dev/null | head -3)
+  for f in $mine; do echo "== $f"; tail -n 40 "$f"; done > "$out"
   echo "wrote $out"
 done
 

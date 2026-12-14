@@ -11,6 +11,9 @@
                          categories as that tree has leaves; e5 only, over Flash's 255 options)
                          | embedding_<suffix>_matched (split_tree.py --kmeans --match-leaves: k-means split to as many
                          leaves, routed through two levels like the jev split)
+                         | embedding_root<K> (baseline_tree.py --k K: a k-means root of K categories) and
+                         embedding_<suffix>_matched_root<K> (split_tree.py --kmeans-root root<K>: that root split to
+                         as many leaves; flash reuses embedding_root<K>'s root scores, so route it first)
                          | <tree>_e<n> (relabel_tree.py: the same tree shown by n exemplars per category)
   --router flash         flash (GPU: slurm/route-flash.sub) | e5 (CPU: slurm/route-e5.sub; writes e5-label and
                          e5-centroid)
@@ -106,6 +109,9 @@ def comparisons(names):
             continue
         suffix = t[4:] if t.startswith("jev_") else None
         cands = [baseline_for(t)] + ([f"embedding_{suffix}_matched", f"embedding_flat_{suffix}"] if suffix else [])
+        if suffix:                                  # k-means trees of other shapes, same leaves (--kmeans-root)
+            cands += sorted((u for u in names if re.fullmatch(rf"embedding_{re.escape(suffix)}_matched_root\d+", u)),
+                            key=lambda u: int(u.rsplit("root", 1)[1]))
         if t.startswith("jev_split"):
             cands += ["jev"] + sorted((u for u in names if u.startswith("jev_split") and u != t and t.startswith(u)),
                                       key=len)
@@ -259,7 +265,8 @@ def main():
         if two_level:
             if args.method != "choice":
                 raise SystemExit("split trees are routed with --method choice")
-            root = args.root or args.tree.split('_')[0]                          # jev_split2 -> jev
+            # jev_split2 -> jev; a k-means split of another root (--kmeans-root) names its root in stats
+            root = args.root or full["stats"].get("split", {}).get("root_tree") or args.tree.split('_')[0]
             root_file = folder / f"{root}__{names[0]}.json"
             if not root_file.exists():
                 raise SystemExit(f"{root_file} missing: route the unsplit tree first (its root scores are reused)")

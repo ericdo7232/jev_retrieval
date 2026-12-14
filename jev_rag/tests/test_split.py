@@ -213,6 +213,43 @@ def test_split_tree_routes_with_a_given_root(tmp_path):
     assert res["root_scores"] == "jev_e3__flash-choice.json"
 
 
+def test_kmeans_shapes_pair_and_route_with_their_own_root(tmp_path):
+    import importlib
+    sys.path.insert(0, str(ROOT / "scripts"))
+    route = importlib.import_module("route")
+    names = {"jev", "embedding", "jev_split2r", "embedding_split2r_matched", "embedding_split2r_matched_root100",
+             "embedding_split2r_matched_root25", "embedding_root25", "embedding_split2_matched_root25"}
+    pairs = [p for p in route.comparisons(names) if p[0] == "jev_split2r"]
+    assert pairs == [("jev_split2r", "embedding_split2r_matched"), ("jev_split2r", "embedding_split2r_matched_root25"),
+                     ("jev_split2r", "embedding_split2r_matched_root100"), ("jev_split2r", "jev")]
+    assert route.tree_file("embedding_split2r_matched_root25") == "embedding_tree_split2r_matched_root25.json"
+
+    run = tmp_path / "jev" / "runs" / "t"
+    run.mkdir(parents=True)
+    (run / "embedding_tree.json").write_text(json.dumps(topic_tree()))
+    other = topic_tree()                                   # a different root: the split must use its scores
+    other["categories"] = other["categories"][:2] + [{**other["categories"][2], "id": 2}]
+    (run / "embedding_tree_root3.json").write_text(json.dumps(other))
+    shaped = split_topic_tree()
+    shaped["stats"] = {"split": {"root_tree": "embedding_root3"}}
+    (run / "embedding_tree_split_matched_root3.json").write_text(json.dumps(shaped))
+    splits = tmp_path / "splits"
+    splits.mkdir()
+    (splits / "nq_dev.jsonl").write_text("\n".join(json.dumps(q) for q in QUESTIONS))
+    env = {**os.environ, "JEV_DIR": str(tmp_path / "jev"), "JEV_SPLITS_DIR": str(splits)}
+    cmd = [sys.executable, "scripts/route.py", "--run", "t", "--backend", "fake"]
+    out = subprocess.run(cmd + ["--tree", "embedding"], cwd=ROOT, env=env, capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    early = subprocess.run(cmd + ["--tree", "embedding_split_matched_root3"], cwd=ROOT, env=env, capture_output=True,
+                           text=True)                      # embedding's scores exist, but not its own root's
+    assert early.returncode != 0 and "embedding_root3__flash-choice.json missing" in early.stderr
+    for tree in ("embedding_root3", "embedding_split_matched_root3"):
+        out = subprocess.run(cmd + ["--tree", tree], cwd=ROOT, env=env, capture_output=True, text=True)
+        assert out.returncode == 0, out.stderr
+    res = json.loads((run / "routing" / "embedding_split_matched_root3__flash-choice.json").read_text())
+    assert res["root_scores"] == "embedding_root3__flash-choice.json" and res["summary"]["categories"] == 4
+
+
 def deep_topic_tree():
     """split_topic_tree with its first child (pages {0, 1}) split again: {0} and {1}. Leaves: [0,0,0], [0,0,1],
     [0,1], [1], [2]."""

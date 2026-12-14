@@ -25,6 +25,11 @@
                     split to the same leaf size, wherever that gives 2+ children; children's overlap set so the mean
                     leaf size matches too), routed through two levels like the
                     jev split. Writes embedding_tree_<name>_matched.json (--tree embedding_<name>_matched)
+  --kmeans-root ROOT  with --kmeans --match-leaves: start from embedding_tree_<ROOT>.json (baseline_tree.py --k K
+                    makes root<K>) instead of the k-means tree with the jev root's count: k-means trees of other
+                    shapes with the same leaves (root25: ~25 x 24, root100: ~100 x 6 at 610 leaves). Writes
+                    embedding_tree_<name>_matched_<ROOT>.json (--tree embedding_<name>_matched_<ROOT>); routing
+                    reuses that root's scores (route embedding_<ROOT> first)
   --backend / --set as in build_tree.py (jev only)
 
 jev (GPU, slurm/split-flash.sub): every large category is rebuilt by split_node on its members with the current
@@ -77,6 +82,7 @@ def main():
     ap.add_argument("--max-leaf-from")
     ap.add_argument("--kmeans", action="store_true")
     ap.add_argument("--match-leaves", action="store_true")
+    ap.add_argument("--kmeans-root")
     ap.add_argument("--name", default="split")
     ap.add_argument("--pages-per-pivot", type=float)
     ap.add_argument("--floor-ratio", type=float)
@@ -100,13 +106,18 @@ def main():
         raise SystemExit("--name must start with 'split' (split, split2, ...)")
     if args.match_leaves and not args.kmeans:
         raise SystemExit("--match-leaves goes with --kmeans")
+    if args.kmeans_root and not (args.kmeans and args.match_leaves):
+        raise SystemExit("--kmeans-root goes with --kmeans --match-leaves")
+    if args.kmeans_root and not args.kmeans_root.startswith("root"):
+        raise SystemExit("--kmeans-root takes a root made by baseline_tree.py --k K, e.g. root25")
     if args.kmeans and (args.parent_context or args.bar_parent):
         raise SystemExit("--parent-context and --bar-parent are for the jev split")
     if args.source and args.kmeans:
         raise SystemExit("--from is for the jev split; for k-means use --kmeans --match-leaves --name <new name>")
     if args.source == args.name:
         raise SystemExit("--from and --name must differ (the source tree is kept)")
-    out = run / (f"embedding_tree_{args.name}{'_matched' if args.match_leaves else ''}.json" if args.kmeans
+    shape = f"_{args.kmeans_root}" if args.kmeans_root else ""
+    out = run / (f"embedding_tree_{args.name}{'_matched' if args.match_leaves else ''}{shape}.json" if args.kmeans
                  else f"tree_{args.name}.json")
     if out.exists():
         raise SystemExit(f"{out} exists; delete it to redo the split")
@@ -115,7 +126,7 @@ def main():
     if args.kmeans:
         js = json.loads((run / f"tree_{args.name}.json").read_text())["stats"]["split"]
         max_leaf = args.max_leaf or js["max_leaf"]
-        tree = json.loads((run / "embedding_tree.json").read_text())
+        tree = json.loads((run / f"embedding_tree{shape}.json").read_text())
         built = json.loads((run / "run.json").read_text())["build"]   # the root's label settings
         from decision_rag.config import nq_dir
         x_all = np.load(nq_dir() / "page_embeddings.npy", mmap_mode="r")
@@ -125,8 +136,13 @@ def main():
                                 js["leaf_size_mean"], seed=args.seed,
                                 leaves_target=js["leaves"] if args.match_leaves else None,
                                 memberships_target=js["leaves"] * js["leaf_size_mean"] if args.match_leaves else None)
+        if args.kmeans_root:          # routing reuses this root's scores (route.py reads root_tree)
+            out_tree["stats"]["split"]["root_tree"] = f"embedding_{args.kmeans_root}"
         report({"stats": {"split": js}}, "jev split")
         report(out_tree, "k-means split")
+        split_kids = [len(c["children"]["categories"]) for c in out_tree["categories"] if c.get("children")]
+        print(f"k-means root {len(tree['categories'])} categories, {len(split_kids)} split, "
+              f"{sum(split_kids) / max(1, len(split_kids)):.1f} children each")
         out.write_text(json.dumps(out_tree, indent=1))
         print(f"wrote {out}")
         return

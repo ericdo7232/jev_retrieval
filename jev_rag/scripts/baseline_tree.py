@@ -7,6 +7,9 @@ format, and by default the same memberships per page. Run with slurm/baseline.su
   --match TREE   flat k-means matched to another jev tree instead (e.g. jev_split2: a split tree, read as its leaves):
                  k = its number of leaves and the same memberships per page over its leaves. Writes
                  embedding_tree_flat_<suffix>.json (routed as --tree embedding_flat_<suffix>), PILOT_V3.md
+  --k K          a k-means root of K categories instead of the jev root's count (same pages and memberships per page
+                 as the jev root): a starting point for k-means trees of other shapes (split_tree.py --kmeans
+                 --match-leaves --kmeans-root rootK). Writes embedding_tree_root<K>.json (--tree embedding_root<K>)
 
 Embeddings: decision_rag's $DRAG_DIR/data/nq/page_embeddings.npy (e5-base-v2, "Title. First sentence.", row =
 page_idx), computed by its hierarchy step.
@@ -33,7 +36,10 @@ def main():
     ap.add_argument("--hard", action="store_true")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--match")
+    ap.add_argument("--k", type=int)
     args = ap.parse_args()
+    if args.k and (args.match or args.hard):
+        raise SystemExit("--k goes without --match and --hard")
     run = data_dir() / "runs" / args.run
     jev = json.loads((run / "tree.json").read_text())
     built = json.loads((run / "run.json").read_text())["build"]   # the jev tree's own label settings
@@ -46,7 +52,11 @@ def main():
         name = f"embedding_tree_flat_{suffix}.json"
 
     ids = sorted({int(p) for c in jev["categories"] for p in c["members"]})
-    k = len(jev["categories"])
+    k = args.k or len(jev["categories"])
+    if args.k:
+        name = f"embedding_tree_root{args.k}.json"
+        if (run / name).exists():
+            raise SystemExit(f"{run / name} exists; delete it to rebuild")
     mpp = sum(len(c["members"]) for c in jev["categories"]) / len(ids)
     target = 1.0 if args.hard else mpp
     m = built["overlap"]["m"]
@@ -62,7 +72,7 @@ def main():
     (run / name).write_text(json.dumps(node, indent=1))
     s = node["stats"]
     js = sorted(len(c["members"]) for c in jev["categories"])
-    print(f"pages {len(ids)}, k {k} ({args.match or 'jev'} categories)")
+    print(f"pages {len(ids)}, k {k} ({'--k' if args.k else (args.match or 'jev') + ' categories'})")
     print(f"embedding: sizes {s['size_min']}/{s['size_median']}/{s['size_max']}, memberships/page "
           f"{s['memberships_per_page']:.2f}, empty clusters {s['empty_clusters']}")
     print(f"jev:       sizes {js[0]}/{js[len(js) // 2]}/{js[-1]}, memberships/page {mpp:.2f}")
