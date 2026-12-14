@@ -1,4 +1,4 @@
-# scripts/route.py --run pilot10k --table (2026-12-13 13:42)
+# scripts/route.py --run pilot10k --table (2026-12-13 22:20)
 
 recall@k (share of pages kept by the top k categories), pilot10k, routing:
 router         tree                       n  cats            @1            @3            @5           @10  med rank
@@ -8,11 +8,15 @@ e5-centroid    embedding_qwen          2000   126  49.1 ( 1.3%)  69.7 ( 3.6%)  7
 e5-centroid    embedding_split         2000   132  47.1 ( 1.2%)  68.4 ( 3.3%)  77.1 ( 5.3%)  86.1 (10.1%)       2.0
 e5-centroid    embedding_split2        2000   135  47.2 ( 1.1%)  68.0 ( 3.2%)  76.6 ( 5.2%)  85.5 ( 9.9%)       2.0
 e5-centroid    embedding_split2_matched  2000   269  44.0 ( 0.6%)  62.1 ( 1.7%)  71.0 ( 2.6%)  80.8 ( 5.0%)       2.0
+e5-centroid    embedding_split2pc_matched  2000   206  44.3 ( 0.7%)  63.3 ( 2.0%)  72.2 ( 3.3%)  82.4 ( 6.2%)       2.0
+e5-centroid    embedding_split2pcb_matched  2000   207  44.2 ( 0.7%)  63.2 ( 2.1%)  71.9 ( 3.3%)  82.2 ( 6.2%)       2.0
 e5-centroid    embedding_split2r_matched  2000   309  44.2 ( 0.5%)  62.6 ( 1.5%)  70.5 ( 2.4%)  80.0 ( 4.4%)       2.0
 e5-centroid    jev                     2000   126  48.9 ( 2.1%)  72.2 ( 5.1%)  81.8 ( 7.7%)  91.0 (13.7%)       2.0
 e5-centroid    jev_qwen                2000   126  48.9 ( 2.1%)  72.2 ( 5.1%)  81.8 ( 7.7%)  91.0 (13.7%)       2.0
 e5-centroid    jev_split               2000   182  44.4 ( 1.2%)  67.5 ( 3.4%)  77.3 ( 5.3%)  87.7 ( 9.5%)       2.0
 e5-centroid    jev_split2              2000   269  45.4 ( 0.9%)  66.9 ( 2.5%)  76.3 ( 4.0%)  86.0 ( 7.3%)       2.0
+e5-centroid    jev_split2pc            2000   205  48.0 ( 1.5%)  70.3 ( 3.6%)  79.0 ( 5.4%)  88.5 ( 9.7%)       2.0
+e5-centroid    jev_split2pcb           2000   207  45.5 ( 1.3%)  69.1 ( 3.4%)  77.8 ( 5.2%)  88.4 ( 9.4%)       2.0
 e5-centroid    jev_split2r             2000   309  44.5 ( 0.8%)  65.3 ( 2.2%)  74.4 ( 3.4%)  84.1 ( 6.4%)       2.0
 e5-label       embedding               2000   126  37.9 ( 1.2%)  59.4 ( 3.4%)  70.2 ( 5.5%)  82.4 (10.5%)       2.0
 e5-label       embedding_flat_split2   2000   269  38.6 ( 0.6%)  59.6 ( 1.9%)  67.7 ( 3.0%)  77.7 ( 5.6%)       2.0
@@ -20,11 +24,15 @@ e5-label       embedding_qwen          2000   126  35.4 ( 1.0%)  57.6 ( 3.1%)  6
 e5-label       embedding_split         2000   132  37.2 ( 1.1%)  58.1 ( 3.3%)  68.9 ( 5.3%)  81.5 (10.0%)       2.0
 e5-label       embedding_split2        2000   135  37.6 ( 1.1%)  58.1 ( 3.2%)  68.5 ( 5.1%)  80.7 ( 9.8%)       2.0
 e5-label       embedding_split2_matched  2000   269  35.0 ( 0.6%)  56.8 ( 1.7%)  66.0 ( 2.7%)  76.3 ( 5.3%)       3.0
+e5-label       embedding_split2pc_matched  2000   206  36.4 ( 0.7%)  56.0 ( 2.1%)  66.2 ( 3.4%)  77.2 ( 6.6%)       3.0
+e5-label       embedding_split2pcb_matched  2000   207  36.2 ( 0.8%)  56.0 ( 2.2%)  66.7 ( 3.5%)  77.6 ( 6.7%)       3.0
 e5-label       embedding_split2r_matched  2000   309  35.2 ( 0.5%)  56.5 ( 1.5%)  65.2 ( 2.5%)  75.8 ( 4.7%)       3.0
 e5-label       jev                     2000   126  25.2 ( 1.3%)  45.5 ( 3.4%)  56.7 ( 5.2%)  69.7 ( 9.5%)       4.0
 e5-label       jev_qwen                2000   126  31.4 ( 1.5%)  55.5 ( 3.8%)  66.4 ( 5.7%)  78.8 (10.0%)       3.0
 e5-label       jev_split               2000   182  24.6 ( 1.0%)  41.9 ( 2.7%)  51.2 ( 4.4%)  64.8 ( 8.0%)       5.0
 e5-label       jev_split2              2000   269  24.3 ( 0.6%)  40.7 ( 1.7%)  49.2 ( 2.7%)  61.9 ( 5.0%)       6.0
+e5-label       jev_split2pc            2000   205  25.9 ( 0.8%)  44.3 ( 2.2%)  53.7 ( 3.5%)  67.4 ( 6.4%)       5.0
+e5-label       jev_split2pcb           2000   207  24.7 ( 0.9%)  44.0 ( 2.3%)  53.5 ( 3.7%)  65.3 ( 6.8%)       5.0
 e5-label       jev_split2r             2000   309  25.0 ( 0.6%)  40.3 ( 1.6%)  49.8 ( 2.5%)  61.9 ( 4.6%)       6.0
 flash-binary   embedding               2000   126  34.4 ( 1.3%)  56.9 ( 3.6%)  67.7 ( 5.8%)  79.5 (11.1%)       3.0
 flash-binary   jev                     2000   126  32.1 ( 1.6%)  55.5 ( 4.4%)  67.4 ( 6.7%)  80.0 (11.9%)       3.0
@@ -35,6 +43,8 @@ flash-choice   embedding_split         2000   132  39.0 ( 1.1%)  59.6 ( 3.3%)  7
 flash-choice   embedding_split2        2000   135  38.9 ( 1.1%)  59.2 ( 3.2%)  70.0 ( 5.2%)  80.8 (10.1%)       2.0
 flash-choice   embedding_split2_matched  2000   269  30.9 ( 0.6%)  51.3 ( 1.7%)  60.7 ( 2.8%)  72.4 ( 5.4%)       3.0
 flash-choice   embedding_split2_matched_e15  2000   269  37.1 ( 0.6%)  56.6 ( 1.7%)  66.0 ( 2.8%)  76.0 ( 5.4%)       3.0
+flash-choice   embedding_split2pc_matched  2000   206  33.8 ( 0.7%)  54.0 ( 2.1%)  64.1 ( 3.4%)  75.6 ( 6.6%)       3.0
+flash-choice   embedding_split2pcb_matched  2000   207  34.2 ( 0.8%)  54.3 ( 2.1%)  64.3 ( 3.4%)  75.8 ( 6.7%)       3.0
 flash-choice   embedding_split2r_matched  2000   309  30.2 ( 0.5%)  49.6 ( 1.5%)  59.3 ( 2.5%)  71.1 ( 4.8%)       4.0
 flash-choice   jev                     2000   126  49.0 ( 2.1%)  72.7 ( 5.3%)  80.8 ( 8.1%)  90.2 (14.8%)       2.0
 flash-choice   jev_e15                 2000   126  49.6 ( 2.1%)  72.2 ( 5.3%)  80.8 ( 8.1%)  89.3 (14.8%)       2.0
@@ -42,6 +52,8 @@ flash-choice   jev_qwen                2000   126  36.5 ( 1.8%)  61.7 ( 4.7%)  7
 flash-choice   jev_split               2000   182  44.2 ( 1.3%)  66.5 ( 3.5%)  74.0 ( 5.4%)  84.3 ( 9.8%)       2.0
 flash-choice   jev_split2              2000   269  42.2 ( 1.1%)  63.8 ( 2.9%)  72.9 ( 4.5%)  81.8 ( 8.2%)       2.0
 flash-choice   jev_split2_e15          2000   269  44.4 ( 1.1%)  64.6 ( 3.0%)  73.0 ( 4.6%)  81.8 ( 8.3%)       2.0
+flash-choice   jev_split2pc            2000   205  42.4 ( 1.3%)  64.6 ( 3.5%)  73.4 ( 5.4%)  83.0 ( 9.7%)       2.0
+flash-choice   jev_split2pcb           2000   207  42.0 ( 1.4%)  63.7 ( 3.6%)  72.5 ( 5.5%)  82.6 ( 9.8%)       2.0
 flash-choice   jev_split2r             2000   309  42.0 ( 1.0%)  63.1 ( 2.7%)  71.7 ( 4.2%)  80.4 ( 7.7%)       2.0
 
 paired (same questions, same router): first tree only / second tree only, McNemar p
@@ -80,6 +92,33 @@ paired (same questions, same router): first tree only / second tree only, McNema
   flash-choice   jev_split2_e15 vs embedding_split2_matched_e15 n=2000  @1: 497/353 p=0.000  @3: 471/311 p=0.000  @5: 422/281 p=0.000  @10: 329/214 p=0.000
   flash-choice   jev_split2_e15 vs jev                  n=2000  @1: 134/228 p=0.000  @3: 78/240 p=0.000  @5: 55/209 p=0.000  @10: 33/202 p=0.000
   flash-choice   jev_split2_e15 vs jev_split            n=2000  @1: 169/166 p=0.913  @3: 130/169 p=0.028  @5: 116/134 p=0.282  @10: 85/135 p=0.001
+  e5-centroid    jev_split2pc vs embedding_split2pc_matched n=2000  @1: 424/350 p=0.009  @3: 378/237 p=0.000  @5: 323/186 p=0.000  @10: 248/125 p=0.000
+  e5-label       jev_split2pc vs embedding_split2pc_matched n=2000  @1: 261/473 p=0.000  @3: 281/516 p=0.000  @5: 255/506 p=0.000  @10: 215/411 p=0.000
+  flash-choice   jev_split2pc vs embedding_split2pc_matched n=2000  @1: 515/343 p=0.000  @3: 514/302 p=0.000  @5: 442/258 p=0.000  @10: 356/207 p=0.000
+  e5-centroid    jev_split2pc vs jev                  n=2000  @1: 127/145 p=0.303  @3: 86/122 p=0.015  @5: 40/96 p=0.000  @10: 8/57 p=0.000
+  e5-label       jev_split2pc vs jev                  n=2000  @1: 193/180 p=0.534  @3: 186/210 p=0.248  @5: 167/227 p=0.003  @10: 140/185 p=0.015
+  flash-choice   jev_split2pc vs jev                  n=2000  @1: 12/146 p=0.000  @3: 11/172 p=0.000  @5: 7/155 p=0.000  @10: 7/151 p=0.000
+  e5-centroid    jev_split2pc vs jev_split            n=2000  @1: 223/150 p=0.000  @3: 163/105 p=0.000  @5: 107/74 p=0.017  @10: 58/41 p=0.107
+  e5-label       jev_split2pc vs jev_split            n=2000  @1: 223/198 p=0.242  @3: 260/211 p=0.027  @5: 251/202 p=0.024  @10: 201/148 p=0.005
+  flash-choice   jev_split2pc vs jev_split            n=2000  @1: 51/88 p=0.002  @3: 55/93 p=0.002  @5: 63/75 p=0.349  @10: 54/79 p=0.037
+  e5-centroid    jev_split2pc vs jev_split2           n=2000  @1: 230/178 p=0.011  @3: 186/117 p=0.000  @5: 130/77 p=0.000  @10: 89/37 p=0.000
+  e5-label       jev_split2pc vs jev_split2           n=2000  @1: 210/180 p=0.142  @3: 260/188 p=0.001  @5: 273/184 p=0.000  @10: 252/141 p=0.000
+  flash-choice   jev_split2pc vs jev_split2           n=2000  @1: 81/79 p=0.937  @3: 94/77 p=0.221  @5: 96/86 p=0.505  @10: 87/62 p=0.049
+  e5-centroid    jev_split2pcb vs embedding_split2pcb_matched n=2000  @1: 398/374 p=0.408  @3: 366/249 p=0.000  @5: 315/195 p=0.000  @10: 251/126 p=0.000
+  e5-label       jev_split2pcb vs embedding_split2pcb_matched n=2000  @1: 264/495 p=0.000  @3: 301/542 p=0.000  @5: 251/515 p=0.000  @10: 200/446 p=0.000
+  flash-choice   jev_split2pcb vs embedding_split2pcb_matched n=2000  @1: 506/349 p=0.000  @3: 504/315 p=0.000  @5: 443/280 p=0.000  @10: 348/213 p=0.000
+  e5-centroid    jev_split2pcb vs jev                  n=2000  @1: 122/191 p=0.000  @3: 73/134 p=0.000  @5: 39/118 p=0.000  @10: 17/69 p=0.000
+  e5-label       jev_split2pcb vs jev                  n=2000  @1: 200/210 p=0.657  @3: 225/256 p=0.171  @5: 206/270 p=0.004  @10: 160/246 p=0.000
+  flash-choice   jev_split2pcb vs jev                  n=2000  @1: 11/151 p=0.000  @3: 5/184 p=0.000  @5: 14/180 p=0.000  @10: 4/157 p=0.000
+  e5-centroid    jev_split2pcb vs jev_split            n=2000  @1: 202/180 p=0.283  @3: 139/106 p=0.041  @5: 93/83 p=0.498  @10: 57/43 p=0.193
+  e5-label       jev_split2pcb vs jev_split            n=2000  @1: 222/220 p=0.962  @3: 262/220 p=0.062  @5: 241/196 p=0.035  @10: 195/183 p=0.572
+  flash-choice   jev_split2pcb vs jev_split            n=2000  @1: 62/105 p=0.001  @3: 56/112 p=0.000  @5: 65/95 p=0.022  @10: 52/86 p=0.005
+  e5-centroid    jev_split2pcb vs jev_split2           n=2000  @1: 202/201 p=1.000  @3: 165/121 p=0.011  @5: 124/94 p=0.049  @10: 90/41 p=0.000
+  e5-label       jev_split2pcb vs jev_split2           n=2000  @1: 222/215 p=0.774  @3: 279/214 p=0.004  @5: 281/196 p=0.000  @10: 237/167 p=0.001
+  flash-choice   jev_split2pcb vs jev_split2           n=2000  @1: 86/90 p=0.821  @3: 99/100 p=1.000  @5: 82/90 p=0.594  @10: 92/76 p=0.247
+  e5-centroid    jev_split2pcb vs jev_split2pc         n=2000  @1: 143/194 p=0.006  @3: 91/116 p=0.095  @5: 59/82 p=0.064  @10: 34/37 p=0.813
+  e5-label       jev_split2pcb vs jev_split2pc         n=2000  @1: 204/227 p=0.289  @3: 208/215 p=0.771  @5: 194/198 p=0.880  @10: 158/199 p=0.034
+  flash-choice   jev_split2pcb vs jev_split2pc         n=2000  @1: 77/83 p=0.693  @3: 75/93 p=0.190  @5: 75/93 p=0.190  @10: 68/77 p=0.507
   e5-centroid    jev_split2r  vs embedding_split2r_matched n=2000  @1: 385/378 p=0.828  @3: 330/277 p=0.035  @5: 296/217 p=0.001  @10: 229/146 p=0.000
   e5-label       jev_split2r  vs embedding_split2r_matched n=2000  @1: 271/475 p=0.000  @3: 249/574 p=0.000  @5: 246/555 p=0.000  @10: 210/488 p=0.000
   flash-choice   jev_split2r  vs embedding_split2r_matched n=2000  @1: 524/289 p=0.000  @3: 545/276 p=0.000  @5: 500/252 p=0.000  @10: 389/203 p=0.000
@@ -101,11 +140,15 @@ e5-centroid    embedding_qwen                45.8        57.5        75.9       
 e5-centroid    embedding_split               47.6        57.5        75.9        86.7                 1.37%
 e5-centroid    embedding_split2              48.2        57.5        76.2        86.6                 1.35%
 e5-centroid    embedding_split2_matched        54.1        65.8        80.8        89.7                 0.86%
+e5-centroid    embedding_split2pc_matched        49.1        62.5        79.8        88.8                 1.04%
+e5-centroid    embedding_split2pcb_matched        48.9        62.6        79.3        88.6                 1.06%
 e5-centroid    embedding_split2r_matched        56.8        67.3        81.7        90.1                 0.78%
 e5-centroid    jev                           25.6        44.8        73.2        86.7                 2.53%
 e5-centroid    jev_qwen                      25.6        44.8        73.2        86.7                 2.53%
 e5-centroid    jev_split                     37.1        55.1        76.4        89.2                 1.59%
 e5-centroid    jev_split2                    46.3        62.0        79.8        90.0                 1.07%
+e5-centroid    jev_split2pc                  37.2        56.2        78.0        88.3                 1.47%
+e5-centroid    jev_split2pcb                 38.4        58.2        76.4        88.8                 1.58%
 e5-centroid    jev_split2r                   48.4        63.0        81.2        90.4                 1.03%
 e5-label       embedding                     37.1        47.8        68.2        81.7                 2.25%
 e5-label       embedding_flat_split2         46.9        60.3        76.0        86.0                 1.19%
@@ -113,11 +156,15 @@ e5-label       embedding_qwen                36.0        48.1        67.5       
 e5-label       embedding_split               38.0        47.9        68.7        81.7                 2.23%
 e5-label       embedding_split2              38.8        48.2        68.5        81.2                 2.21%
 e5-label       embedding_split2_matched        46.2        59.3        76.0        85.0                 1.24%
+e5-label       embedding_split2pc_matched        40.9        54.5        72.5        83.5                 1.63%
+e5-label       embedding_split2pcb_matched        40.2        54.3        72.7        83.6                 1.66%
 e5-label       embedding_split2r_matched        48.4        61.2        76.4        85.9                 1.10%
 e5-label       jev                           18.4        31.1        55.1        71.3                 4.17%
 e5-label       jev_qwen                      20.0        36.2        64.1        78.3                 3.36%
 e5-label       jev_split                     23.4        37.0        54.1        69.8                 4.27%
 e5-label       jev_split2                    31.9        44.5        61.3        75.0                 2.78%
+e5-label       jev_split2pc                  27.5        42.6        61.4        75.3                 3.10%
+e5-label       jev_split2pcb                 26.0        41.8        59.2        72.2                 3.10%
 e5-label       jev_split2r                   33.1        45.6        62.6        75.2                 2.56%
 flash-binary   embedding                     34.2        41.8        64.6        78.8                 2.58%
 flash-binary   jev                           18.4        34.8        57.6        75.8                 3.33%
@@ -128,6 +175,8 @@ flash-choice   embedding_split               40.5        48.9        69.3       
 flash-choice   embedding_split2              40.5        49.0        69.3        80.8                 2.11%
 flash-choice   embedding_split2_matched        40.0        54.1        71.1        79.4                 1.64%
 flash-choice   embedding_split2_matched_e15        45.3        58.9        75.1        81.5                 1.27%
+flash-choice   embedding_split2pc_matched        38.2        53.7        71.7        80.8                 1.72%
+flash-choice   embedding_split2pcb_matched        38.4        53.8        71.5        80.7                 1.73%
 flash-choice   embedding_split2r_matched        41.9        55.4        71.8        79.9                 1.56%
 flash-choice   jev                           25.3        47.9        70.5        85.0                 2.12%
 flash-choice   jev_e15                       27.5        45.9        70.8        84.5                 2.31%
@@ -135,6 +184,8 @@ flash-choice   jev_qwen                      20.7        37.1        61.2       
 flash-choice   jev_split                     35.4        53.6        73.6        84.7                 1.59%
 flash-choice   jev_split2                    40.1        55.4        74.7        84.5                 1.68%
 flash-choice   jev_split2_e15                41.8        56.0        74.0        84.0                 1.50%
+flash-choice   jev_split2pc                  32.9        53.1        70.5        82.5                 1.71%
+flash-choice   jev_split2pcb                 34.0        53.2        69.8        81.5                 1.92%
 flash-choice   jev_split2r                   42.4        56.2        74.9        84.2                 1.36%
 
 paired at equal pages read: first tree only / second tree only, McNemar p
@@ -173,6 +224,33 @@ paired at equal pages read: first tree only / second tree only, McNemar p
   flash-choice   jev_split2_e15 vs embedding_split2_matched_e15 n=2000  1%: 383/453 p=0.017  2%: 387/444 p=0.052  5%: 302/325 p=0.380  10%: 257/207 p=0.023
   flash-choice   jev_split2_e15 vs jev                  n=2000  1%: 373/43 p=0.000  2%: 279/117 p=0.000  5%: 188/118 p=0.000  10%: 101/119 p=0.252
   flash-choice   jev_split2_e15 vs jev_split            n=2000  1%: 232/103 p=0.000  2%: 199/152 p=0.014  5%: 140/131 p=0.627  10%: 93/105 p=0.434
+  e5-centroid    jev_split2pc vs embedding_split2pc_matched n=2000  1%: 272/510 p=0.000  2%: 286/413 p=0.000  5%: 194/230 p=0.089  10%: 137/146 p=0.634
+  e5-label       jev_split2pc vs embedding_split2pc_matched n=2000  1%: 251/521 p=0.000  2%: 276/515 p=0.000  5%: 233/457 p=0.000  10%: 176/338 p=0.000
+  flash-choice   jev_split2pc vs embedding_split2pc_matched n=2000  1%: 356/462 p=0.000  2%: 416/428 p=0.705  5%: 327/349 p=0.419  10%: 272/237 p=0.132
+  e5-centroid    jev_split2pc vs jev                  n=2000  1%: 269/36 p=0.000  2%: 265/36 p=0.000  5%: 121/24 p=0.000  10%: 46/13 p=0.000
+  e5-label       jev_split2pc vs jev                  n=2000  1%: 233/52 p=0.000  2%: 323/93 p=0.000  5%: 245/120 p=0.000  10%: 155/74 p=0.000
+  flash-choice   jev_split2pc vs jev                  n=2000  1%: 152/0 p=0.000  2%: 148/44 p=0.000  5%: 93/92 p=1.000  10%: 47/96 p=0.000
+  e5-centroid    jev_split2pc vs jev_split            n=2000  1%: 195/193 p=0.960  2%: 186/164 p=0.262  5%: 110/77 p=0.019  10%: 23/41 p=0.033
+  e5-label       jev_split2pc vs jev_split            n=2000  1%: 222/142 p=0.000  2%: 300/187 p=0.000  5%: 313/169 p=0.000  10%: 216/105 p=0.000
+  flash-choice   jev_split2pc vs jev_split            n=2000  1%: 87/136 p=0.001  2%: 89/100 p=0.467  5%: 60/120 p=0.000  10%: 43/86 p=0.000
+  e5-centroid    jev_split2pc vs jev_split2           n=2000  1%: 122/304 p=0.000  2%: 108/223 p=0.000  5%: 70/106 p=0.008  10%: 19/52 p=0.000
+  e5-label       jev_split2pc vs jev_split2           n=2000  1%: 158/248 p=0.000  2%: 198/237 p=0.068  5%: 211/209 p=0.961  10%: 145/139 p=0.767
+  flash-choice   jev_split2pc vs jev_split2           n=2000  1%: 61/204 p=0.000  2%: 77/122 p=0.002  5%: 64/146 p=0.000  10%: 58/99 p=0.001
+  e5-centroid    jev_split2pcb vs embedding_split2pcb_matched n=2000  1%: 292/503 p=0.000  2%: 293/382 p=0.001  5%: 196/253 p=0.008  10%: 140/135 p=0.809
+  e5-label       jev_split2pcb vs embedding_split2pcb_matched n=2000  1%: 234/519 p=0.000  2%: 291/542 p=0.000  5%: 221/491 p=0.000  10%: 158/385 p=0.000
+  flash-choice   jev_split2pcb vs embedding_split2pcb_matched n=2000  1%: 380/468 p=0.003  2%: 412/422 p=0.755  5%: 327/360 p=0.222  10%: 271/256 p=0.542
+  e5-centroid    jev_split2pcb vs jev                  n=2000  1%: 292/36 p=0.000  2%: 306/37 p=0.000  5%: 115/50 p=0.000  10%: 54/10 p=0.000
+  e5-label       jev_split2pcb vs jev                  n=2000  1%: 232/80 p=0.000  2%: 355/142 p=0.000  5%: 296/214 p=0.000  10%: 184/165 p=0.335
+  flash-choice   jev_split2pcb vs jev                  n=2000  1%: 173/0 p=0.000  2%: 144/37 p=0.000  5%: 85/98 p=0.375  10%: 53/123 p=0.000
+  e5-centroid    jev_split2pcb vs jev_split            n=2000  1%: 227/202 p=0.247  2%: 207/145 p=0.001  5%: 92/91 p=1.000  10%: 32/39 p=0.477
+  e5-label       jev_split2pcb vs jev_split            n=2000  1%: 229/178 p=0.013  2%: 317/221 p=0.000  5%: 300/199 p=0.000  10%: 185/136 p=0.007
+  flash-choice   jev_split2pcb vs jev_split            n=2000  1%: 112/140 p=0.089  2%: 105/113 p=0.636  5%: 61/135 p=0.000  10%: 42/106 p=0.000
+  e5-centroid    jev_split2pcb vs jev_split2           n=2000  1%: 162/321 p=0.000  2%: 132/207 p=0.000  5%: 66/134 p=0.000  10%: 34/56 p=0.026
+  e5-label       jev_split2pcb vs jev_split2           n=2000  1%: 170/289 p=0.000  2%: 225/281 p=0.014  5%: 205/246 p=0.060  10%: 124/180 p=0.002
+  flash-choice   jev_split2pcb vs jev_split2           n=2000  1%: 69/191 p=0.000  2%: 81/123 p=0.004  5%: 67/163 p=0.000  10%: 54/116 p=0.000
+  e5-centroid    jev_split2pcb vs jev_split2pc         n=2000  1%: 187/164 p=0.240  2%: 153/113 p=0.017  5%: 52/84 p=0.008  10%: 37/26 p=0.207
+  e5-label       jev_split2pcb vs jev_split2pc         n=2000  1%: 177/206 p=0.152  2%: 200/217 p=0.433  5%: 180/223 p=0.036  10%: 120/182 p=0.000
+  flash-choice   jev_split2pcb vs jev_split2pc         n=2000  1%: 115/94 p=0.166  2%: 78/75 p=0.872  5%: 76/90 p=0.313  10%: 64/85 p=0.101
   e5-centroid    jev_split2r  vs embedding_split2r_matched n=2000  1%: 282/448 p=0.000  2%: 262/348 p=0.001  5%: 182/191 p=0.679  10%: 123/118 p=0.797
   e5-label       jev_split2r  vs embedding_split2r_matched n=2000  1%: 260/566 p=0.000  2%: 248/561 p=0.000  5%: 203/478 p=0.000  10%: 160/373 p=0.000
   flash-choice   jev_split2r  vs embedding_split2r_matched n=2000  1%: 427/415 p=0.705  2%: 420/403 p=0.577  5%: 342/280 p=0.014  10%: 291/206 p=0.000

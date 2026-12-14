@@ -1,0 +1,123 @@
+== logs/jev-build-flash-718467.out
+  seed round 2: 60 pivots; P(None) mean 0.200, median 0.047, p90 0.662, None on top 26.3%; picked pages' P(None) 0.565; corr with 1 - top 0.88
+  seed round 3: 80 pivots; P(None) mean 0.144, median 0.030, p90 0.522, None on top 19.9%; picked pages' P(None) 0.440; corr with 1 - top 0.81
+  seed round 4: 100 pivots; P(None) mean 0.100, median 0.019, p90 0.350, None on top 14.5%; picked pages' P(None) 0.362; corr with 1 - top 0.71
+  seed round 5: 120 pivots; P(None) mean 0.111, median 0.024, p90 0.397, None on top 16.3%; picked pages' P(None) 0.438; corr with 1 - top 0.73
+  seed round 6: 140 pivots; P(None) mean 0.086, median 0.015, p90 0.301, None on top 12.5%; picked pages' P(None) 0.390; corr with 1 - top 0.67
+  seed round 7: 160 pivots; P(None) mean 0.059, median 0.008, p90 0.207, None on top 10.1%; picked pages' P(None) 0.187; corr with 1 - top 0.63
+  seed round 8: 180 pivots; P(None) mean 0.067, median 0.009, p90 0.231, None on top 11.1%; picked pages' P(None) 0.280; corr with 1 - top 0.61
+  seed round 9: 200 pivots; P(None) mean 0.048, median 0.007, p90 0.164, None on top 9.8%; picked pages' P(None) 0.238; corr with 1 - top 0.57
+  refine round 0: 111 categories, moved None, dropped 0, pivots changed 0, sizes 3/63/938, 10 largest hold 41.3% of memberships
+
+done in 107.7 min: 33412 questions, 34.9M tokens
+clusters after assign 198, after merge 131, categories 111 (dropped 20 small)
+category sizes min/median/max 3/63/938, memberships per page 1.41, flagged 176
+  merge round 1: 198 clusters, 34 candidate pairs, 20 merged
+  merge round 2: 178 clusters, 16 candidate pairs, 8 merged
+  merge round 3: 170 clusters, 14 candidate pairs, 11 merged
+  merge round 4: 159 clusters, 12 candidate pairs, 6 merged
+  merge round 5: 153 clusters, 5 candidate pairs, 3 merged
+  merge round 6: 150 clusters, 10 candidate pairs, 6 merged
+  merge round 7: 144 clusters, 8 candidate pairs, 2 merged
+  merge round 8: 142 clusters, 6 candidate pairs, 2 merged
+  merge round 9: 140 clusters, 4 candidate pairs, 2 merged
+  merge round 10: 138 clusters, 2 candidate pairs, 2 merged
+  merge round 11: 136 clusters, 8 candidate pairs, 5 merged
+  merge round 12: 131 clusters, 5 candidate pairs, 0 merged
+  refine round 0: 111 categories, moved None, pivots changed 0, sizes 3/63/938, 10 largest hold 41.3%
+
+sample categories:
+  [ 938] Horror fiction. Horror is a genre of speculative fiction which is intended to, or has the capacity to frighten, scare, disgust, or startle its readers
+  [ 847] Single (music). In music, a single, record single or music single is a type of release, typically a song recording of fewer tracks than an LP record, 
+  [ 573] Judy Garland. Judy Garland (born Frances Ethel Gumm; June 10, 1922 â€“ June 22, 1969) was an American singer, actress, dancer, and vaudevillian. Also:
+  [ 524] History of the National Football League. The National Football League (NFL) was founded in 1899 as the American Professional Football Association (APF
+  [ 518] The Secret Garden. The Secret Garden is a children's novel by Frances Hodgson Burnett first published as a book in 1911, after a version was published
+  [ 510] America's Got Talent. America's Got Talent (sometimes abbreviated as AGT) is an American reality television series on the NBC television network, and 
+  [ 501] Bible. Outline of Bible-related topics Also: Authorship of the Bible; New Testament; Development of the Christian biblical canon; King James Version
+  [ 483] List of Presidents of the United States. The President of the United States is the elected head of state and head of government of the United States. 
+  [ 480] American popular music. American popular music has had a profound effect on music across the world. Also: Country music; Hip hop; 1960s in music; Musi
+  [ 469] Transport. Transport or transportation is the movement of humans, animals and goods from one location to another. Also: Fukushima Daiichi nuclear disa
+
+wrote /home/ed547/scratch/jev_rag/runs/pilot10k-pp
+== logs/jev-build-flash-656485.out
+loaded decider in 36 s: {'name': 'pplx-decider-flash-v1.3', 'mode': 'fast', 'fp8': False, 'readout': 'fp32', 'fp8_kernel': None, 'devices': ['cuda:0']}
+run pilot10k-v2b: 10000 pages, r = 200, merge test members, tau 0.75
+  refine round 0: 126 categories, moved None, dropped 0, pivots changed 0, sizes 2/64/758, 10 largest hold 31.7% of memberships
+  refine round 1: 126 categories, moved 0.493, dropped 0, pivots changed 64, sizes 2/71/561, 10 largest hold 28.8% of memberships
+  refine round 2: 126 categories, moved 0.4001, dropped 0, pivots changed 56, sizes 2/64/742, 10 largest hold 31.7% of memberships
+  refine round 3: 126 categories, moved 0.4119, dropped 0, pivots changed 45, sizes 2/71/838, 10 largest hold 32.0% of memberships
+
+done in 194.7 min: 54374 questions, 59.1M tokens
+clusters after assign 194, after merge 137, categories 126 (dropped 11 small)
+category sizes min/median/max 2/72/838, memberships per page 1.32, flagged 107
+  merge round 1: 194 clusters, 26 candidate pairs, 16 merged
+  merge round 2: 178 clusters, 12 candidate pairs, 7 merged
+  merge round 3: 171 clusters, 12 candidate pairs, 5 merged
+  merge round 4: 166 clusters, 10 candidate pairs, 5 merged
+  merge round 5: 161 clusters, 10 candidate pairs, 4 merged
+  merge round 6: 157 clusters, 6 candidate pairs, 6 merged
+  merge round 7: 151 clusters, 2 candidate pairs, 1 merged
+  merge round 8: 150 clusters, 4 candidate pairs, 4 merged
+  merge round 9: 146 clusters, 4 candidate pairs, 2 merged
+  merge round 10: 144 clusters, 5 candidate pairs, 5 merged
+  merge round 11: 139 clusters, 3 candidate pairs, 2 merged
+  merge round 12: 137 clusters, 3 candidate pairs, 0 merged
+  refine round 0: 126 categories, moved None, pivots changed 0, sizes 2/64/758, 10 largest hold 31.7%
+  refine round 1: 126 categories, moved 0.493, pivots changed 64, sizes 2/71/561, 10 largest hold 28.8%
+  refine round 2: 126 categories, moved 0.4001, pivots changed 56, sizes 2/64/742, 10 largest hold 31.7%
+  refine round 3: 126 categories, moved 0.4119, pivots changed 45, sizes 2/71/838, 10 largest hold 32.0%
+
+sample categories:
+  [ 838] Single (music). In music, a single, record single or music single is a type of release, typically a song recording of fewer tracks than an LP record, 
+  [ 549] Star Wars (film). Star Wars (later retitled Star Wars: Episode IV â€“ A New Hope) is a 1977 American epic space opera film written and directed by Geo
+  [ 474] Sports in the United States. Sports in the United States are an important part of American culture. Also: History of baseball in the United States; Hi
+  [ 394] List of Madagascar (franchise) characters. This is a list of characters that have appeared in the Madagascar films, the television series The Penguins
+  [ 392] Hell's Kitchen (U.S. TV series). Hell's Kitchen is an American reality television cooking competition (based on the British series of the same name) b
+  [ 386] Law of the United States. The law of the United States comprises many levels of codified and uncodified forms of law, of which the most important is t
+  [ 352] Transport. Transport or transportation is the movement of humans, animals and goods from one location to another. Also: Indian road network; Twisted p
+  [ 333] Ocean. An ocean (from Ancient Greek Ὠκεανός, transc. Okeanós, the sea of classical antiquity) is a body of saline water that composes much of a planet
+  [ 274] History of the United States. The history of the United States began with the settlement of Indigenous people before 10,000 BC. Also: History of the A
+  [ 244] Judy Garland. Judy Garland (born Frances Ethel Gumm; June 10, 1922 â€“ June 22, 1969) was an American singer, actress, dancer, and vaudevillian. Also:
+
+wrote /home/ed547/scratch/jev_rag/runs/pilot10k-v2b
+== logs/jev-build-flash-656486.out
+  grow batch 2: 2181 pages placed, reseeded 19, sizes 1/7/72, 10 largest hold 23.4%
+  grow batch 3: 3191 pages placed, reseeded 9, sizes 1/10/95, 10 largest hold 21.8%
+  grow batch 4: 4198 pages placed, reseeded 2, sizes 1/13/137, 10 largest hold 21.3%
+  grow batch 5: 5200 pages placed, reseeded 0, sizes 2/16/186, 10 largest hold 22.3%
+  grow batch 6: 6200 pages placed, reseeded 0, sizes 2/19/221, 10 largest hold 22.8%
+  grow batch 7: 7200 pages placed, reseeded 0, sizes 2/20/249, 10 largest hold 23.3%
+  grow batch 8: 8200 pages placed, reseeded 0, sizes 2/22/292, 10 largest hold 24.3%
+  grow batch 9: 9200 pages placed, reseeded 0, sizes 2/25/326, 10 largest hold 24.9%
+  grow batch 10: 10000 pages placed, reseeded 0, sizes 2/27/382, 10 largest hold 24.6%
+  refine round 0: 115 categories, moved None, dropped 0, pivots changed 0, sizes 1/61/647, 10 largest hold 36.3% of memberships
+
+done in 97.4 min: 25614 questions, 30.6M tokens
+clusters after assign 200, after merge 120, categories 115 (dropped 5 small)
+category sizes min/median/max 1/61/647, memberships per page 1.38, flagged 148
+  merge round 1: 200 clusters, 33 candidate pairs, 24 merged
+  merge round 2: 176 clusters, 21 candidate pairs, 15 merged
+  merge round 3: 161 clusters, 10 candidate pairs, 8 merged
+  merge round 4: 153 clusters, 12 candidate pairs, 10 merged
+  merge round 5: 143 clusters, 9 candidate pairs, 5 merged
+  merge round 6: 138 clusters, 5 candidate pairs, 3 merged
+  merge round 7: 135 clusters, 6 candidate pairs, 4 merged
+  merge round 8: 131 clusters, 5 candidate pairs, 5 merged
+  merge round 9: 126 clusters, 4 candidate pairs, 3 merged
+  merge round 10: 123 clusters, 5 candidate pairs, 3 merged
+  merge round 11: 120 clusters, 3 candidate pairs, 0 merged
+  refine round 0: 115 categories, moved None, pivots changed 0, sizes 1/61/647, 10 largest hold 36.3%
+
+sample categories:
+  [ 647] And Then There Were None (miniseries). And Then There Were None is a 2015 British-American mystery thriller television serial that was first broadcast
+  [ 610] List of sports. The following is a list of sports/games, divided by category. Also: Sports in the United States; List of Test cricket triple centuries
+  [ 568] Sitcom. A sitcom, short for "situation comedy", is a genre of comedy centered on a fixed set of characters who carry over from episode to episode. Als
+  [ 526] Category:Films based on the Odyssey. The following 9 pages are in this category, out of 9 total. Also: The Wizard of Oz (1939 film); Coco (2017 film);
+  [ 507] Constitution. A constitution is a set of fundamental principles or established precedents according to which a state or other organization is governed
+  [ 478] Why Can't We Be Friends?. Why Can't We Be Friends? Also: What Hurts the Most; I Wouldn't Be a Man; I Don't Want to Be; In the Middle of the House
+  [ 472] Transport. Transport or transportation is the movement of humans, animals and goods from one location to another. Also: List of airports in Saudi Arab
+  [ 455] Judy Garland. Judy Garland (born Frances Ethel Gumm; June 10, 1922 â€“ June 22, 1969) was an American singer, actress, dancer, and vaudevillian. Also:
+  [ 399] Pathology. Pathology (from the Greek roots of pathos (πάθος), meaning "experience" or "suffering" and -logia (-λογία), "study of") is a significant fi
+  [ 354] Philippines. Coordinates: 13°N 122°E﻿ / ﻿13°N 122°E﻿ / 13; 122 Also: Government of the Philippines; Puerto Rico; President of the Philippines; Philipp
+
+wrote /home/ed547/scratch/jev_rag/runs/pilot10k-v2c

@@ -10,3 +10,16 @@ JobID                       JobName      State    Elapsed
 894915                 jev-route-e5  COMPLETED   00:10:06 
 910443            teacher_benchmark  COMPLETED   01:45:43 
 910445            teacher_benchmark  COMPLETED   01:33:40 
+913703              jev-split-flash  COMPLETED   00:11:44 
+913722              jev-split-flash  COMPLETED   00:10:17 
+913724             jev-split-kmeans  COMPLETED   00:01:06 
+913726              jev-route-flash  COMPLETED   00:03:20 
+913727              jev-route-flash  COMPLETED   00:02:34 
+913728                 jev-route-e5  COMPLETED   00:05:57 
+913729                 jev-route-e5  COMPLETED   00:04:22 
+913730              jev-split-flash  COMPLETED   00:10:07 
+913731             jev-split-kmeans  COMPLETED   00:01:25 
+913732              jev-route-flash  COMPLETED   00:03:20 
+913733              jev-route-flash  COMPLETED   00:02:39 
+913734                 jev-route-e5  COMPLETED   00:03:33 
+913735                 jev-route-e5  COMPLETED   00:01:26 
