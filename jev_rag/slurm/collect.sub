@@ -1,0 +1,28 @@
+#!/bin/bash
+# jev_rag: run scripts/collect.sh for one or more runs once other jobs have ended (CPU, a minute). Submit from jev_rag/
+# with a dependency on the jobs to wait for; runs are separated by "--":
+#   deps=$(squeue -u $USER -h -o "%i %j" | awk '$2 ~ /^jev-/ {print $1}' | paste -sd:)
+#   sbatch --dependency=afterany:$deps slurm/collect.sub pilot30k split2r -- pilot30k-pp split2r -- --since 2026-12-14
+# afterany: it runs even if some jobs failed (collect.sh lists them in jobs.txt). Results land in results/<run>/;
+# commit and push them yourself.
+#SBATCH --job-name=jev-collect
+#SBATCH --partition=lil-interns
+#SBATCH --cpus-per-task=2
+#SBATCH --mem=8G
+#SBATCH --time=00:30:00
+#SBATCH --output=logs/%x-%j.out
+set -uo pipefail
+cd "${SLURM_SUBMIT_DIR:-$(pwd)}"
+mkdir -p logs
+groups=() cur=() common=()
+for a in "$@" --; do                        # split the arguments into runs at "--"; a trailing --since applies to all
+  if [ "$a" = "--" ]; then [ ${#cur[@]} -gt 0 ] && groups+=("${cur[*]}"); cur=(); else cur+=("$a"); fi
+done
+n=${#groups[@]}
+if [ "$n" -gt 0 ] && [[ "${groups[$((n - 1))]}" == --since* ]]; then
+  common=(${groups[$((n - 1))]}); n=$((n - 1))
+fi
+for g in "${groups[@]:0:$n}"; do
+  echo "== collect $g ${common[*]:-}"
+  bash scripts/collect.sh $g ${common[@]+"${common[@]}"}
+done
