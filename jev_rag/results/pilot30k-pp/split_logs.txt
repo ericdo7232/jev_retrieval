@@ -1,0 +1,123 @@
+== logs/jev-split-flash-926518.out
+  [5] depth 1 [11]: 1459 pages, r 58 -> 32 children, sizes 6/28/541 (largest child 37% of the parent): Performing arts. Performing arts are a form of art in which artists use their vo
+  refine round 0: 37 categories, moved None, dropped 0, pivots changed 0, sizes 3/17/593, 10 largest hold 80.1% of memberships
+  final cleanup pass 1: dropped 2 categories under 5 pages, 35 left, 0 still under
+  [6] depth 1 [65]: 1302 pages, r 52 -> 35 children, sizes 5/20/548 (largest child 42% of the parent): List of reality television programs. This is a list of reality television series
+  refine round 0: 29 categories, moved None, dropped 0, pivots changed 0, sizes 4/24/738, 10 largest hold 84.9% of memberships
+  final cleanup pass 1: dropped 3 categories under 5 pages, 26 left, 0 still under
+  [7] depth 2 [96, 41]: 1221 pages, r 49 -> 26 children, sizes 5/24/702 (largest child 57% of the parent): Fiction. Fiction is the classification for any story or setting that is derived 
+  refine round 0: 42 categories, moved None, dropped 0, pivots changed 0, sizes 5/25/96, 10 largest hold 51.7% of memberships
+  [8] depth 1 [14]: 1122 pages, r 45 -> 42 children, sizes 5/28/96 (largest child 9% of the parent): National Basketball Association. The National Basketball Association (NBA) is a 
+  refine round 0: 29 categories, moved None, dropped 0, pivots changed 0, sizes 3/20/535, 10 largest hold 80.5% of memberships
+  final cleanup pass 1: dropped 4 categories under 5 pages, 25 left, 0 still under
+  [9] depth 1 [61]: 1086 pages, r 43 -> 25 children, sizes 6/26/497 (largest child 46% of the parent): History of the United States. The history of the United States began with the se
+  refine round 0: 29 categories, moved None, dropped 0, pivots changed 0, sizes 2/13/680, 10 largest hold 86.2% of memberships
+  final cleanup pass 1: dropped 5 categories under 5 pages, 24 left, 1 still under
+  final cleanup pass 2: dropped 1 categories under 5 pages, 23 left, 0 still under
+  [10] depth 2 [117, 37]: 979 pages, r 39 -> 23 children, sizes 7/21/676 (largest child 69% of the parent): List of films: S. This is an alphabetical list of film articles (or sections wit
+  refine round 0: 19 categories, moved None, dropped 0, pivots changed 0, sizes 3/17/477, 10 largest hold 94.6% of memberships
+  final cleanup pass 1: dropped 2 categories under 5 pages, 17 left, 1 still under
+  final cleanup pass 2: dropped 1 categories under 5 pages, 16 left, 0 still under
+  [11] depth 1 [33]: 907 pages, r 36 -> 16 children, sizes 6/29/463 (largest child 51% of the parent): Historian. A historian is a person who researches, studies, and writes about the
+  refine round 0: 25 categories, moved None, dropped 0, pivots changed 0, sizes 6/21/510, 10 largest hold 85.5% of memberships
+  [12] depth 2 [114, 66]: 845 pages, r 34 -> 25 children, sizes 6/21/510 (largest child 60% of the parent): American rock. American rock is rock music from the United States. Also: Bruce S
+  refine round 0: 12 categories, moved None, dropped 0, pivots changed 0, sizes 3/14/323, 10 largest hold 99.3% of memberships
+  final cleanup pass 1: dropped 1 categories under 5 pages, 11 left, 0 still under
+  [13] depth 1 [84]: 842 pages, r 34 -> 11 children, sizes 7/28/370 (largest child 44% of the parent): Superhero. A superhero (sometimes rendered super-hero or super hero) is a type o
+  refine round 0: 15 categories, moved None, dropped 0, pivots changed 0, sizes 2/36/188, 10 largest hold 93.8% of memberships
+  final cleanup pass 1: dropped 1 categories under 5 pages, 14 left, 0 still under
+  [14] depth 1 [40]: 821 pages, r 33 -> 14 children, sizes 10/43/191 (largest child 23% of the parent): History of sports in the United States. The history of sports in the United Stat
+  refine round 0: 20 categories, moved None, dropped 0, pivots changed 0, sizes 6/36/146, 10 largest hold 80.3% of memberships
+  [15] depth 1 [100]: 798 pages, r 32 -> 20 children, sizes 6/42/146 (largest child 18% of the parent): List of Intervention episodes. This is a list of episodes for Intervention, an A
+  refine round 0: 20 categories, moved None, dropped 0, pivots changed 0, sizes 4/29/210, 10 largest hold 83.1% of memberships
+  final cleanup pass 1: dropped 1 categories under 5 pages, 19 left, 0 still under
+  [16] depth 1 [128]: 781 pages, r 31 -> 19 children, sizes 8/29/212 (largest child 27% of the parent): Pathology. Pathology (from the Greek roots of pathos (πάθος), meaning "experienc
+  refine round 0: 13 categories, moved None, dropped 0, pivots changed 0, sizes 1/48/353, 10 largest hold 96.3% of memberships
+  final cleanup pass 1: dropped 1 categories under 5 pages, 12 left, 0 still under
+  [17] depth 1 [121]: 723 pages, r 29 -> 12 children, sizes 11/64/346 (largest child 48% of the parent): Earth science. Earth science or geoscience is a widely embraced term for the fie
+
+jev split: split 17 categories (> 702 pages) -> 610 leaves, depth 3, sizes 5/34/702 (mean 81.6)
+split2r: 17 splits, 28.4 children each; largest child keeps 40% of its parent on average (median 44%), over half in 5; largest child keeps the parent's pivot in 6
+done in 126.2 min; wrote /home/ed547/scratch/jev_rag/runs/pilot30k-pp/tree_split2r.json
+== logs/jev-split-flash-926410.out
+  final cleanup pass 2: dropped 1 categories under 5 pages, 36 left, 0 still under
+  [4] depth 1 [114]: 1679 pages, r 67 -> 36 children, sizes 6/34/428 (largest child 25% of the parent): Internet television. Internet television (or online television) is the digital d
+  refine round 0: 31 categories, moved None, dropped 0, pivots changed 0, sizes 4/40/338, 10 largest hold 74.5% of memberships
+  final cleanup pass 1: dropped 2 categories under 5 pages, 29 left, 0 still under
+  [5] depth 1 [113]: 1584 pages, r 63 -> 29 children, sizes 5/37/349 (largest child 22% of the parent): Video game console. A video game console is an electronic, digital or computer d
+  refine round 0: 35 categories, moved None, dropped 0, pivots changed 0, sizes 1/5/1276, 10 largest hold 94.4% of memberships
+  final cleanup pass 1: dropped 15 categories under 5 pages, 20 left, 2 still under
+  final cleanup pass 2: dropped 2 categories under 5 pages, 18 left, 4 still under
+  final cleanup pass 3: dropped 4 categories under 5 pages, 14 left, 1 still under
+  [6] depth 2 [111, 22]: 1408 pages, r 56 -> 14 children, sizes 4/11/1313 (largest child 93% of the parent): Actor. An actor (often actress for females; see terminology) is a person who por
+  refine round 0: 27 categories, moved None, dropped 0, pivots changed 0, sizes 5/45/213, 10 largest hold 69.4% of memberships
+  [7] depth 1 [26]: 1253 pages, r 50 -> 27 children, sizes 5/45/213 (largest child 17% of the parent): Geographical feature. Geographical features are man-made or naturally-created fe
+  refine round 0: 38 categories, moved None, dropped 0, pivots changed 0, sizes 5/22/453, 10 largest hold 66.5% of memberships
+  [8] depth 1 [104]: 1207 pages, r 48 -> 38 children, sizes 5/24/453 (largest child 38% of the parent): List of wars involving the United States. This is a list of wars involving the U
+  refine round 0: 20 categories, moved None, dropped 0, pivots changed 0, sizes 2/26/539, 10 largest hold 90.8% of memberships
+  final cleanup pass 1: dropped 1 categories under 5 pages, 19 left, 0 still under
+  [9] depth 1 [27]: 1021 pages, r 41 -> 19 children, sizes 5/19/590 (largest child 58% of the parent): Town. A town is a human settlement. Also: List of statues; List of cities proper
+  refine round 0: 27 categories, moved None, dropped 0, pivots changed 0, sizes 8/38/125, 10 largest hold 67.4% of memberships
+  [10] depth 1 [62]: 926 pages, r 37 -> 27 children, sizes 8/38/125 (largest child 13% of the parent): Duke Blue Devils. The Duke Blue Devils are the athletic teams that represent Duk
+  refine round 0: 31 categories, moved None, dropped 0, pivots changed 0, sizes 4/31/200, 10 largest hold 63.0% of memberships
+  final cleanup pass 1: dropped 1 categories under 5 pages, 30 left, 0 still under
+  [11] depth 1 [91]: 842 pages, r 34 -> 30 children, sizes 6/31/191 (largest child 23% of the parent): Transport. Transport or transportation is the movement of humans, animals and go
+  refine round 0: 23 categories, moved None, dropped 0, pivots changed 0, sizes 5/28/217, 10 largest hold 79.7% of memberships
+  [12] depth 1 [45]: 826 pages, r 33 -> 23 children, sizes 5/28/217 (largest child 26% of the parent): Political science. Political science is a social science which deals with system
+  refine round 0: 22 categories, moved None, dropped 0, pivots changed 0, sizes 4/23/168, 10 largest hold 83.0% of memberships
+  final cleanup pass 1: dropped 2 categories under 5 pages, 20 left, 0 still under
+  [13] depth 1 [92]: 777 pages, r 31 -> 20 children, sizes 7/34/161 (largest child 21% of the parent): Natural science. Natural science is a branch of science concerned with the descr
+  refine round 0: 12 categories, moved None, dropped 0, pivots changed 0, sizes 11/37/309, 10 largest hold 97.6% of memberships
+  [14] depth 1 [95]: 762 pages, r 30 -> 12 children, sizes 11/37/309 (largest child 41% of the parent): Constitution. A constitution is a set of fundamental principles or established p
+  refine round 0: 16 categories, moved None, dropped 0, pivots changed 0, sizes 4/51/514, 10 largest hold 95.5% of memberships
+  final cleanup pass 1: dropped 1 categories under 5 pages, 15 left, 0 still under
+  [15] depth 2 [0, 47]: 728 pages, r 29 -> 15 children, sizes 5/46/521 (largest child 72% of the parent): Category:Songs written by Michael Jackson. The following 110 pages are in this c
+  refine round 0: 28 categories, moved None, dropped 0, pivots changed 0, sizes 4/27/123, 10 largest hold 61.0% of memberships
+  final cleanup pass 1: dropped 1 categories under 5 pages, 27 left, 0 still under
+  [16] depth 1 [69]: 721 pages, r 29 -> 27 children, sizes 6/29/155 (largest child 21% of the parent): Geology. Geology (from the Ancient Greek γῆ, gē, i.e. "earth" and -λoγία, -logia
+  not split: [111, 22, 13] (1313 pages, did not shrink)
+
+jev split: split 16 categories (> 702 pages) -> 560 leaves, depth 3, sizes 4/37/1313 (mean 86.5)
+split2r: 16 splits, 28.8 children each; largest child keeps 36% of its parent on average (median 26%), over half in 4; largest child keeps the parent's pivot in 6
+done in 104.0 min; wrote /home/ed547/scratch/jev_rag/runs/pilot30k/tree_split2r.json
+== logs/jev-split-flash-913703.out
+  refine round 0: 5 categories, moved None, dropped 0, pivots changed 0, sizes 9/42/162, 10 largest hold 100.0% of memberships
+  [10] depth 1 [87]: 262 pages, r 10 -> 5 children, sizes 9/42/162 (largest child 62% of the parent): Mammal. Mammals are the vertebrates within the class Mammalia (/məˈmeɪliə/ from 
+  refine round 0: 7 categories, moved None, dropped 0, pivots changed 0, sizes 5/22/190, 10 largest hold 100.0% of memberships
+  [11] depth 1 [14]: 260 pages, r 10 -> 7 children, sizes 5/22/190 (largest child 73% of the parent): List of Arrow characters. Arrow is an American television series developed by Gr
+  refine round 0: 2 categories, moved None, dropped 0, pivots changed 0, sizes 15/15/250, 10 largest hold 100.0% of memberships
+  [12] depth 1 [96]: 257 pages, r 10 -> 2 children, sizes 15/250/250 (largest child 97% of the parent): India. India (IAST: Bhārat), also known as the Republic of India (IAST: Bhārat G
+  refine round 0: 3 categories, moved None, dropped 0, pivots changed 0, sizes 12/13/236, 10 largest hold 100.0% of memberships
+  [13] depth 1 [48]: 253 pages, r 10 -> 3 children, sizes 12/13/236 (largest child 93% of the parent): Law & Order. Law & Order is an American police procedural and legal drama televi
+  refine round 0: 6 categories, moved None, dropped 0, pivots changed 0, sizes 1/2/226, 10 largest hold 100.0% of memberships
+  final cleanup pass 1: dropped 3 categories under 5 pages, 3 left, 0 still under
+  [14] depth 1 [124]: 243 pages, r 10 -> 3 children, sizes 14/35/219 (largest child 90% of the parent): Town. A town is a human settlement. Also: Census tract; Sydney; Long Island; Ber
+  refine round 0: 2 categories, moved None, dropped 0, pivots changed 0, sizes 59/59/201, 10 largest hold 100.0% of memberships
+  [15] depth 1 [74]: 234 pages, r 9 -> 2 children, sizes 59/201/201 (largest child 86% of the parent): Film studio. A film studio (also known as movie studio or simply studio) is a ma
+  refine round 0: 8 categories, moved None, dropped 0, pivots changed 0, sizes 4/27/94, 10 largest hold 100.0% of memberships
+  final cleanup pass 1: dropped 1 categories under 5 pages, 7 left, 0 still under
+  [16] depth 1 [123]: 233 pages, r 9 -> 7 children, sizes 13/49/88 (largest child 38% of the parent): Transport. Transport or transportation is the movement of humans, animals and go
+  refine round 0: 4 categories, moved None, dropped 0, pivots changed 0, sizes 9/15/209, 10 largest hold 100.0% of memberships
+  [17] depth 1 [104]: 229 pages, r 9 -> 4 children, sizes 9/24/209 (largest child 91% of the parent): Hinduism. Hinduism is an Indian religion and dharma, or a way of life,[note 1] w
+  refine round 0: 6 categories, moved None, dropped 0, pivots changed 0, sizes 5/6/207, 10 largest hold 100.0% of memberships
+  [18] depth 1 [109]: 228 pages, r 9 -> 6 children, sizes 5/7/207 (largest child 91% of the parent): Pathology. Pathology (from the Greek roots of pathos (πάθος), meaning "experienc
+  refine round 0: 1 categories, moved None, dropped 0, pivots changed 0, sizes 219/219/219, 10 largest hold 100.0% of memberships
+  [19] depth 1 [110]: 219 pages, r 9 -> 1 children, sizes 219/219/219 (largest child 100% of the parent): The House of the Rising Sun. "The House of the Rising Sun" is a traditional folk
+  not split: [120, 2] (741 pages, did not shrink)
+  not split: [84, 0] (394 pages, did not shrink)
+  not split: [100, 0] (320 pages, did not shrink)
+  not split: [6, 2] (292 pages, max_depth)
+  not split: [39, 2] (274 pages, max_depth)
+  not split: [27, 5] (264 pages, max_depth)
+  not split: [96, 0] (250 pages, did not shrink)
+  not split: [48, 2] (236 pages, did not shrink)
+  not split: [15, 3] (246 pages, max_depth)
+  not split: [124, 1] (219 pages, did not shrink)
+  not split: [6, 3] (242 pages, max_depth)
+  not split: [121, 7] (234 pages, max_depth)
+  not split: [39, 5] (224 pages, max_depth)
+  not split: [110, 0] (219 pages, did not shrink)
+
+jev split: split 19 categories (> 218 pages) -> 205 leaves, depth 2, sizes 2/43/741 (mean 72.4)
+split2pc: 19 splits, 5.2 children each; largest child keeps 77% of its parent on average (median 86%), over half in 17; largest child keeps the parent's pivot in 16
+done in 10.1 min; wrote /home/ed547/scratch/jev_rag/runs/pilot10k/tree_split2pc.json

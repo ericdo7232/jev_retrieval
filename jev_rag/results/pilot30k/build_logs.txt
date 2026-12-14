@@ -1,0 +1,91 @@
+== logs/jev-build-flash-926404.out
+run pilot30k: 30000 pages, r = 200, merge test members, tau 0.75
+  refine round 0: 116 categories, moved None, dropped 0, pivots changed 0, sizes 2/189/3077, 10 largest hold 38.1% of memberships
+  final cleanup pass 1: dropped 1 categories under 5 pages, 115 left, 0 still under
+
+done in 348.7 min: 95252 questions, 104.1M tokens
+clusters after assign 194, after merge 120, categories 115 (dropped 4 small)
+category sizes min/median/max 5/185/3025, memberships per page 1.35, flagged 621
+  merge round 1: 194 clusters, 34 candidate pairs, 17 merged
+  merge round 2: 177 clusters, 16 candidate pairs, 12 merged
+  merge round 3: 165 clusters, 13 candidate pairs, 10 merged
+  merge round 4: 155 clusters, 10 candidate pairs, 2 merged
+  merge round 5: 153 clusters, 5 candidate pairs, 3 merged
+  merge round 6: 150 clusters, 7 candidate pairs, 5 merged
+  merge round 7: 145 clusters, 6 candidate pairs, 3 merged
+  merge round 8: 142 clusters, 5 candidate pairs, 4 merged
+  merge round 9: 138 clusters, 7 candidate pairs, 5 merged
+  merge round 10: 133 clusters, 2 candidate pairs, 1 merged
+  merge round 11: 132 clusters, 6 candidate pairs, 5 merged
+  merge round 12: 127 clusters, 2 candidate pairs, 2 merged
+  merge round 13: 125 clusters, 5 candidate pairs, 1 merged
+  merge round 14: 124 clusters, 3 candidate pairs, 1 merged
+  merge round 15: 123 clusters, 1 candidate pairs, 1 merged
+  merge round 16: 122 clusters, 1 candidate pairs, 1 merged
+  merge round 17: 121 clusters, 2 candidate pairs, 1 merged
+  merge round 18: 120 clusters, 2 candidate pairs, 0 merged
+  refine round 0: 116 categories, moved None, pivots changed 0, sizes 2/189/3077, 10 largest hold 38.1%
+
+sample categories:
+  [3025] Sound recording and reproduction. Sound recording and reproduction is an electrical, mechanical, electronic, or digital inscription and re-creation of
+  [2662] Actor. An actor (often actress for females; see terminology) is a person who portrays a character in a performance. Also: Orson Welles; Tony Award for
+  [1814] The Devil Wears Prada (film). The Devil Wears Prada is a 2006 American comedy-drama film based on Lauren Weisberger's 2003 novel of the same name. Als
+  [1679] Internet television. Internet television (or online television) is the digital distribution of television content, such as TV shows, via the public In
+  [1584] Video game console. A video game console is an electronic, digital or computer device that outputs a video signal or visual image to display a video g
+  [1253] Geographical feature. Geographical features are man-made or naturally-created features of the Earth. Also: Ocean; Region; Biodiversity hotspot; List o
+  [1207] List of wars involving the United States. This is a list of wars involving the United States of America. Also: Military strategy; United States Armed 
+  [1021] Town. A town is a human settlement. Also: List of statues; List of cities proper by population; Statue; Wonders of the World
+  [ 926] Duke Blue Devils. The Duke Blue Devils are the athletic teams that represent Duke University. Also: Babe Ruth; Miami Marlins; John Tavares (ice hockey
+  [ 842] Transport. Transport or transportation is the movement of humans, animals and goods from one location to another. Also: Weather vane; Alcohol laws of 
+
+wrote /home/ed547/scratch/jev_rag/runs/pilot30k
+== logs/jev-build-flash-926512.out
+Triton tools: /home/ed547/scratch/decision_models/pplx/.venv/lib/python3.12/site-packages/triton/backends/nvidia/bin not executable here (-rw-r--r--, mount: exec)
+Triton tools: using copies in /tmp/triton-bin-926512
+Loading weights:   0%|          | 0/723 [00:00<?, ?it/s]Loading weights: 100%|██████████| 723/723 [00:00<00:00, 9195.11it/s]
+loaded decider in 13 s: {'name': 'pplx-decider-flash-v1.3', 'mode': 'fast', 'fp8': False, 'readout': 'fp32', 'fp8_kernel': None, 'devices': ['cuda:0']}
+run pilot30k-pp: 30000 pages, r = 200, merge test members, tau 0.75
+  seed round 1: 40 pivots; P(None) mean 0.367, median 0.350, p90 0.787, None on top 50.5%; picked pages' P(None) 0.598; corr with 1 - top 0.89
+  seed round 2: 60 pivots; P(None) mean 0.278, median 0.114, p90 0.760, None on top 37.8%; picked pages' P(None) 0.586; corr with 1 - top 0.85
+  seed round 3: 80 pivots; P(None) mean 0.175, median 0.043, p90 0.581, None on top 25.4%; picked pages' P(None) 0.516; corr with 1 - top 0.83
+  seed round 4: 100 pivots; P(None) mean 0.140, median 0.040, p90 0.455, None on top 21.8%; picked pages' P(None) 0.427; corr with 1 - top 0.77
+  seed round 5: 120 pivots; P(None) mean 0.109, median 0.021, p90 0.429, None on top 16.9%; picked pages' P(None) 0.442; corr with 1 - top 0.70
+  seed round 6: 140 pivots; P(None) mean 0.097, median 0.030, p90 0.309, None on top 15.5%; picked pages' P(None) 0.337; corr with 1 - top 0.69
+  seed round 7: 160 pivots; P(None) mean 0.069, median 0.009, p90 0.252, None on top 11.9%; picked pages' P(None) 0.366; corr with 1 - top 0.60
+  seed round 8: 180 pivots; P(None) mean 0.068, median 0.014, p90 0.239, None on top 12.8%; picked pages' P(None) 0.301; corr with 1 - top 0.63
+  seed round 9: 200 pivots; P(None) mean 0.041, median 0.007, p90 0.136, None on top 8.5%; picked pages' P(None) 0.175; corr with 1 - top 0.55
+  refine round 0: 145 categories, moved None, dropped 0, pivots changed 0, sizes 6/134/4073, 10 largest hold 39.2% of memberships
+
+done in 275.4 min: 71990 questions, 89.8M tokens
+clusters after assign 199, after merge 152, categories 145 (dropped 7 small)
+category sizes min/median/max 6/134/4073, memberships per page 1.37, flagged 655
+  merge round 1: 199 clusters, 37 candidate pairs, 23 merged
+  merge round 2: 176 clusters, 23 candidate pairs, 11 merged
+  merge round 3: 165 clusters, 10 candidate pairs, 5 merged
+  merge round 4: 160 clusters, 7 candidate pairs, 5 merged
+  merge round 5: 155 clusters, 6 candidate pairs, 3 merged
+  merge round 6: 152 clusters, 5 candidate pairs, 0 merged
+  refine round 0: 145 categories, moved None, pivots changed 0, sizes 6/134/4073, 10 largest hold 39.2%
+
+sample categories:
+  [4073] Popular music. Popular music is music with wide appeal that is typically distributed to large audiences through the music industry. Also: Habits (Stay
+  [1978] 2001: A Space Odyssey (film). 2001: A Space Odyssey is a 1968 epic science fiction film produced and directed by Stanley Kubrick. Also: The Little Mer
+  [1797] Fiction. Fiction is the classification for any story or setting that is derived from imaginationâ€”in other words, not based strictly on history or fa
+  [1556] Political science. Political science is a social science which deals with systems of governance, and the analysis of political activities, political t
+  [1459] Performing arts. Performing arts are a form of art in which artists use their voices, bodies or inanimate objects to convey artistic expression. Also:
+  [1302] List of reality television programs. This is a list of reality television series, by general type, listed with the date of their premiere. Also: The V
+  [1122] National Basketball Association. The National Basketball Association (NBA) is a men's professional basketball league in North America; composed of 30 
+  [1086] History of the United States. The history of the United States began with the settlement of Indigenous people before 10,000 BC. Also: Modern history; 
+  [ 907] Historian. A historian is a person who researches, studies, and writes about the past, and is regarded as an authority on it. Also: Søren Kierkegaard;
+  [ 842] Superhero. A superhero (sometimes rendered super-hero or super hero) is a type of heroic stock character who possesses supernatural or superhuman powe
+
+wrote /home/ed547/scratch/jev_rag/runs/pilot30k-pp
+== logs/jev-build-flash-926460.out
+Node lil-compute-04.tech.cornell.edu
+NVIDIA RTX A6000, 49140 MiB, 580.159.03
+Triton tools: /home/ed547/scratch/decision_models/pplx/.venv/lib/python3.12/site-packages/triton/backends/nvidia/bin not executable here (-rw-r--r--, mount: exec)
+Triton tools: using copies in /tmp/triton-bin-926460
+Loading weights:   0%|          | 0/723 [00:00<?, ?it/s]Loading weights: 100%|██████████| 723/723 [00:00<00:00, 8319.18it/s]
+loaded decider in 23 s: {'name': 'pplx-decider-flash-v1.3', 'mode': 'fast', 'fp8': False, 'readout': 'fp32', 'fp8_kernel': None, 'devices': ['cuda:0']}
+run pilot30k: 30000 pages, r = 200, merge test members, tau 0.75
+[2026-12-13T22:44:39.490] error: *** JOB 926460 ON lil-compute-04 CANCELLED AT 2026-12-13T22:44:39 DUE to SIGNAL Terminated ***

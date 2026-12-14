@@ -1,0 +1,53 @@
+# scripts/route.py --run pilot30k --table (2026-12-14 08:57)
+
+recall@k (share of pages kept by the top k categories), pilot30k, routing:
+router         tree                       n  cats            @1            @3            @5           @10  med rank
+e5-centroid    embedding               2000   115  45.9 ( 1.4%)  69.3 ( 3.8%)  78.5 ( 6.0%)  87.8 (11.4%)       2.0
+e5-centroid    embedding_split2r_matched  2000   560  36.8 ( 0.3%)  55.0 ( 0.8%)  62.7 ( 1.3%)  73.7 ( 2.6%)       3.0
+e5-centroid    jev                     2000   115  50.6 ( 3.3%)  75.1 ( 6.8%)  82.2 ( 9.7%)  91.5 (17.5%)       1.0
+e5-centroid    jev_split2r             2000   560  33.8 ( 0.5%)  57.8 ( 1.6%)  67.5 ( 2.4%)  79.4 ( 4.3%)       3.0
+e5-label       embedding               2000   115  37.0 ( 1.4%)  62.9 ( 3.8%)  74.1 ( 6.1%)  84.5 (11.7%)       2.0
+e5-label       embedding_split2r_matched  2000   560  30.2 ( 0.3%)  48.9 ( 0.8%)  57.8 ( 1.4%)  68.8 ( 2.7%)       4.0
+e5-label       jev                     2000   115  18.4 ( 0.8%)  34.4 ( 2.5%)  43.2 ( 4.1%)  60.2 ( 8.2%)       7.0
+e5-label       jev_split2r             2000   560  18.1 ( 0.3%)  30.4 ( 0.8%)  38.1 ( 1.2%)  49.5 ( 2.3%)      11.0
+flash-choice   embedding               2000   115  40.6 ( 1.3%)  64.5 ( 3.7%)  73.6 ( 5.9%)  83.7 (11.2%)       2.0
+flash-choice   embedding_split2r_matched  2000   560  27.0 ( 0.3%)  46.1 ( 0.9%)  54.3 ( 1.4%)  66.0 ( 2.7%)       4.0
+flash-choice   jev                     2000   115  53.1 ( 3.0%)  77.8 ( 6.9%)  85.4 (10.0%)  91.6 (16.7%)       1.0
+flash-choice   jev_split2r             2000   560  39.1 ( 1.0%)  60.0 ( 2.4%)  66.8 ( 3.6%)  74.6 ( 6.5%)       2.0
+
+paired (same questions, same router): first tree only / second tree only, McNemar p
+  e5-centroid    jev          vs embedding            n=2000  @1: 442/346 p=0.001  @3: 326/211 p=0.000  @5: 256/181 p=0.000  @10: 173/97 p=0.000
+  e5-label       jev          vs embedding            n=2000  @1: 181/551 p=0.000  @3: 175/746 p=0.000  @5: 149/765 p=0.000  @10: 125/610 p=0.000
+  flash-choice   jev          vs embedding            n=2000  @1: 568/317 p=0.000  @3: 494/227 p=0.000  @5: 382/146 p=0.000  @10: 253/95 p=0.000
+  e5-centroid    jev_split2r  vs embedding_split2r_matched n=2000  @1: 309/370 p=0.021  @3: 375/321 p=0.044  @5: 344/247 p=0.000  @10: 286/171 p=0.000
+  e5-label       jev_split2r  vs embedding_split2r_matched n=2000  @1: 203/447 p=0.000  @3: 232/601 p=0.000  @5: 231/624 p=0.000  @10: 222/607 p=0.000
+  flash-choice   jev_split2r  vs embedding_split2r_matched n=2000  @1: 503/261 p=0.000  @3: 542/263 p=0.000  @5: 498/248 p=0.000  @10: 418/245 p=0.000
+  e5-centroid    jev_split2r  vs jev                  n=2000  @1: 147/485 p=0.000  @3: 111/458 p=0.000  @5: 86/379 p=0.000  @10: 50/293 p=0.000
+  e5-label       jev_split2r  vs jev                  n=2000  @1: 181/189 p=0.716  @3: 252/332 p=0.001  @5: 271/374 p=0.000  @10: 234/448 p=0.000
+  flash-choice   jev_split2r  vs jev                  n=2000  @1: 13/294 p=0.000  @3: 15/371 p=0.000  @5: 15/386 p=0.000  @10: 5/345 p=0.000
+
+recall at an equal share of pages read (categories read in score order; the gold page's category counts half its new pages):
+router         tree                      1% pages    2% pages    5% pages   10% pages  median gold position
+e5-centroid    embedding                     39.0        55.0        75.0        85.8                 1.65%
+e5-centroid    embedding_split2r_matched        58.2        70.7        83.5        90.7                 0.61%
+e5-centroid    jev                           21.1        33.5        64.2        81.1                 3.23%
+e5-centroid    jev_split2r                   47.6        62.8        82.2        91.8                 1.08%
+e5-label       embedding                     31.9        46.9        68.8        81.3                 2.20%
+e5-label       embedding_split2r_matched        52.3        64.0        79.3        88.5                 0.88%
+e5-label       jev                           15.3        26.1        45.8        64.6                 5.68%
+e5-label       jev_split2r                   32.0        46.9        65.0        77.0                 2.31%
+flash-choice   embedding                     34.5        52.3        69.4        82.1                 1.88%
+flash-choice   embedding_split2r_matched        48.4        60.5        74.9        83.1                 1.10%
+flash-choice   jev                           21.4        37.2        68.1        83.5                 2.89%
+flash-choice   jev_split2r                   39.6        55.0        71.5        80.3                 1.33%
+
+paired at equal pages read: first tree only / second tree only, McNemar p
+  e5-centroid    jev          vs embedding            n=2000  1%: 166/524 p=0.000  2%: 190/620 p=0.000  5%: 186/400 p=0.000  10%: 141/234 p=0.000
+  e5-label       jev          vs embedding            n=2000  1%: 151/481 p=0.000  2%: 192/608 p=0.000  5%: 195/657 p=0.000  10%: 174/507 p=0.000
+  flash-choice   jev          vs embedding            n=2000  1%: 203/464 p=0.000  2%: 279/580 p=0.000  5%: 335/361 p=0.343  10%: 232/203 p=0.179
+  e5-centroid    jev_split2r  vs embedding_split2r_matched n=2000  1%: 275/487 p=0.000  2%: 220/377 p=0.000  5%: 160/186 p=0.179  10%: 120/97 p=0.135
+  e5-label       jev_split2r  vs embedding_split2r_matched n=2000  1%: 234/639 p=0.000  2%: 240/582 p=0.000  5%: 198/486 p=0.000  10%: 121/352 p=0.000
+  flash-choice   jev_split2r  vs embedding_split2r_matched n=2000  1%: 327/502 p=0.000  2%: 335/443 p=0.000  5%: 289/358 p=0.007  10%: 221/276 p=0.015
+  e5-centroid    jev_split2r  vs jev                  n=2000  1%: 587/56 p=0.000  2%: 619/32 p=0.000  5%: 407/49 p=0.000  10%: 240/25 p=0.000
+  e5-label       jev_split2r  vs jev                  n=2000  1%: 420/86 p=0.000  2%: 501/84 p=0.000  5%: 497/113 p=0.000  10%: 398/152 p=0.000
+  flash-choice   jev_split2r  vs jev                  n=2000  1%: 363/0 p=0.000  2%: 370/14 p=0.000  5%: 217/150 p=0.001  10%: 124/188 p=0.000
