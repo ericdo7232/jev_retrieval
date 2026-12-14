@@ -3,6 +3,8 @@
   --run NAME        the build ($JEV_DIR/runs/NAME/)
   --max-leaf N      split leaves with more than N pages (default: 2 x the jev root's mean category size; with
                     --from, that tree's max_leaf)
+  --max-leaf-from RUN:NAME   use the max_leaf of another run's split (runs/RUN/tree_NAME.json), read when the job
+                    starts: two roots split with the same cap (e.g. pilot30k-pp copying pilot30k's split2r)
   --pages-per-pivot 50   child r = members / this (4..200; with --from, that tree's setting)
   --floor-ratio 0.25     child merge floor = r * this (at least 2; with --from, that tree's setting)
   --from NAME       jev only (J5d, recursive splitting): start from tree_<NAME>.json (e.g. split2) instead of the
@@ -72,6 +74,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True)
     ap.add_argument("--max-leaf", type=int)
+    ap.add_argument("--max-leaf-from")
     ap.add_argument("--kmeans", action="store_true")
     ap.add_argument("--match-leaves", action="store_true")
     ap.add_argument("--name", default="split")
@@ -132,6 +135,11 @@ def main():
     if args.source:                   # split again from an existing split, with its settings unless given
         jev = json.loads((run / f"tree_{args.source}.json").read_text())
         src = jev["stats"]["split"]
+    if args.max_leaf_from:
+        other, name = args.max_leaf_from.split(":")
+        args.max_leaf = json.loads((data_dir() / "runs" / other / f"tree_{name}.json").read_text()
+                                   )["stats"]["split"]["max_leaf"]
+        print(f"max_leaf {args.max_leaf} from {args.max_leaf_from}", flush=True)
     max_leaf = args.max_leaf or src.get("max_leaf") or default_max_leaf(jev)
     ppp = args.pages_per_pivot or src.get("pages_per_pivot") or 50
     floor = args.floor_ratio or src.get("floor_ratio") or 0.25

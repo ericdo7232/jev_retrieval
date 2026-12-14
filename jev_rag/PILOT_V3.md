@@ -412,3 +412,29 @@ sbatch --dependency=afterok:$ks slurm/route-e5.sub --run $R --tree embedding_spl
 ```
 
 Then `bash scripts/collect.sh pilot30k split2r` and push (`results/pilot30k/`).
+
+### k-means++ root on 30k, split (agreed 2026-12-14, not run)
+
+**Why:** k-means++ lost on `pilot10k` at equal pages read because of its big categories, but at equal k (no page penalty) it routed better (Flash, jev: 52.8 / 76.5 / 85.0 / 92.2 at k = 1 / 3 / 5 / 10 vs v1's 49.0 / 72.7 / 80.8 / 90.2, with 111 categories vs 126 and more pages kept). Once large categories are split a level down, the root's cost is decisions rather than pages, so the k-means++ root may win end to end. Caveats: fewer options alone make the root choice easier, and the splits inherit the big categories (the peel-off core).
+
+**Design:** `pilot30k-pp` = the same 30k pages, root with `build.seeding.method=plusplus`, otherwise as `pilot30k` (both with the default final cleanup), then the same recursive split with **the same max_leaf as pilot30k's split** (`--max-leaf-from pilot30k:split2r`), its own matched k-means, and routing. Children use random pivots (k-means++ inside splits would need its start and round sizes scaled to r = 10–40, and may worsen cores). Compared: jev_split2r on each run at equal pages read (same questions; paired test computed across the two runs' result files), and each against its matched k-means.
+
+Commands (from `jev_rag/`, after `extend_pilot.py`; `S30` = the job id of pilot30k's split-flash job, from `squeue -u $USER`):
+
+```bash
+R=pilot30k-pp; S30=<pilot30k split job id>
+b=$(sbatch --parsable slurm/build-flash.sub --run $R --pages splits/pilot30k_pages.txt --set build.seeding.method=plusplus)
+k=$(sbatch --parsable --dependency=afterok:$b slurm/baseline.sub --run $R)
+rj=$(sbatch --parsable --dependency=afterok:$b slurm/route-flash.sub --run $R --tree jev)
+rk=$(sbatch --parsable --dependency=afterok:$k slurm/route-flash.sub --run $R --tree embedding)
+sbatch --dependency=afterok:$b slurm/route-e5.sub --run $R --tree jev
+sbatch --dependency=afterok:$k slurm/route-e5.sub --run $R --tree embedding
+s=$(sbatch --parsable --dependency=afterok:$b:$S30 slurm/split-flash.sub --run $R --name split2r --max-leaf-from pilot30k:split2r --pages-per-pivot 25 --floor-ratio 0.5 --max-depth 6)
+ks=$(sbatch --parsable --dependency=afterok:$s:$k slurm/split-kmeans.sub --run $R --name split2r --match-leaves)
+sbatch --dependency=afterok:$s:$rj slurm/route-flash.sub --run $R --tree jev_split2r
+sbatch --dependency=afterok:$ks:$rk slurm/route-flash.sub --run $R --tree embedding_split2r_matched
+sbatch --dependency=afterok:$s slurm/route-e5.sub --run $R --tree jev_split2r
+sbatch --dependency=afterok:$ks slurm/route-e5.sub --run $R --tree embedding_split2r_matched
+```
+
+Then `bash scripts/collect.sh pilot30k-pp split2r` and push.
