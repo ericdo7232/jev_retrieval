@@ -273,3 +273,48 @@ def test_plusplus_build_end_to_end(fake):
     assert root["stats"]["seeding"] and root["stats"]["clusters_after_assign"] <= cfg["r"]
     assert {int(m) for c in root["categories"] for m in c["members"]} == set(pages)
     assert len({topic_of[c["pivot"]] for c in root["categories"]}) == 5
+
+
+def test_contrastive_labels_avoid_a_page_that_fits_every_group(fake):
+    """Group A holds a broad page sharing words with every group. Represent alone ranks it first (most typical: it
+    shares the most words with A's members); contrast moves A's pivot to a page of A only, since the broad page fits
+    the other groups too (low P(None))."""
+    pages = {0: Page(0, "Overview", "beatles song album sydney coast planet orbit."),   # broad: fits A, B and C
+             1: Page(1, "Beatles", "beatles song lyrics."), 2: Page(2, "Lennon", "beatles album guitar."),
+             3: Page(3, "Sydney", "sydney coast state."), 4: Page(4, "Melbourne", "sydney coast outback."),
+             5: Page(5, "Planet", "planet orbit moon."), 6: Page(6, "Comet", "planet orbit comet.")}
+    cfg = config()
+    cfg["represent_prompt"] = "common"
+    plain = Builder(fake, copy.deepcopy(cfg), pages)
+    a, b, c = (Cluster(1, [0, 1, 2]), Cluster(2, [3, 4]), Cluster(3, [5, 6]))
+    plain.represent([a, b, c])
+    plain.contrast([a, b, c], "assign")                       # disabled by default: nothing changes
+    assert not plain.contrast_stats and not [r for r in plain.log.rows if r["step"] == "contrast"]
+
+    cfg["contrastive"] = {"enabled": True, "candidates": 10, "power": 1.0}
+    b2 = Builder(fake, cfg, pages)
+    a, b, c = (Cluster(1, [0, 1, 2]), Cluster(2, [3, 4]), Cluster(3, [5, 6]))
+    a.typical = {0: 0.6, 1: 0.2, 2: 0.2}                      # what represent would say: the broad page first
+    a.pivot, a.exemplars = 0, [0, 1, 2]
+    b.pivot, b.exemplars, b.typical = 3, [3, 4], {3: 0.5, 4: 0.5}
+    c.pivot, c.exemplars, c.typical = 5, [5, 6], {5: 0.5, 6: 0.5}
+    b2.contrast([a, b, c], "assign")
+    assert a.pivot in (1, 2) and set(a.exemplars) == {0, 1, 2} and a.exemplars[-1] == 0
+    st = b2.contrast_stats[0]
+    assert st["pivots_changed"] >= 1 and st["distinct_new_pivot"] > st["distinct_old_pivot"]
+    rows = [r for r in b2.log.rows if r["step"] == "contrast"]
+    assert rows and all(r["options"][-1] == "None" for r in rows)
+    assert all(len(r["options"]) == 3 for r in rows)          # the two other groups + None, never its own
+
+
+def test_contrastive_split_end_to_end(fake):
+    pages, topic_of = corpus(per_topic=20)
+    cfg = config()
+    cfg["contrastive"] = {"enabled": True, "candidates": 5, "power": 1.0}
+    node, log = build_tree(fake, cfg, pages)
+    stages = [s["stage"] for s in node["stats"]["contrast"]]
+    assert stages == ["assign", "final"]
+    assert purity(node, topic_of) > 0.9
+    for cat in node["categories"]:
+        assert cat["pivot"] == cat["exemplars"][0] and len(cat["exemplars"]) <= cfg["e"]
+    assert sum(r["step"] == "contrast" for r in log.rows) > 0

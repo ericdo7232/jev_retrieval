@@ -45,6 +45,7 @@ class Cluster:
     members: list[int]                                # page ids
     pivot: int | None = None
     exemplars: list[int] = field(default_factory=list)
+    typical: dict[int, float] = field(default_factory=dict)   # represent's probability per shown member
 
 
 @dataclass
@@ -93,7 +94,8 @@ class Builder:
         self.rng = random.Random(cfg["seed"])
         self._next_id = 0
         self.seed_stats = []
-        self.barred = set()   # pages that may not be pivots or exemplars (a split category's own label pages,
+        self.contrast_stats = []
+        self.barred = set()  # pages that may not be pivots or exemplars (a split category's own label pages,
                               # split_jev bar_parent), unless a cluster holds nothing else
 
     # ------------------------------------------------------------------ text
@@ -257,6 +259,52 @@ class Builder:
             order = sorted(range(len(shown)), key=lambda i: (-rows[0][i], i))
             cl.exemplars = [shown[i] for i in order[:self.c["e"]]]
             cl.pivot = cl.exemplars[0]
+            cl.typical = {shown[i]: rows[0][i] for i in range(len(shown))}
+
+    def contrast(self, clusters, stage, **extra):
+        """Contrastive labels (PILOT_V3.md, "Contrastive labels"; config contrastive). Re-pick each cluster's pivot
+        and exemplars among its `candidates` most typical members (represent's probabilities) by
+        typical x distinct^power, where distinct = P(None) when the candidate picks among the OTHER clusters' labels
+        or "None": a page that fits other groups too (a broad page, the magnet that absorbs a split's pages) scores
+        low; a page clearly of this group and no other scores high. Its own cluster's label is left out of the
+        options because that label is made of its exemplars (a candidate would match itself). Off by default."""
+        s = self.c.get("contrastive") or {}
+        if not s.get("enabled") or len(clusters) < 2:
+            return
+        k, power = s.get("candidates", 10), s.get("power", 1.0)
+        labels = [self.label_text(cl) for cl in clusters]           # every label as it stands, before any change
+        none_opt = Candidate(NONE, "This page belongs to none of these groups.")
+        asks, todo = [], []
+        for i, cl in enumerate(clusters):
+            typ = cl.typical or {m: 1.0 for m in cl.exemplars}
+            cands = sorted((m for m in typ if m not in self.barred), key=lambda m: (-typ[m], m))[:k]
+            if len(cands) < 2:
+                continue
+            opts = [Candidate(f"Group {j + 1}", labels[j]) for j in range(len(clusters)) if j != i] + [none_opt]
+            asks.append(SharedChoiceRequest(self.h["candidates"], opts,
+                                            [self.q["contrast"].format(page=self.page_text(m)) for m in cands]))
+            todo.append((cl, cands, typ))
+        if not asks:
+            return
+        res = self.ask(asks, "contrast", [[(m, cl.id) for m in cands] for cl, cands, _ in todo], stage=stage, **extra)
+        changed, chosen_none, old_none = 0, [], []
+        for (cl, cands, typ), rows in zip(todo, res):
+            distinct = {m: row[-1] for m, row in zip(cands, rows)}
+            score = {m: typ[m] * max(distinct[m], 1e-9) ** power for m in cands}
+            order = sorted(cands, key=lambda m: (-score[m], m))
+            new = order[:self.c["e"]]
+            new += [x for x in cl.exemplars if x not in new][:self.c["e"] - len(new)]
+            if cl.pivot in distinct:
+                old_none.append(distinct[cl.pivot])
+            chosen_none.append(distinct[new[0]])
+            changed += new[0] != cl.pivot
+            cl.exemplars, cl.pivot = new, new[0]
+        st = {"stage": stage, "clusters": len(todo), "pivots_changed": changed,
+              "distinct_old_pivot": round(sum(old_none) / max(1, len(old_none)), 4),
+              "distinct_new_pivot": round(sum(chosen_none) / max(1, len(chosen_none)), 4)}
+        self.contrast_stats.append(st)
+        print(f"  contrast ({stage}): {changed} of {len(todo)} pivots changed; P(None among the others) of the pivot "
+              f"{st['distinct_old_pivot']:.3f} -> {st['distinct_new_pivot']:.3f}", flush=True)
 
     def candidates(self, clusters, rnd):
         """3a: each cluster's most similar other cluster; mutual top picks (excluding itself and None)."""
@@ -463,11 +511,14 @@ class Builder:
         else:
             clusters = self.assign(page_ids, self.seed(page_ids))
             self.represent(clusters)
+        self.contrast_stats = []                          # per node
+        self.contrast(clusters, "assign")                 # merging compares contrastive labels (when enabled)
         after_assign = len(clusters)
         clusters, rounds = self.merge(clusters)
         after_merge = len(clusters)
         categories = self.cleanup(clusters)
         after_cleanup = len(categories)
+        self.contrast(categories, "final")                # pages choose among contrastive labels (when enabled)
         categories, members, flagged, objective, refine = self.refine(page_ids, categories, snapshots)
         categories, members, flagged, objective, final = self.final_cleanup(page_ids, categories, members, flagged,
                                                                             objective)
@@ -475,7 +526,8 @@ class Builder:
                          clusters_after_assign=after_assign, clusters_after_merge=after_merge,
                          dropped_small=after_merge - after_cleanup, merge_rounds=rounds, refine_rounds=refine,
                          final_cleanup=final, **({"grow_batches": grow_stats} if grow_stats else {}),
-                         **({"seeding": self.seed_stats} if self.seed_stats else {}))
+                         **({"seeding": self.seed_stats} if self.seed_stats else {}),
+                         **({"contrast": self.contrast_stats} if self.contrast_stats else {}))
 
     def final_cleanup(self, page_ids, categories, members, flagged, objective):
         """Cleanup measured on the final sizes. cleanup() runs before the final membership pass, where every page

@@ -250,6 +250,26 @@ def test_kmeans_shapes_pair_and_route_with_their_own_root(tmp_path):
     assert res["root_scores"] == "embedding_root3__flash-choice.json" and res["summary"]["categories"] == 4
 
 
+def test_split_diagnose_replays_every_split(fake, tmp_path):
+    pages, _ = corpus(per_topic=30)
+    cfg = config()
+    root, _ = build_tree(fake, cfg, pages)
+    out, log = split_jev(root, fake, cfg, pages, 25, say=quiet, max_depth=3)
+    run = tmp_path / "jev" / "runs" / "t"
+    run.mkdir(parents=True)
+    (run / "tree_split.json").write_text(json.dumps(out))
+    with open(run / "calls_split.jsonl", "w") as f:
+        for r in log.rows:
+            f.write(json.dumps(r) + "\n")
+    n_splits = sum(1 for c in categories_at(out).values() if c.get("children"))
+    env = {**os.environ, "JEV_DIR": str(tmp_path / "jev")}
+    res = subprocess.run([sys.executable, "scripts/split_diagnose.py", "--run", "t", "--name", "split",
+                          "--tau", str(cfg["merge"]["tau"])], cwd=ROOT, env=env, capture_output=True, text=True)
+    assert res.returncode == 0, res.stderr
+    assert f"mean over {n_splits} splits" in res.stdout, res.stdout
+    assert "differ" not in res.stdout and "do not match" not in res.stdout and "no logged split" not in res.stdout
+
+
 def deep_topic_tree():
     """split_topic_tree with its first child (pages {0, 1}) split again: {0} and {1}. Leaves: [0,0,0], [0,0,1],
     [0,1], [1], [2]."""

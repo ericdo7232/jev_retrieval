@@ -34,6 +34,13 @@ build:
   represent_prompt: common        # common: the page most typical of the current members (v1 and v2b; best so far,
                                   # PILOT_V2.md) | general: the page on the broadest covering topic (v2a: worse)
   represent_sample: 255           # members shown when picking a cluster's representative (Flash: at most 255 options)
+  contrastive:                    # PILOT_V3.md, "Contrastive labels": re-pick each cluster's pivot and exemplars among
+                                  # its most typical members by typical x distinct^power (distinct: P(None) when the page
+                                  # picks among the other clusters' labels), after assign and before the final membership.
+                                  # For splits (r <= ~70): at the root, r requests of r options each
+    enabled: false
+    candidates: 10                # most typical members scored per cluster
+    power: 1.0                    # weight of distinct against typical
   merge:                          # IMPLEMENTATION.md, "Merge rule"
     test: members                 # members (pages pick among other members; default) | separability (pages pick between the two labels; circular, see IMPLEMENTATION.md) | none (the proposal's mutual-pick rule, for an ablation)
     statistic: soft               # separability only: soft = mean probability on the own group | hard = share picking it
@@ -67,6 +74,7 @@ build:
     represent_general: "Which page is about the most general topic that covers the other pages in this group?"
     represent_common: "Which page best represents what the pages in this group have in common?"
     candidates: 'Choose "None" if no other group is similar. Which other group covers the most similar topic to {label}?'
+    contrast: 'Choose "None" if this page belongs to none of these groups. Which group does this page belong to? Page: {page}'
     separate: "Which group does this page belong to? Page: {page}"
     member: "Which of these pages is most similar in topic to this page? Page: {page}"
     membership: "Which category does this page belong to? Page: {page}"

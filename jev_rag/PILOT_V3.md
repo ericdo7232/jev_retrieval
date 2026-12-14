@@ -16,7 +16,7 @@ Recall at equal pages read (1 / 2 / 5 / 10%). Details in the sections below.
 6. **Parent-aware child prompts made the split worse** (2026-12-13). Telling Flash the shared topic gave fewer children (5.2 vs 8.5 per split) and bigger cores (the largest child keeps 77% of its parent vs 60%), and recall at equal pages read fell (Flash: 32.9 / 53.1 / 70.5 / 82.5 vs split2's 40.1 / 55.4 / 74.7 / 84.5). Barring the parent's label pages removed the parent's pivot from every core (0/19 vs 14/19) but the cores stayed (76%): the returning label is a symptom, not the cause.
 7. **Recursive splitting gives a small gain at 1–2% only** (2026-12-13). jev_split2r (309 leaves, depth 4): 42.4 / 56.2 / 74.9 / 84.2 under Flash, vs jev_split2 +2.3 / +0.8 at 1 / 2% (p < 0.001, 0.001), equal at 5–10%. Against k-means with 309 leaves the picture is unchanged: tie at 1–2%, jev better at 5–10% (Flash); k-means better at 1–2% under e5-centroid. Each split peels off small children and leaves a ~200-page core, so leaves stay near max_leaf.
 8. **k-means++-style seeding made the tree worse** (2026-12-09). Flash's P(None) does mark uncovered pages, but diverse pivots gave fewer, larger categories (111; 10 largest hold 41.3% vs 31.7%), and recall at equal pages read fell at every budget (Flash, jev: 22.1 / 29.2 / 65.2 / 79.8 vs v1's 25.3 / 47.9 / 70.5 / 85.0). Balanced sizes matter more than coverage.
-10. **On 30k pages the jev hierarchy is at best on par with k-means** (2026-12-14; 30k = pilot10k + 20k random pages, ~27% gold). Flash, jev_split2r vs k-means with as many leaves: random-seeded root 39.6 / 55.0 / 71.5 / 80.3 vs **48.4 / 60.5 / 74.9 / 83.1** (k-means better everywhere); k-means++ root 45.6 / 59.5 / 72.7 / 80.0 vs 46.9 / 59.2 / 71.8 / 79.3 (tie). At equal k the jev leaves route far better (k = 1: 39–42 vs 27), but they are larger (up to 702 pages) and Flash loses questions among ~29 children per split.
+10. **On 30k pages the jev hierarchy is at best on par with k-means shaped like it, and behind the best k-means shape** (2026-12-14; 30k = pilot10k + 20k random pages, ~27% gold). Flash, jev_split2r vs k-means with as many leaves: random-seeded root 39.6 / 55.0 / 71.5 / 80.3 vs **48.4 / 60.5 / 74.9 / 83.1** (k-means better everywhere); k-means++ root 45.6 / 59.5 / 72.7 / 80.0 vs 46.9 / 59.2 / 71.8 / 79.3 (tie). At equal k the jev leaves route far better (k = 1: 39–42 vs 27), but they are larger (up to 702 pages) and Flash loses questions among ~29 children per split. Against k-means of standard shapes with the same 610 leaves (pilot30k-pp): a 100-category root with ~6 children each beats jev_split2r under Flash at every budget (49.4 / 63.6 / 77.5 / 84.9, p ≤ 0.01); under e5, flat k-means beats every tree ("k-means baselines of other shapes").
 11. **The DecisionRAG paper never tested this.** Checked against its full text (2026-12-07): e5 builds the tree only; every routing experiment uses Jev or GPT-5; no embedding router on the same tree and no hierarchical-retrieval baseline. Its win is end to end (Hit@1 65.4 vs dense 46.2); dense retrieval has higher recall@10 (87.2 vs 86.7) and contains the gold evidence more often in the top 100 (98.4% vs 94.0%). So our finding does not contradict the paper; it tests a comparison the paper left out.
 
 **Open:** is the router gap Flash (4B) or decision-model routing itself (27B check)? Is the label ceiling reached (25 titles / `all_sentences` on the matched k-means tree)? Or reframe: embeddings to shortlist, the decision model to rank. To discuss with Kilian before more tuning.
@@ -471,3 +471,52 @@ e5-centroid: matched k-means better than jev_split2r at 1–2% in both runs (58.
 **k-means++ root vs random (jev_split2r, Flash):** +6.0 / +4.5 / +1.2 / −0.3 at 1 / 2 / 5 / 10%. These are different trees, so no McNemar test. The unpaired standard error of a difference is ~1.6 points (conservative: the questions are the same), so +6.0 and +4.5 are beyond question sampling, while 5–10% is a tie. Caveat: one build each, so seeding cannot be separated from build noise. The two matched k-means trees differ by 1.5 points at 1% (48.4 vs 46.9), with different leaf counts.
 
 **Reading.** At a realistic gold share, the jev hierarchy is at best **on par** with the k-means hierarchy of equal leaf count (k-means++ root) and otherwise behind (random root), under the router that favours it. pilot10k's 5–10% advantage did not carry over. Two problems remain, both fixable in the split rather than the root: (1) leaves up to max_leaf = 702 pages, too big for a 1% budget; (2) child routing among ~29 children loses questions at 10%. Next, if any: continue from split2r with a lower max_leaf (`--from split2r --max-leaf 300`, about 1% of the pages), with its own matched k-means; and a coarser fan-out (`--pages-per-pivot 50`) to ease child routing.
+
+## k-means baselines of other shapes (agreed 2026-12-14, ran 2026-12-14 on `pilot30k-pp`)
+
+**Why:** the matched k-means tree took its root size from the jev root (145). The baseline should be the best k-means hierarchy for the budget, not one shaped after the jev tree. Budget: the same leaves (610) and total memberships as jev_split2r. Standard shapes, no jev input except the leaf count (literature, from memory: fixed-branching hierarchical k-means, Nistér & Stewénius 2006; shallow-wide label trees beat deep ones when routing errs, Bonsai 2020; flat IVF):
+
+- `embedding_flat_split2r`: flat, 610 clusters (`baseline_tree.py --match jev_split2r`; e5 only, over Flash's 255 options);
+- `embedding_split2r_matched_root25`: a 25-category k-means root (`baseline_tree.py --k 25`), split to 610 leaves (`split_tree.py --kmeans --match-leaves --kmeans-root root25`; ~24 children each);
+- `embedding_split2r_matched_root100`: the same from a 100-category root (608 leaves, ~6 children each);
+- for reference, the existing `embedding_split2r_matched` (145 roots, ~4 children).
+
+Flash on a split k-means tree reuses its own root's scores (`embedding_root25`, `embedding_root100`, routed first). All CPU builds took under 1 min; Flash routing 4–17 min, e5 10–19 min.
+
+**Recall at equal pages read** (1 / 2 / 5 / 10%; McNemar jev_split2r vs each, first tree only / second only):
+
+| tree | Flash | jev_split2r vs it (Flash) | e5-centroid |
+|---|---|---|---|
+| jev_split2r | 45.6 / 59.5 / 72.7 / 80.0 | | 52.0 / 67.0 / 82.2 / 91.5 |
+| k-means flat, 610 | (not routable) | | **64.8 / 75.6 / 86.9 / 92.8** |
+| k-means 25 × ~24 | 44.7 / 57.6 / 72.3 / 82.2 | tie (p = 0.52, 0.18, 0.78, 0.064) | 58.7 / 70.2 / 84.0 / 91.2 |
+| k-means 100 × ~6 | **49.4 / 63.6 / 77.5 / 84.9** | k-means better everywhere (374/449 p = 0.010, 337/419 p = 0.003, 254/350, 189/287 p < 0.001) | 58.1 / 69.8 / 84.4 / 91.8 |
+| k-means 145 × ~4 (matched) | 46.9 / 59.2 / 71.8 / 79.3 | tie | 60.8 / 71.9 / 85.0 / 91.1 |
+
+Flash at the root alone (recall@1): k-means 25 categories 50.1, 100: 42.4, 145: 36.9; the jev root (145) 55.4. At equal category count the jev root routes far better (55.4 vs 36.9), but this does not carry through the split.
+
+**Reading.**
+- **Under Flash, the best k-means shape (100 × ~6) beats the jev tree by 4–5 points at every budget.** "On par" (finding 10) held only against the k-means tree shaped after the jev root. Caveat: picking the best of three shapes on the same dev questions favours k-means a little, and the jev tree's shape was not tuned at all (its ~29 children per split came from our settings).
+- **Under e5, flat k-means beats every hierarchy**, as expected: an embedding router needs no tree, and every level only adds errors. The hierarchy question matters only for a router with an option limit (Flash).
+- Shape matters for Flash, and mid-width wins: 25 roots make an easy root (recall@1 50.1) but ~24 children per split lose questions at the child level; 145 roots make a hard root. Same lesson for the jev tree: its splits have ~29 children.
+
+**Next, if any:** give the jev tree a k-means-like shape before comparing again. Every root category split to the target leaf size with few children (seed about 2 × size / L pivots, merge floor size / L, so merging still decides the boundaries), a "match leaves" mode for `split_jev`, against the best k-means shape (100 × ~6) as the baseline. If the jev tree still trails at equal shape, its groups are worse for Flash; if it catches up, the gap was shape.
+
+## Where the core forms, and contrastive labels (agreed 2026-12-14, not run)
+
+**Diagnostic** (`scripts/split_diagnose.py`, CPU, reads `calls_<name>.jsonl` and the tree): per split, the largest group's share of the category's pages after assign, after merge (replayed from the logged picks, checked against the stored merge counts), after cleanup, at the final membership (top choice) and in the tree; and how much of the final core was already the largest assign / merged group. Tells which step makes the core: assign (a broad random pivot attracts most pages), merge, or the final membership (pages pick the broad label).
+
+**Contrastive labels** (`build.contrastive`, off by default; `--set build.contrastive.enabled=true` on a split job). The parent-aware prompts asked Flash to set the shared topic aside ("apart from the topic…") and failed; this changes which pages become labels instead. Per cluster, its 10 most typical members (represent's probabilities) are scored by **typical × distinct**, where distinct = P(None) when the candidate picks among the *other* clusters' labels or "None" (its own label is left out: it is made of its exemplars, so a candidate would match itself). A broad page that fits other groups too (the magnet) scores low; a page clearly of this group only scores high. The top 5 become the label. Run twice per split: after assign (merging compares the new labels) and before the final membership (pages choose among them, so it acts on the final grouping whichever step formed the core). Cost: ~10 questions per cluster per pass, a few % of a split.
+
+**Run:** `split2rc` on `pilot30k-pp` = split2r's settings (same max_leaf 702, r = members / 25, floor r / 2, depth 6) + contrastive labels; compared paired with jev_split2r (same root), and with the best k-means shape (100-category root) split to as many leaves. Watch first: the largest child's share (split2r: 40% mean, Actor 93%) and children per split.
+
+```bash
+R=pilot30k-pp
+s=$(sbatch --parsable slurm/split-flash.sub --run $R --name split2rc --max-leaf 702 --pages-per-pivot 25 --floor-ratio 0.5 --max-depth 6 --set build.contrastive.enabled=true)
+ks=$(sbatch --parsable --dependency=afterok:$s slurm/split-kmeans.sub --run $R --name split2rc --match-leaves --kmeans-root root100)
+f=$(sbatch --parsable --dependency=afterok:$s slurm/route-flash.sub --run $R --tree jev_split2rc)
+e=$(sbatch --parsable --dependency=afterok:$s slurm/route-e5.sub --run $R --tree jev_split2rc)
+fk=$(sbatch --parsable --dependency=afterok:$ks slurm/route-flash.sub --run $R --tree embedding_split2rc_matched_root100)
+ek=$(sbatch --parsable --dependency=afterok:$ks slurm/route-e5.sub --run $R --tree embedding_split2rc_matched_root100)
+sbatch --dependency=afterany:$f:$e:$fk:$ek slurm/collect.sub $R split2r split2rc -- --since 2026-12-14
+```
