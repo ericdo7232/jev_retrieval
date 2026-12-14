@@ -1,44 +1,3 @@
-== logs/jev-build-flash-926404.out
-run pilot30k: 30000 pages, r = 200, merge test members, tau 0.75
-  refine round 0: 116 categories, moved None, dropped 0, pivots changed 0, sizes 2/189/3077, 10 largest hold 38.1% of memberships
-  final cleanup pass 1: dropped 1 categories under 5 pages, 115 left, 0 still under
-
-done in 348.7 min: 95252 questions, 104.1M tokens
-clusters after assign 194, after merge 120, categories 115 (dropped 4 small)
-category sizes min/median/max 5/185/3025, memberships per page 1.35, flagged 621
-  merge round 1: 194 clusters, 34 candidate pairs, 17 merged
-  merge round 2: 177 clusters, 16 candidate pairs, 12 merged
-  merge round 3: 165 clusters, 13 candidate pairs, 10 merged
-  merge round 4: 155 clusters, 10 candidate pairs, 2 merged
-  merge round 5: 153 clusters, 5 candidate pairs, 3 merged
-  merge round 6: 150 clusters, 7 candidate pairs, 5 merged
-  merge round 7: 145 clusters, 6 candidate pairs, 3 merged
-  merge round 8: 142 clusters, 5 candidate pairs, 4 merged
-  merge round 9: 138 clusters, 7 candidate pairs, 5 merged
-  merge round 10: 133 clusters, 2 candidate pairs, 1 merged
-  merge round 11: 132 clusters, 6 candidate pairs, 5 merged
-  merge round 12: 127 clusters, 2 candidate pairs, 2 merged
-  merge round 13: 125 clusters, 5 candidate pairs, 1 merged
-  merge round 14: 124 clusters, 3 candidate pairs, 1 merged
-  merge round 15: 123 clusters, 1 candidate pairs, 1 merged
-  merge round 16: 122 clusters, 1 candidate pairs, 1 merged
-  merge round 17: 121 clusters, 2 candidate pairs, 1 merged
-  merge round 18: 120 clusters, 2 candidate pairs, 0 merged
-  refine round 0: 116 categories, moved None, pivots changed 0, sizes 2/189/3077, 10 largest hold 38.1%
-
-sample categories:
-  [3025] Sound recording and reproduction. Sound recording and reproduction is an electrical, mechanical, electronic, or digital inscription and re-creation of
-  [2662] Actor. An actor (often actress for females; see terminology) is a person who portrays a character in a performance. Also: Orson Welles; Tony Award for
-  [1814] The Devil Wears Prada (film). The Devil Wears Prada is a 2006 American comedy-drama film based on Lauren Weisberger's 2003 novel of the same name. Als
-  [1679] Internet television. Internet television (or online television) is the digital distribution of television content, such as TV shows, via the public In
-  [1584] Video game console. A video game console is an electronic, digital or computer device that outputs a video signal or visual image to display a video g
-  [1253] Geographical feature. Geographical features are man-made or naturally-created features of the Earth. Also: Ocean; Region; Biodiversity hotspot; List o
-  [1207] List of wars involving the United States. This is a list of wars involving the United States of America. Also: Military strategy; United States Armed 
-  [1021] Town. A town is a human settlement. Also: List of statues; List of cities proper by population; Statue; Wonders of the World
-  [ 926] Duke Blue Devils. The Duke Blue Devils are the athletic teams that represent Duke University. Also: Babe Ruth; Miami Marlins; John Tavares (ice hockey
-  [ 842] Transport. Transport or transportation is the movement of humans, animals and goods from one location to another. Also: Weather vane; Alcohol laws of 
-
-wrote /home/ed547/scratch/jev_rag/runs/pilot30k
 == logs/jev-build-flash-926512.out
 Triton tools: /home/ed547/scratch/decision_models/pplx/.venv/lib/python3.12/site-packages/triton/backends/nvidia/bin not executable here (-rw-r--r--, mount: exec)
 Triton tools: using copies in /tmp/triton-bin-926512
@@ -80,12 +39,3 @@ sample categories:
   [ 842] Superhero. A superhero (sometimes rendered super-hero or super hero) is a type of heroic stock character who possesses supernatural or superhuman powe
 
 wrote /home/ed547/scratch/jev_rag/runs/pilot30k-pp
-== logs/jev-build-flash-926460.out
-Node lil-compute-04.tech.cornell.edu
-NVIDIA RTX A6000, 49140 MiB, 580.159.03
-Triton tools: /home/ed547/scratch/decision_models/pplx/.venv/lib/python3.12/site-packages/triton/backends/nvidia/bin not executable here (-rw-r--r--, mount: exec)
-Triton tools: using copies in /tmp/triton-bin-926460
-Loading weights:   0%|          | 0/723 [00:00<?, ?it/s]Loading weights: 100%|██████████| 723/723 [00:00<00:00, 8319.18it/s]
-loaded decider in 23 s: {'name': 'pplx-decider-flash-v1.3', 'mode': 'fast', 'fp8': False, 'readout': 'fp32', 'fp8_kernel': None, 'devices': ['cuda:0']}
-run pilot30k: 30000 pages, r = 200, merge test members, tau 0.75
-[2026-12-13T22:44:39.490] error: *** JOB 926460 ON lil-compute-04 CANCELLED AT 2026-12-13T22:44:39 DUE to SIGNAL Terminated ***
