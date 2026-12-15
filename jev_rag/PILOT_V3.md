@@ -278,6 +278,8 @@ Code: `Builder.seed_plusplus` in `src/jev_rag/build.py`, `build.seeding` in `con
 
 **Reading.** Seeding did what it was built to do (cover rare topics), and that is the wrong target for recall at equal pages read. Random pivots land in proportion to density, which spreads the dense topics over many pivots; diverse pivots leave the dense topics (fiction, music singles) with few, and those become the largest categories. What matters here is balanced sizes, not coverage. This also argues against J5e (b), the leader algorithm, which targets coverage the same way (and resembles v2c, which also made fewer, larger categories). Not worth splitting this tree like split2: the split would have to undo a worse root.
 
+**Note (2026-12-15):** this verdict is for k-means++ as an *unsplit* root. It was re-tried with splitting on 30k ("k-means++ root on 30k, split"), where it came out ahead of the random root at 1–2%, and `pilot30k-pp` became the root for all later 30k work. That choice is unverified: one build per seeding, compared on dev, no seed noise measured (see "Results on 30k").
+
 ## Recursive splitting (TODO J5d; agreed 2026-12-12, ran 2026-12-13 as `jev_split2r`)
 
 **Why:** split and split2 split the root's large categories once ("Depth: one extra level", Decisions above), so split2 still has leaves far over max_leaf = 218 (History of the United States 367, Drama 339, Can't Get You Out of My Head 300, Patrick Dempsey 226). Large leaves are what cost recall at 1–2% of pages read, where jev_split2 ties or trails matched k-means.
@@ -468,7 +470,7 @@ e5-centroid: matched k-means better than jev_split2r at 1–2% in both runs (58.
 
 **Splitting costs at 10% under Flash.** jev root vs jev_split2r at 10% of pages: 83.5 vs 80.3 (pilot30k, root better 188/124) and 84.9 vs 80.0 (pilot30k-pp, 178/81). With ~29 children per split, routing among children loses questions that the root already sent to the right category (Flash recall@10: root 91.6, split 74.6). The k-means tree does not lose this way (82.1 → 83.1).
 
-**k-means++ root vs random (jev_split2r, Flash):** +6.0 / +4.5 / +1.2 / −0.3 at 1 / 2 / 5 / 10%. These are different trees, so no McNemar test. The unpaired standard error of a difference is ~1.6 points (conservative: the questions are the same), so +6.0 and +4.5 are beyond question sampling, while 5–10% is a tie. Caveat: one build each, so seeding cannot be separated from build noise. The two matched k-means trees differ by 1.5 points at 1% (48.4 vs 46.9), with different leaf counts.
+**k-means++ root vs random (jev_split2r, Flash):** +6.0 / +4.5 / +1.2 / −0.3 at 1 / 2 / 5 / 10%. These are different trees, so no McNemar test. The unpaired standard error of a difference is ~1.6 points (conservative: the questions are the same), so +6.0 and +4.5 are beyond question sampling, while 5–10% is a tie. Caveat: one build each, so seeding cannot be separated from build noise. The two matched k-means trees differ by 1.5 points at 1% (48.4 vs 46.9), with different leaf counts. **Note (2026-12-15):** on this comparison alone, `pilot30k-pp` became the root for every later 30k experiment (k-means shapes, split2rc, split2t/t2, J5h, J5m). It was chosen by its dev results, and the gap has not been checked against a second build: k-means++ vs random stays unverified until a second random-root build (or seed) is run, and later 30k results inherit the choice.
 
 **Reading.** At a realistic gold share, the jev hierarchy is at best **on par** with the k-means hierarchy of equal leaf count (k-means++ root) and otherwise behind (random root), under the router that favours it. pilot10k's 5–10% advantage did not carry over. Two problems remain, both fixable in the split rather than the root: (1) leaves up to max_leaf = 702 pages, too big for a 1% budget; (2) child routing among ~29 children loses questions at 10%. Next, if any: continue from split2r with a lower max_leaf (`--from split2r --max-leaf 300`, about 1% of the pages), with its own matched k-means; and a coarser fan-out (`--pages-per-pivot 50`) to ease child routing.
 
@@ -754,7 +756,7 @@ sbatch --dependency=afterany:$f1:$e1:$f2:$e2:$fk:$ek:$f1o:$e1o:$f2o:$e2o:$fko:$e
 - k-means with as many leaves from the 145 root (`embedding_<name>_matched`) and from the 100 root (`..._matched_root100`, the best shape at 610 leaves);
 - jev_split2r (paired automatically by `route.py`) and unsplit jev.
 
-Watch first: children per split (should be ≈ N, fewer only after cleanup), leaves and depth, leaf sizes, the largest child's share, and child-level accuracy by depth. Then Flash at equal pages read. Reading: if splitf6/splitf10 close the gap to k-means 100 × ~6, the 30k deficit was shape; if not, the jev groups are worse for Flash at equal shape. Caveats: one build each (no seed noise measured), fast mode, 5-exemplar labels on both trees.
+Watch first: children per split (should be ≈ N, fewer only after cleanup), leaves and depth, leaf sizes, the largest child's share, and child-level accuracy by depth. Then Flash at equal pages read. Reading: if splitf6/splitf10 close the gap to k-means 100 × ~6, the 30k deficit was shape; if not, the jev groups are worse for Flash at equal shape. Caveats: one build each (no seed noise measured), fast mode, and the k-means++ root (`pilot30k-pp`, picked on dev from one build per seeding; unverified against the random root).
 
 Cost: more splits than split2r (most root categories, 2–3 levels) but small questions (12 or 20 pivots); a guess of 2–4 h per run on one A6000.
 
@@ -780,3 +782,96 @@ sbatch --dependency=afterany$deps slurm/collect.sub $R splitf6 splitf10 -- --sin
 ```
 
 If a split job fails, its dependents stay pending (`afterok`): `scancel` them before resubmitting. To redo a split, delete `tree_splitf<N>.json` first (the script refuses to overwrite).
+
+**Baseline labels: 15 exemplars on both trees (agreed 2026-12-15).** On pilot10k ("More titles"), 15 exemplars helped Flash on k-means trees by 2–5 points and on jev trees by ~0, and with 15 on both the jev tree's lead shrank. Every 30k comparison since used 5, so the k-means baseline was weaker than it could be. From J5m on, **the comparison is read at 15 exemplars on both trees** (5-exemplar rows still reported). Not a re-check of the 10k finding (no reason to expect labels to behave differently with size), but the baseline setting for every reported comparison. CPU relabel (`relabel.sub`, same categories and memberships, labels extended by stored score: jev by Flash's membership probability, k-means by cosine to the centroid), then Flash routing: the three relabelled roots first, then each split tree with `--root` set to its relabelled root (a relabelled root100 split keeps `embedding_root100` in its stats, so `--root` is required). `route.py` pairs jev_<s>_e15 with both relabelled k-means trees. e5 routing does not read labels, so it is not rerun.
+
+Submit after the J5m jobs above have finished (the split trees and their k-means trees must exist):
+
+```bash
+cd ~/repos/jev_retrieval/jev_rag
+source ../decision_rag/env.sh; export JEV_DIR=$HOME/scratch/jev_rag
+R=pilot30k-pp
+r=$(sbatch --parsable slurm/relabel.sub --run $R --e 15 --trees jev embedding embedding_root100 \
+      jev_splitf6 embedding_splitf6_matched embedding_splitf6_matched_root100 \
+      jev_splitf10 embedding_splitf10_matched embedding_splitf10_matched_root100)
+a=$(sbatch --parsable --dependency=afterok:$r slurm/route-flash.sub --run $R --tree jev_e15)
+b=$(sbatch --parsable --dependency=afterok:$r slurm/route-flash.sub --run $R --tree embedding_e15)
+c=$(sbatch --parsable --dependency=afterok:$r slurm/route-flash.sub --run $R --tree embedding_root100_e15)
+deps=":$a:$b:$c"
+for N in 6 10; do
+  n=splitf$N
+  x=$(sbatch --parsable --dependency=afterok:$a slurm/route-flash.sub --run $R --tree jev_${n}_e15 --root jev_e15)
+  y=$(sbatch --parsable --dependency=afterok:$b slurm/route-flash.sub --run $R --tree embedding_${n}_matched_e15 --root embedding_e15)
+  z=$(sbatch --parsable --dependency=afterok:$c slurm/route-flash.sub --run $R --tree embedding_${n}_matched_root100_e15 --root embedding_root100_e15)
+  deps="$deps:$x:$y:$z"
+done
+sbatch --dependency=afterany$deps slurm/collect.sub $R splitf6 splitf10 -- --since 2026-12-15
+```
+
+Check the relabel log first: each tree's root context in tokens (a warning prints near Flash's 30,720; 145 categories at ~100 tokens each is ~15k).
+
+## Seeding check: k-means++ vs random root, with seed noise (TODO J5n; agreed 2026-12-15, not run)
+
+**Why:** `pilot30k-pp` (k-means++ root) became the root for all later 30k work after it beat pilot30k's random root at 1–2% (+6.0 / +4.5, jev_split2r), with one build per seeding, compared on dev. Build-to-build noise was never measured, so the gap cannot be told from noise.
+
+**Design:** 2 seeding methods × 2 build seeds, every tree split with the same J5m setting (fixed fan-out N = 6, L = 160), so the check is about the root choice going forward, not split2r:
+
+| | build seed 0 | build seed 1 |
+|---|---|---|
+| random | `pilot30k` (root exists; split here) | `pilot30k-s1` (new root) |
+| k-means++ | `pilot30k-pp` (root exists; split by J5m) | `pilot30k-pp-s1` (new root) |
+
+- `--set build.seed=1` changes every random choice of the build (pivots, k-means++ draws, represent and merge-test samples); the split job reads `config.yaml`, not the run's settings, so seed-1 runs pass it to the split too. Same pages (`splits/pilot30k_pages.txt`), same 2,000 dev questions, other settings as the seed-0 builds (`final_cleanup_passes` 3 in all four).
+- Each run gets its own k-means root with as many categories (`baseline.sub`, k-means seed 0) and k-means split to as many leaves as its jev split.
+- Flash routing only (the question is about Flash routing; e5 does not depend on the root choice in the same way).
+
+**Reading** (`scripts/compare_runs.py`, CPU): recall at equal pages read for the four jev_splitf6 trees, each group's mean and **spread between its two seeds**, the k-means++ − random gap, and paired McNemar for every pair (same questions). Also each run's gap to its own matched k-means (`--baseline`), since a better root should also widen the gap, not only raise recall. Rule: a seeding gap no larger than the seed spread is not evidence either way; then keep k-means++ (already the base) but stop calling it better, or add seed 2 per method (two more root builds) if the decision matters. The same comparison on the unsplit roots (`jev`, baseline `embedding`) comes for free.
+
+Cost: two root builds (~5–6 h each, one A6000, in parallel), three splits (~2–4 h each), CPU k-means, ~10 Flash routes (~10 min each).
+
+```bash
+cd ~/repos/jev_retrieval/jev_rag
+source ../decision_rag/env.sh; export JEV_DIR=$HOME/scratch/jev_rag
+N=6; n=splitf$N
+split_and_route() {   # $1 run, $2 job routing its jev root, $3 job routing its k-means root (empty: done), rest: split --set
+  local R=$1 dj=$2 dk=$3; shift 3
+  local s k f fk
+  s=$(sbatch --parsable ${dj:+--dependency=afterok:$dj} slurm/split-flash.sub --run $R --name $n --children $N --max-leaf 160 --max-depth 6 "$@")
+  k=$(sbatch --parsable --dependency=afterok:$s${dk:+:$dk} slurm/split-kmeans.sub --run $R --name $n --match-leaves)
+  f=$(sbatch --parsable --dependency=afterok:$s slurm/route-flash.sub --run $R --tree jev_$n)
+  fk=$(sbatch --parsable --dependency=afterok:$k slurm/route-flash.sub --run $R --tree embedding_${n}_matched)
+  echo ":$s:$k:$f:$fk"
+}
+deps=""
+
+# random root, seed 0 (pilot30k): root and its routing exist; split only
+deps="$deps$(split_and_route pilot30k '' '')"
+
+# new roots, seed 1: random and k-means++
+for spec in "pilot30k-s1:" "pilot30k-pp-s1:--set build.seeding.method=plusplus"; do
+  R=${spec%%:*}; extra=${spec#*:}
+  b=$(sbatch --parsable slurm/build-flash.sub --run $R --pages splits/pilot30k_pages.txt --set build.seed=1 $extra)
+  kb=$(sbatch --parsable --dependency=afterok:$b slurm/baseline.sub --run $R)
+  rj=$(sbatch --parsable --dependency=afterok:$b slurm/route-flash.sub --run $R --tree jev)
+  rk=$(sbatch --parsable --dependency=afterok:$kb slurm/route-flash.sub --run $R --tree embedding)
+  sr=$(split_and_route $R $rj $rk --set build.seed=1)      # after both roots are routed (their scores are reused)
+  deps="$deps:$b:$kb:$rj:$rk$sr"
+done
+# (k-means++, seed 0 = pilot30k-pp: its splitf6 comes from the J5m block)
+
+sbatch --dependency=afterany$deps slurm/collect.sub pilot30k $n -- pilot30k-s1 $n -- pilot30k-pp-s1 $n -- --since 2026-12-15
+squeue -u $USER
+```
+
+When everything (including J5m's pilot30k-pp splitf6) has finished:
+
+```bash
+PY=$DRAG_DIR/.venv/bin/python
+$PY scripts/compare_runs.py --baseline embedding_splitf6_matched --out seeding_splitf6 \
+  --trees pilot30k:jev_splitf6 pilot30k-s1:jev_splitf6 pilot30k-pp:jev_splitf6 pilot30k-pp-s1:jev_splitf6 \
+  --groups random=0,1 pp=2,3
+$PY scripts/compare_runs.py --baseline embedding --out seeding_root \
+  --trees pilot30k:jev pilot30k-s1:jev pilot30k-pp:jev pilot30k-pp-s1:jev --groups random=0,1 pp=2,3
+```
+
+Results: `results/compare/seeding_splitf6.txt`, `results/compare/seeding_root.txt`.

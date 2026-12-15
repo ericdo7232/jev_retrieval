@@ -13,7 +13,7 @@ One place for all routing results of milestone 2 (decision-model-built hierarchi
 - **Runs:**
   - `pilot10k`: 10k pages, 80% gold pages.
   - `pilot30k`: those pages plus 20k random ones, ~27% gold.
-  - `pilot30k-pp`: the same 30k pages, with the root built from k-means++-style seeding.
+  - `pilot30k-pp`: the same 30k pages, with the root built from k-means++-style seeding. **The root for all later 30k work** (split2rc, split2t/t2, J5h, k-means shapes, J5m), chosen after it beat pilot30k's random root at 1–2% on the dev questions, one build each. k-means++ was "dropped" on pilot10k, but there as an unsplit root; on 30k it was re-tried because splitting changes what a root's category size costs. Whether it is really better than random is **unverified** (no seed noise measured).
 - **Names:**
   - `jev_<x>`: a jev tree.
   - `k-means matched`: k-means with as many leaves (and total memberships) as the jev tree, its root the same size as the jev root.
@@ -89,7 +89,7 @@ Flash and e5-centroid, recall at 1 / 2 / 5 / 10% of pages read.
 | k-means flat, 610 | 610 | (over Flash's 255 options) | **64.8 / 75.6 / 86.9 / 92.8** | best of all under e5 |
 
 **Notes on pilot30k-pp:**
-- The k-means++ root helps the jev tree at 1–2% (jev_split2r +6.0 / +4.5 over pilot30k's), but that's one build each, so it can't be separated from build noise.
+- The k-means++ root helps the jev tree at 1–2% (jev_split2r +6.0 / +4.5 over pilot30k's), but that's one build each, so it can't be separated from build noise. It was nevertheless used as the root for every later 30k experiment, so their results inherit this unverified choice (and the selection on dev).
 - At equal k, the jev leaves route far better (Flash recall@1 41.6 vs 27.0). They're bigger, though, so this disappears at equal pages read.
 - Splitting costs 3–5 points at 10% under Flash (root 84.9 vs split 80.0): routing among ~29 children loses questions that the root had sent to the right category.
 - split2t2 doesn't pay that cost: 85.3 at 10%, with ~7 children per split instead of ~29. Against jev_split2r it is worse at 1–2% (fewer, bigger leaves: 264 vs 610) and better at 5–10% (p ≤ 0.001). Its cores are bigger, though: the largest child keeps 59% of its parent on average (split2r 40%).
@@ -106,7 +106,7 @@ Verdicts are under Flash at equal pages read unless noted.
 | v2b | pilot10k-v2b | refinement loop, "typical member" representative | doesn't settle (40–49% of pages move each round); same as v1 | PILOT_V2.md |
 | v2c | pilot10k-v2c | mini-batch growth | fewer, larger categories; worse at 1–2% | PILOT_V2.md |
 | v2d-0 | pilot10k | Qwen descriptions as labels | worse for Flash on jev; no gain on k-means | PILOT_V2.md |
-| k-means++ seeding | pilot10k-pp | pivots drawn by P(None) | worse at every budget (fewer, bigger categories) | PILOT_V3.md |
+| k-means++ seeding | pilot10k-pp | pivots drawn by P(None) | worse at every budget as an unsplit root (fewer, bigger categories); re-tried with splitting on 30k (pilot30k-pp), ahead of the random root at 1–2% with one build each, and used as the 30k root since (unverified, see Runs) | PILOT_V3.md |
 | split | pilot10k | split categories > max_leaf one level down | **first real gain** (1%: 25.3 → 35.4) | PILOT_V3.md |
 | split2 | pilot10k | more pivots per split, less merging | gain (1%: 40.1); ties matched k-means at 1–2%, better at 5–10% | PILOT_V3.md |
 | e15 labels | pilot10k | 15 exemplars per label | helps k-means (+2 to +5), not jev | PILOT_V3.md |

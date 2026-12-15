@@ -108,6 +108,10 @@ def comparisons(names):
             out.append((t, r[0]))
             if t.startswith("jev_split"):
                 out.append((t, f"embedding_{r[0][4:]}_matched_e{r[1]}"))
+                # and the k-means trees of other shapes, relabelled the same way (--kmeans-root, then relabel)
+                base = re.escape(r[0][4:])
+                out += [(t, u) for u in sorted(names, key=lambda u: (len(u), u))
+                        if re.fullmatch(rf"embedding_{base}_matched_root\d+_e{r[1]}", u)]
         if not t.startswith("jev"):
             continue
         suffix = t[4:] if t.startswith("jev_") else None

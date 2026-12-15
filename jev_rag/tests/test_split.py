@@ -199,6 +199,34 @@ def test_route_script_two_levels_end_to_end(tmp_path):
     assert json.loads((run / "routing" / "jev__flash-choice.json").read_text())["summary"]["questions"] == 4
 
 
+def test_compare_runs_across_builds(tmp_path):
+    """compare_runs.py reads the same tree's routing in several runs (different builds) and pairs them by question."""
+    splits = tmp_path / "splits"
+    splits.mkdir()
+    (splits / "nq_dev.jsonl").write_text("\n".join(json.dumps(q) for q in QUESTIONS))
+    env = {**os.environ, "JEV_DIR": str(tmp_path / "jev"), "JEV_SPLITS_DIR": str(splits),
+           "JEV_RESULTS_DIR": str(tmp_path / "results")}
+    for name in ("a", "b"):
+        run = tmp_path / "jev" / "runs" / name
+        run.mkdir(parents=True)
+        (run / "tree.json").write_text(json.dumps(topic_tree()))
+        (run / "embedding_tree.json").write_text(json.dumps(topic_tree()))
+        for tree in ("jev", "embedding"):
+            out = subprocess.run([sys.executable, "scripts/route.py", "--run", name, "--backend", "fake", "--tree", tree],
+                                 cwd=ROOT, env=env, capture_output=True, text=True)
+            assert out.returncode == 0, out.stderr
+    cmd = [sys.executable, "scripts/compare_runs.py", "--trees", "a:jev", "b:jev", "a:embedding",
+           "--groups", "x=0,1", "y=2", "--baseline", "embedding", "--out", "t"]
+    out = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert "4 questions common to all" in out.stdout and "0 vs 1" in out.stdout and "x - y" in out.stdout
+    assert "gap to the baseline" in out.stdout
+    assert (tmp_path / "results" / "compare" / "t.txt").exists()
+    bad = subprocess.run([sys.executable, "scripts/compare_runs.py", "--trees", "a:jev_missing"], cwd=ROOT, env=env,
+                         capture_output=True, text=True)
+    assert bad.returncode != 0 and "route jev_missing in a first" in bad.stderr
+
+
 def test_relabel_more_exemplars_and_pairings():
     import importlib
     from jev_rag.build import Page
@@ -223,6 +251,16 @@ def test_relabel_more_exemplars_and_pairings():
               ("embedding_split2_matched_e15", "embedding_split2_matched")]:
         assert x in pairs
     assert route.tree_file("embedding_split2_matched_e15") == "embedding_tree_split2_matched_e15.json"
+    names |= {"embedding_root100_e15", "jev_splitf6_e15", "embedding_splitf6_matched_root100",
+              "embedding_splitf6_matched_root100_e15", "embedding_splitf6_matched_e15"}
+    pairs = route.comparisons(names)
+    for x in [("jev_splitf6_e15", "embedding_splitf6_matched_e15"),
+              ("jev_splitf6_e15", "embedding_splitf6_matched_root100_e15"),
+              ("embedding_splitf6_matched_root100_e15", "embedding_splitf6_matched_root100")]:
+        assert x in pairs
+    assert ("jev_splitf6_e15", "embedding_splitf6_matched_root100") not in pairs     # labels never mixed
+    assert route.tree_file("embedding_splitf6_matched_root100_e15") == \
+        "embedding_tree_splitf6_matched_root100_e15.json"
 
 
 def test_split_tree_routes_with_a_given_root(tmp_path):
