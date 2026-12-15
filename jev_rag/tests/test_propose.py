@@ -147,3 +147,39 @@ def test_diagnose_reads_a_proposal_split(fake, tmp_path):
 def test_parse_topics_when_the_model_copies_the_format(raw):
     """Qwen copied the prompt's "Name: ..." template literally (pilot30k-pp, 2026-12-14): every name was "Name"."""
     assert [t.split(":")[0] for t in parse_topics(raw, 10)] == ["Film actors", "TV actors"]
+
+
+def test_topic_sim_labels_children_by_proposals(fake, tmp_path):
+    """scripts/topic_sim.py: the children become the proposed subcategories, labelled by their text, placed by the
+    logged first step (None dropped, so "None" pages go to their best subcategory); every page stays under its
+    parent; topics_single gives one child per page; the tree says its children are text-labelled."""
+    pages, topic_of = corpus(per_topic=30)
+    tree = two_category_tree(pages, topic_of)
+    proposals = {(0,): [TOPIC_TEXT[1], TOPIC_TEXT[3]]}               # chemistry pages answer None
+    out, log = split_jev(tree, SaysNoneForChemistry(fake), config(), pages, max_leaf=50, say=quiet,
+                         proposals=proposals)
+    run = tmp_path / "jev" / "runs" / "t"
+    run.mkdir(parents=True)
+    (run / "tree_splitt.json").write_text(json.dumps(out))
+    (run / "calls_splitt.jsonl").write_text("\n".join(json.dumps(r) for r in log.rows) + "\n")
+    (run / "proposals_splitt.json").write_text(json.dumps(
+        {"categories": [{"path": list(p), "topics": t} for p, t in proposals.items()]}))
+    res = subprocess.run([sys.executable, "scripts/topic_sim.py", "--run", "t", "--name", "splitt", "--variants",
+                          "topics", "topics_single"], cwd=ROOT, env={**os.environ, "JEV_DIR": str(tmp_path / "jev")},
+                         capture_output=True, text=True)
+    assert res.returncode == 0, res.stderr
+    assert "None  33%" in res.stdout, res.stdout
+    parent = {int(m) for m in out["categories"][0]["members"]}
+    for v in ("topics", "topics_single"):
+        t = json.loads((run / f"tree_splitt_{v}.json").read_text())
+        assert t["stats"]["child_label_kind"] == "description"
+        assert t["categories"][1] == out["categories"][1]              # no proposal: kept as built
+        kids = t["categories"][0]["children"]["categories"]
+        assert [k["label"] for k in kids] == proposals[(0,)]
+        assert {int(m) for k in kids for m in k["members"]} == parent
+        for k in kids:                                                # each topic's own pages are in it
+            want = "australia" if k["label"] == TOPIC_TEXT[1] else "sport"
+            assert {p for p in parent if topic_of[p] == want} <= {int(m) for m in k["members"]}
+            assert k["size"] == len(k["members"])
+        if v == "topics_single":
+            assert all(sum(str(p) in k["members"] for k in kids) == 1 for p in parent)

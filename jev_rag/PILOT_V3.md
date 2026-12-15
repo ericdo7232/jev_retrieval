@@ -568,7 +568,7 @@ sbatch --dependency=afterany:$f:$e:$fk:$ek:$dg slurm/collect.sub $R split2r spli
 
 **Next, from the diagnostic:** the fix belongs in the final membership. Options, cheapest first: (a) keep the merged groups as the children (top choice = the group a page was assigned to; the membership pass only adds overlap), (b) a capacity-limited final membership: pages take their highest-probability child that still has room (e.g. at most 2 × the mean child size), using the probabilities already computed, so no new calls, (c) drop the overlap rule inside splits. (a) and (b) can be simulated on CPU from the logged calls (the membership rows hold every page's full distribution), rebuilt as trees and routed with e5 on CPU, before any GPU run.
 
-## Final membership fixes, simulated (agreed 2026-12-14, not run)
+## Final membership fixes, simulated (agreed 2026-12-14, ran 2026-12-14; results in RESULTS.md)
 
 **Why:** the core forms at the final membership (above). Contrastive labels and parent-aware prompts change the labels; neither removed the core. It comes from the step's shape: every page re-chooses freely among labels of unequal breadth (merged groups are broader than unmerged ones), and uncertain pages fall to the most central label (hubness, as in nearest-neighbour search). Capacity limits: not doing (decided 2026-12-14).
 
@@ -584,4 +584,34 @@ sbatch --dependency=afterany:$f:$e:$fk:$ek:$dg slurm/collect.sub $R split2r spli
 ```bash
 source ../decision_rag/env.sh; export JEV_DIR=$HOME/scratch/jev_rag
 sbatch slurm/resim.sub pilot30k-pp split2r
+```
+
+**Result** (RESULTS.md, "Final membership fixes"): the replay reproduced split2r exactly; no variant changes e5 recall at equal pages read (single, merged and hub tie; sampling ~1 point worse). single cuts the largest child from 40% to 32% with no gain.
+
+## Qwen labels, no re-choice: option B simulated (agreed 2026-12-15, not run)
+
+**Why:** in split2t, Qwen's subcategories only seed the first grouping. The groups then get exemplar-page labels and every page re-chooses among them at the final membership, where the core forms again (split2t2: 23% after cleanup, 65% at the final membership). The exemplar labels also hurt the next level: Qwen is shown the child's pivot page as "the category" and anchors on it ([114, 9], a general music leaf labelled "List of cover versions of Led Zeppelin songs", got 17 Led Zeppelin cover subcategories; Flash said None for 99% of its pages and the split kept one child). Keeping Qwen's text as the labels and the first step as the placement removes both the re-choice and the anchoring.
+
+**Variant** (`scripts/topic_sim.py`; CPU, no model calls: the logged assign_topic rows hold every page's distribution over the proposed subcategories and None). At every level-1 split category of split2t:
+- **children:** one per proposed subcategory, labelled by its text ("Name: which pages belong").
+- **placement:** the first step is final. None is dropped and the rest renormalized, so a page that chose None goes to its best subcategory; overlap by the usual dropoff rule over the same distribution (`topics`), or none (`topics_single`).
+- **cleanup:** subcategories that are the top choice of fewer than 5 pages are dropped and their pages placed again among the rest.
+- The root is the jev root (pivot-page labels); Flash sees the "described in one sentence" header for the children (`child_label_kind`), the root's scores are reused as for every split.
+
+**Comparison:** `jev_split2t_topics` vs `jev_split2t` (the same level-1 split as built: exemplar labels, re-choice; never routed before), Flash and e5 at equal pages read, plus the largest-child share; and vs a k-means tree with the 100-category root and as many leaves. Level 1 only: level 2 would need new proposals from the new labels.
+
+**Caveats:** (1) LM descriptions as labels hurt Flash before (v2d-0, PILOT_V2.md), but there Qwen described groups Flash had formed around pages; here the text defines the category and the pages were placed against that same text. (2) The proposals are as made: facet lists (Popular music: "Songs with notable awards", …) and repetitions ("Animated Feature Films of the 1910s … 2020s") are kept. A better prompt (partition, no exemplar page as the category's name) is the next step if this works. (3) Pages are placed by one shared-context call per page over all subcategories plus None, as built.
+
+```bash
+source ../decision_rag/env.sh; export JEV_DIR=$HOME/scratch/jev_rag
+R=pilot30k-pp
+ts=$(sbatch --parsable slurm/topicsim.sub $R split2t)
+f0=$(sbatch --parsable slurm/route-flash.sub --run $R --tree jev_split2t)
+e0=$(sbatch --parsable slurm/route-e5.sub --run $R --tree jev_split2t)
+f1=$(sbatch --parsable --dependency=afterok:$ts slurm/route-flash.sub --run $R --tree jev_split2t_topics)
+f2=$(sbatch --parsable --dependency=afterok:$ts slurm/route-flash.sub --run $R --tree jev_split2t_topics_single)
+ks=$(sbatch --parsable --dependency=afterok:$ts slurm/split-kmeans.sub --run $R --name split2t_topics --match-leaves --kmeans-root root100)
+fk=$(sbatch --parsable --dependency=afterok:$ks slurm/route-flash.sub --run $R --tree embedding_split2t_topics_matched_root100)
+ek=$(sbatch --parsable --dependency=afterok:$ks slurm/route-e5.sub --run $R --tree embedding_split2t_topics_matched_root100)
+sbatch --dependency=afterany:$ts:$f0:$e0:$f1:$f2:$fk:$ek slurm/collect.sub $R split2t -- --since 2026-12-15
 ```

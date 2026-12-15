@@ -268,7 +268,8 @@ def flash_child_scores(decider, tree, questions, root_scores, cfg, child_top=10,
     at depth d, a split category's children are asked for the questions that rank it among their top child_top
     categories of depth d by path score (depth 1: the root scores); one shared context per split category (its
     children as options)."""
-    described = tree.get("stats", {}).get("label_kind") == "description"
+    st = tree.get("stats", {})              # child_label_kind: children labelled by text, root by pages (topic_sim.py)
+    described = "description" in (st.get("label_kind"), st.get("child_label_kind"))
     header = cfg["headers"]["membership_described" if described else "membership"]
     cats = categories_at(tree)
     out = {}
