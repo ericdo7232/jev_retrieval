@@ -53,7 +53,25 @@ build:
 
       Sample of the page titles:
       {titles}
-  contrastive:                    # PILOT_V3.md, "Contrastive labels": re-pick each cluster's pivot and exemplars among
+    # propose_topics.py --qwen-labels (PILOT_V3.md, "Qwen labels, two channels"): the category is given by its Qwen
+    # label (a description, or the subcategory text that made it), never by an exemplar page, and the subcategories
+    # must partition the pages along one dimension (split2t got facet lists and decade series)
+    prompt_partition: |-
+      The Wikipedia pages below form one category of a search index. The category is described as:
+      {parent}
+
+      Divide these pages into at most {b} subcategories that partition them: every page should belong to exactly one subcategory, and a reader should be able to tell from a page's title and first sentence which one. Split along the dimension that best separates these particular pages (for example the kind of subject, the field, the medium or the region). Do not list aspects that every page has (such as "notable awards" or "notable history"), and do not list near-identical subcategories that differ only by a year, decade or name. Make the subcategories distinct and of similar size, together covering the sample; do not propose a subcategory that covers the whole category, and do not propose "Other".
+
+      Output only the list, one subcategory per line: its name, a colon, then one sentence saying which pages belong in it. For example (from an unrelated category):
+      Freshwater fish: species that live in rivers and lakes, such as trout and catfish.
+
+      Sample of the page titles:
+      {titles}
+  topic_guard:                    # split_tree.py --topics-final: a split is rejected (the category stays a leaf, listed
+                                  # as not split, and is proposed for again at the next level) when Flash says None for
+    none_max: 0.5                 # more than this share of its pages,
+    largest_max: 0.8              # or one child is the top choice of more than this share, or fewer than 2 are kept
+  contrastive:                   # PILOT_V3.md, "Contrastive labels": re-pick each cluster's pivot and exemplars among
                                   # its most typical members by typical x distinct^power (distinct: P(None) when the page
                                   # picks among the other clusters' labels), after assign and before the final membership.
                                   # For splits (r <= ~70): at the root, r requests of r options each

@@ -187,13 +187,18 @@ class Builder:
             groups.setdefault(max(range(len(row)), key=row.__getitem__), []).append(pid)
         return [self.new_cluster(groups[i]) for i in sorted(groups)]
 
-    def assign_topics(self, page_ids, topics):
-        """Option B (src/jev_rag/propose.py): each page picks among LLM-proposed subcategories ("Name: description")
-        or "None". Pages whose top choice is None join no group here; the final membership places them."""
+    def topic_distributions(self, page_ids, topics):
+        """Each page's distribution over LLM-proposed subcategories ("Name: description") plus "None" (last)."""
         opts = [Candidate(f"Subcategory {i + 1}", t) for i, t in enumerate(topics)]
         opts.append(Candidate(NONE, "None of these subcategories fits this page."))
         qs = [self.q["assign_topic"].format(page=self.page_text(pid)) for pid in page_ids]
         (p,) = self.ask([SharedChoiceRequest(self.h["assign_topic"], opts, qs)], "assign_topic", [list(page_ids)])
+        return p
+
+    def assign_topics(self, page_ids, topics):
+        """Option B (src/jev_rag/propose.py): each page picks among LLM-proposed subcategories ("Name: description")
+        or "None". Pages whose top choice is None join no group here; the final membership places them."""
+        p = self.topic_distributions(page_ids, topics)
         groups, none = {}, 0
         for pid, row in zip(page_ids, p):
             j = max(range(len(row)), key=row.__getitem__)
@@ -559,6 +564,105 @@ class Builder:
                          **({"seeding": self.seed_stats} if self.seed_stats else {}),
                          **({"contrast": self.contrast_stats} if self.contrast_stats else {}),
                          **({"proposed": self.topic_stats} if self.topic_stats else {}))
+
+    def split_topics_final(self, page_ids, topics, exemplar_pick=None, other=False, parent_qwen=None):
+        """Option B with two label channels (PILOT_V3.md, "Qwen labels, two channels"): the LLM's subcategories are
+        the children and the first step is final. Each page picks among the subcategories or "None" (one call per
+        page, as assign_topics); None is dropped and the rest renormalized, so every page goes to its best
+        subcategory; then the overlap rule (dropoff, flat_flag) over that distribution. Subcategories that are the
+        top choice of fewer than cleanup_min_size pages are dropped and their pages placed among the rest (repeated).
+        No represent / merge / re-choice. Each child keeps the subcategory text as "qwen_label" (what the proposer
+        reads at the next level) and is labelled for routing by exemplar pages, picked by Flash's represent step
+        over the child's own pages (as every jev label); exemplar_pick(own pages) -> pages overrides it (tests).
+        Returns the node, or None when the split failed the guard (cfg.topic_guard: None share
+        over none_max, fewer than 2 children, or the largest child holding over largest_max of the pages); the
+        reason is in self.topic_stats.
+
+        other (PILOT_V3.md, "Other"): "None" is not dropped but is one more child, "Other": the distribution keeps
+        its None slot, so a page whose top choice is None goes to Other (and overlap runs over all slots). Other is
+        labelled for routing by its own exemplar pages like any child; its qwen_label says it holds the parent's
+        pages that fit none of the subcategories, so the next level proposes for them alone. The none_max guard
+        does not apply (Other counts toward the largest-child guard)."""
+        page_ids = sorted(page_ids)
+        p = self.topic_distributions(page_ids, topics)
+        n_p, g = len(topics), self.c.get("topic_guard") or {}
+        none = sum(max(range(n_p + 1), key=row.__getitem__) == n_p for row in p) / max(1, len(page_ids))
+        if other:
+            names = "; ".join(t.split(":")[0].strip() for t in topics)
+            topics = list(topics) + [f"{parent_qwen.rstrip('. ') + ', ' if parent_qwen else 'Pages '}that fit "
+                                     f"none of these subcategories: {names}"]
+        n_t = len(topics)
+        dist = {}
+        for pid, row in zip(page_ids, p):
+            tot = sum(row[:n_t])
+            dist[pid] = [x / tot for x in row[:n_t]] if tot > 0 else [1.0 / n_t] * n_t
+        keep = list(range(n_t))
+        while True:
+            count = [0] * len(keep)
+            for q in dist.values():
+                sub = [q[t] for t in keep]
+                count[max(range(len(keep)), key=lambda j: (sub[j], -j))] += 1
+            small = {j for j, c in enumerate(count) if c < self.c["cleanup_min_size"]}
+            if not small or len(keep) - len(small) < 1:
+                break
+            keep = [t for j, t in enumerate(keep) if j not in small]
+        o = self.c["overlap"]
+        members, own, flagged, objective = {t: {} for t in keep}, {t: [] for t in keep}, [], 0.0
+        for pid in page_ids:
+            sub = [dist[pid][t] for t in keep]
+            tot = sum(sub)
+            sub = [x / tot for x in sub] if tot > 0 else [1.0 / len(keep)] * len(keep)
+            order = sorted(range(len(keep)), key=lambda j: (-sub[j], j))
+            join = [order[0]]
+            if sub[order[0]] < self.c["flat_flag"]:
+                flagged.append(pid)
+            elif o["rule"] == "dropoff":
+                for j in order[1:o["m"]]:
+                    if sub[j] > 0 and math.log(sub[order[0]]) - math.log(sub[j]) <= o["delta"]:
+                        join.append(j)
+                    else:
+                        break
+            own[keep[order[0]]].append(pid)
+            for j in join:
+                members[keep[j]][pid] = sub[j]
+                objective += -math.log(max(sub[j], 1e-12))
+        kept = [t for t in keep if own[t]]
+        largest = max((len(own[t]) for t in kept), default=0) / max(1, len(page_ids))
+        reason = None
+        if not other and none > g.get("none_max", 1.0):
+            reason = f"None for {100 * none:.0f}% of pages (over {100 * g['none_max']:.0f}%)"
+        elif len(kept) < 2:
+            reason = f"{len(kept)} subcategory kept"
+        elif largest > g.get("largest_max", 1.0):
+            reason = f"largest child holds {100 * largest:.0f}% of the pages (over {100 * g['largest_max']:.0f}%)"
+        self.topic_stats = {"topics": list(topics[:n_p]), "none_share": none, "kept": [topics[t] for t in kept],
+                            "other": (len(own.get(n_p, [])) / max(1, len(page_ids))) if other else None,
+                            "topic_sizes": [len(own.get(t, [])) for t in range(n_t)], "largest_share": largest,
+                            "failed": reason}
+        print(f"  {n_p} proposed subcategories: None for {100 * none:.0f}% of pages, {len(kept)} kept"
+              f"{' (incl. Other: ' + str(len(own.get(n_p, []))) + ' pages)' if other and own.get(n_p) else ''}, "
+              f"largest {100 * largest:.0f}%{'; FAILED: ' + reason if reason else ''}", flush=True)
+        if reason:
+            return None
+        if exemplar_pick:
+            picked = {t: list(exemplar_pick(own[t])) for t in kept}
+        else:   # the jev way: Flash's represent step over each child's own pages
+            cls = [Cluster(id=t + 1, members=sorted(own[t])) for t in kept]
+            self.represent(cls)
+            picked = {t: cl.exemplars for t, cl in zip(kept, cls)}
+        cats = []
+        for t in kept:
+            ex = picked[t]
+            m = members[t]
+            cats.append({"id": t + 1, "pivot": ex[0], "exemplars": ex, "label": label_text(self.pages, ex, self.c),
+                         "qwen_label": topics[t], **({"other": True} if other and t == n_p else {}), "members": {str(k): round(v, 6) for k, v in sorted(m.items())},
+                         "size": len(m)})
+        sizes = sorted(c["size"] for c in cats)
+        return {"pages": len(page_ids), "categories": cats, "flagged": flagged,
+                "stats": {"mode": "topics_final" + ("_other" if other else ""), "categories": len(cats), "size_min": sizes[0],
+                          "size_median": sizes[len(sizes) // 2], "size_max": sizes[-1],
+                          "memberships_per_page": sum(sizes) / len(page_ids), "flagged": len(flagged),
+                          "objective": objective, "proposed": self.topic_stats}}
 
     def final_cleanup(self, page_ids, categories, members, flagged, objective):
         """Cleanup measured on the final sizes. cleanup() runs before the final membership pass, where every page

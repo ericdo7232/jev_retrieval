@@ -183,3 +183,156 @@ def test_topic_sim_labels_children_by_proposals(fake, tmp_path):
             assert k["size"] == len(k["members"])
         if v == "topics_single":
             assert all(sum(str(p) in k["members"] for k in kids) == 1 for p in parent)
+    # topics_exemplars: the same partition, labelled by exemplar pages of each child's own pages (a stand-in labeler
+    # here; e5 centroids on the cluster); the subcategory text is kept for the record only
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import resplit_sim
+    import topic_sim
+    segs = resplit_sim.match_nodes(out, [run / "calls_splitt.jsonl"])
+    by_text = json.loads((run / "tree_splitt_topics.json").read_text())
+
+    def labeler(own):
+        assert len({topic_of[p] for p in own} - {"chemistry"}) == 1    # a child's own pages: one topic (+ None pages)
+        return sorted(own)[:3], "pages " + " ".join(map(str, sorted(own)[:3]))
+    t, done, _ = topic_sim.rebuild(out, segs, proposals, config(), single=False, exemplar_label=labeler)
+    kids, ref = t["categories"][0]["children"]["categories"], by_text["categories"][0]["children"]["categories"]
+    assert [k["members"] for k in kids] == [k["members"] for k in ref]  # same partition as topics
+    assert all(k["label"].startswith("pages ") and k["topic"] in proposals[(0,)] for k in kids)
+    assert all("label_kind" not in k and k["exemplars"] == sorted(k["exemplars"]) for k in kids)
+    # topics_other: the None pages (chemistry) form a third child, Other, instead of joining a subcategory
+    t, done, _ = topic_sim.rebuild(out, segs, proposals, config(), single=False,
+                                   exemplar_label=lambda own: (sorted(own)[:3], "x"), other=True)
+    kids = t["categories"][0]["children"]["categories"]
+    assert len(kids) == 3 and kids[-1]["topic"].startswith("Other")
+    chem = {p for p in parent if topic_of[p] == "chemistry"}
+    assert chem <= {int(m) for m in kids[-1]["members"]} and all(topic_of[x] == "chemistry" for x in kids[-1]["exemplars"])
+    assert not chem & {int(m) for k in kids[:2] for m in k["members"]}
+    assert {int(m) for k in kids for m in k["members"]} == parent and done[0][5] == pytest.approx(1 / 3)
+
+
+def test_parse_topics_pipe_separated_names_with_dashes():
+    """[114, 13] in split2t2: one line, " | " between items, a dash inside each name; all names parsed as the shared
+    prefix and deduplicated to one."""
+    raw = ("Twenty One Pilots songs - Albums: albums such as Trench.   | Twenty One Pilots songs - Singles: singles "
+           "such as Ride.   | Twenty One Pilots songs - Collaborations: songs featuring other artists.")
+    got = parse_topics(raw, 10)
+    assert [t.split(":")[0] for t in got] == ["Twenty One Pilots songs - Albums", "Twenty One Pilots songs - Singles",
+                                             "Twenty One Pilots songs - Collaborations"]
+
+
+def test_split_topics_final_two_label_channels(fake):
+    """split_jev(topics_final=True): the proposed subcategories are the children; the first step is final (no
+    represent / merge / membership calls); None pages go to their best subcategory; children carry the subcategory
+    text as qwen_label and are labelled by exemplar pages from exemplar_pick."""
+    from jev_rag.build import label_text
+    pages, topic_of = corpus(per_topic=30)
+    tree = two_category_tree(pages, topic_of)
+    proposals = {(0,): [TOPIC_TEXT[1], TOPIC_TEXT[3]]}               # chemistry pages answer None (1/3)
+    cfg = config()
+    cfg["topic_guard"] = {"none_max": 0.5, "largest_max": 0.8}
+    picked = []
+
+    def pick(own):
+        picked.append(sorted(own))
+        return sorted(own)[:cfg["e"]]
+    out, log = split_jev(tree, SaysNoneForChemistry(fake), cfg, pages, max_leaf=50, say=quiet, proposals=proposals,
+                         topics_final=True, exemplar_pick=pick)
+    assert {r["step"] for r in log.rows} == {"assign_topic"}           # nothing after the first step
+    kids = out["categories"][0]["children"]["categories"]
+    assert [k["qwen_label"] for k in kids] == proposals[(0,)]
+    parent = {int(m) for m in out["categories"][0]["members"]}
+    assert {int(m) for k in kids for m in k["members"]} == parent        # None pages placed too
+    for k in kids:
+        want = "australia" if k["qwen_label"] == TOPIC_TEXT[1] else "sport"
+        assert {p for p in parent if topic_of[p] == want} <= {int(m) for m in k["members"]}
+        assert k["exemplars"] == sorted(k["exemplars"]) and k["label"] == label_text(pages, k["exemplars"], cfg)
+        assert k["size"] == len(k["members"])
+    assert len(picked) == 2 and out["stats"]["split"]["topics_final"] is True
+    st = out["categories"][0]["children"]["stats"]
+    assert st["mode"] == "topics_final" and st["proposed"]["none_share"] == pytest.approx(1 / 3)
+
+
+def test_split_topics_final_exemplars_from_flash_represent(fake):
+    """Default (as split_tree runs it): each child's exemplars come from Flash's represent step over the child's own
+    pages (parent label pages barred only with bar_parent, as in every split); no merge / membership calls."""
+    from jev_rag.build import label_text
+    pages, topic_of = corpus(per_topic=30)
+    tree = two_category_tree(pages, topic_of)
+    cfg = config()
+    cfg["topic_guard"] = {"none_max": 0.5, "largest_max": 0.8}
+    out, log = split_jev(tree, SaysNoneForChemistry(fake), cfg, pages, max_leaf=50, say=quiet,
+                         proposals={(0,): [TOPIC_TEXT[1], TOPIC_TEXT[3]]}, topics_final=True)
+    assert {r["step"] for r in log.rows} == {"assign_topic", "represent"}
+    for k in out["categories"][0]["children"]["categories"]:
+        want = "australia" if k["qwen_label"] == TOPIC_TEXT[1] else "sport"
+        assert k["exemplars"] and all(topic_of[x] == want for x in k["exemplars"])
+        assert k["pivot"] == k["exemplars"][0] and set(k["exemplars"]) <= {int(m) for m in k["members"]}
+        assert k["label"] == label_text(pages, k["exemplars"], cfg)
+
+
+def test_split_topics_final_other_child(fake):
+    """topics_other: pages whose top choice is None form an Other child (Flash-picked exemplars from its own pages);
+    its qwen_label names the parent and the subcategories it is not; the none_max guard does not apply."""
+    pages, topic_of = corpus(per_topic=30)
+    tree = two_category_tree(pages, topic_of)
+    tree["categories"][0]["qwen_label"] = "Pages about Australia, sport and chemistry."
+    cfg = config()
+    cfg["topic_guard"] = {"none_max": 0.2, "largest_max": 0.8}         # 1/3 None: would fail without Other
+    proposals = {(0,): [TOPIC_TEXT[1], TOPIC_TEXT[3]]}
+    out, log = split_jev(tree, SaysNoneForChemistry(fake), cfg, pages, max_leaf=50, say=quiet, proposals=proposals,
+                         topics_final=True, topics_other=True)
+    kids = out["categories"][0]["children"]["categories"]
+    assert len(kids) == 3 and kids[-1].get("other") and not any(k.get("other") for k in kids[:2])
+    assert kids[-1]["qwen_label"].startswith("Pages about Australia, sport and chemistry, that fit none of")
+    assert all(TOPIC_TEXT[i].split(":")[0] in kids[-1]["qwen_label"] for i in (1, 3))
+    chem = {p for p in map(int, out["categories"][0]["members"]) if topic_of[p] == "chemistry"}
+    assert chem <= {int(m) for m in kids[-1]["members"]}
+    assert not chem & {int(m) for k in kids[:2] for m in k["members"]}
+    assert all(topic_of[x] == "chemistry" for x in kids[-1]["exemplars"])
+    st = out["categories"][0]["children"]["stats"]
+    assert st["mode"] == "topics_final_other" and st["proposed"]["other"] == pytest.approx(1 / 3)
+    assert out["stats"]["split"]["topics_other"] is True
+
+
+def test_split_topics_final_guard_leaves_a_leaf(fake):
+    pages, topic_of = corpus(per_topic=30)
+    tree = two_category_tree(pages, topic_of)
+    cfg = config()
+    cfg["topic_guard"] = {"none_max": 0.2, "largest_max": 0.8}         # 1/3 None: over the cap
+    out, _ = split_jev(tree, SaysNoneForChemistry(fake), cfg, pages, max_leaf=50, say=quiet,
+                       proposals={(0,): [TOPIC_TEXT[1], TOPIC_TEXT[3]]}, topics_final=True)
+    assert "children" not in out["categories"][0]
+    ns = out["stats"]["split"]["not_split"]
+    assert ns[0]["path"] == [0] and ns[0]["reason"].startswith("proposal failed: None for 33%")
+
+
+def test_propose_with_qwen_labels():
+    """--qwen-labels: a category's qwen_label is shown instead of its exemplar label, with the partition prompt; a
+    category without one is described first, from its most typical titles."""
+    pages, topic_of = corpus(per_topic=30)
+    tree = two_category_tree(pages, topic_of)
+    tree["categories"][1]["qwen_label"] = "Music and space: pages about bands and planets"
+    for i, p in enumerate(sorted(tree["categories"][0]["members"], key=int)):
+        tree["categories"][0]["members"][p] = 1.0 - i / 1000            # typical order = page order
+    cfg = copy.deepcopy(load_config()["build"])
+    cfg["proposer"].update(pages_per_topic=20, min_topics=2, max_topics=4, sample_titles=10)
+    seen, described = [], []
+
+    def generate(prompts):
+        seen.extend(prompts)
+        return ["Alpha: first kind\nBeta: second kind"] * len(prompts)
+
+    def describe(title_lists):
+        described.extend(title_lists)
+        return ["Australia, sport and chemistry: a mixed group"] * len(title_lists)
+    titles = {p: pages[p].title for p in pages}
+    res = propose(tree, titles, cfg, generate, max_leaf=50, log=quiet, qwen_labels=True, describe=describe)
+    rows = {tuple(r["path"]): r for r in res["categories"]}
+    assert rows[(0,)]["qwen_label_source"] == "described" and rows[(1,)]["qwen_label_source"] == "tree"
+    first = sorted(tree["categories"][0]["members"], key=int)[:10]
+    assert described == [[titles[int(p)] for p in first]]                # most typical titles, at most sample_titles
+    assert "Australia, sport and chemistry" in seen[0] and "Label 0" not in seen[0]
+    assert "Music and space" in seen[1] and "Label 1" not in seen[1]
+    assert all("partition them" in s for s in seen)
+    with pytest.raises(ValueError):
+        propose(tree, titles, cfg, generate, max_leaf=50, log=quiet, qwen_labels=True)

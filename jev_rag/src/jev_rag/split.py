@@ -57,7 +57,7 @@ MIN_SHRINK = 0.9   # a child over max_leaf is split again only if it holds at mo
 
 def split_jev(tree, decider, cfg, pages, max_leaf, log=None, say=print, pages_per_pivot=PAGES_PER_PIVOT,
               floor_ratio=FLOOR_RATIO, max_depth=2, min_shrink=MIN_SHRINK, parent_context=False, bar_parent=False,
-              proposals=None):
+              proposals=None, topics_final=False, exemplar_pick=None, topics_other=False):
     """A copy of tree with every leaf larger than max_leaf split by split_node on its members, largest first. New
     children larger than max_leaf are split again, down to max_depth levels (2: the root's categories only, one
     extra level). A child that kept more than min_shrink of its parent is not split again (the split did not take,
@@ -67,7 +67,10 @@ def split_jev(tree, decider, cfg, pages, max_leaf, log=None, say=print, pages_pe
     exemplars (its label pages) may not become a child's pivot or exemplars.
     proposals: option B (propose.py): {path tuple: [topic, ...]}; only those leaves are split, each from its proposed
     subcategories (merge floor = topics * floor_ratio); new children over max_leaf are listed as not split ("no
-    proposal": propose for them from this tree, then split again with --from)."""
+    proposal": propose for them from this tree, then split again with --from).
+    topics_final: with proposals, Builder.split_topics_final instead of split_node: the subcategories are the
+    children, the first step is final, children carry qwen_label and exemplar labels (exemplar_pick). A split that
+    fails the guard leaves the category a leaf ("proposal failed: ...", proposed for again at the next level)."""
     out = copy.deepcopy(tree)
     queue = sorted(((p, c) for p, c in categories_at(out).items() if not has_children(c) and c["size"] > max_leaf),
                    key=lambda pc: -pc[1]["size"])
@@ -93,7 +96,17 @@ def split_jev(tree, decider, cfg, pages, max_leaf, log=None, say=print, pages_pe
         if bar_parent:
             b.barred = {int(x) for x in c["exemplars"]}
         log = b.log
-        child = b.split_node(ids, topics=topics)
+        if topics and topics_final:
+            child = b.split_topics_final(ids, topics, exemplar_pick, other=topics_other,
+                                         parent_qwen=c.get("qwen_label"))
+            if child is None:
+                not_split.append({"path": list(path), "size": c["size"],
+                                  "reason": f"proposal failed: {b.topic_stats['failed']}", "proposed": b.topic_stats})
+                say(f"  depth {len(path)} {list(path)}: {len(ids)} pages, proposal failed "
+                    f"({b.topic_stats['failed']}); left a leaf: {c['label'][:80]}")
+                continue
+        else:
+            child = b.split_node(ids, topics=topics)
         child["level"] = len(path) + 1
         child["stats"].update(r=cc["r"], min_clusters=cc["merge"]["min_clusters"], parent_context=parent_context,
                               barred=sorted(b.barred))
@@ -117,7 +130,9 @@ def split_jev(tree, decider, cfg, pages, max_leaf, log=None, say=print, pages_pe
     out["stats"] = {**out["stats"], "split": {**split_stats(out, max_leaf), "pages_per_pivot": pages_per_pivot,
                                               "floor_ratio": floor_ratio, "max_depth": max_depth,
                                               "parent_context": parent_context, "bar_parent": bar_parent,
-                                              "not_split": not_split, "proposals": proposals is not None}}
+                                              "not_split": not_split, "proposals": proposals is not None,
+                                              "topics_final": bool(topics_final),
+                                              "topics_other": bool(topics_other)}}
     return out, log
 
 

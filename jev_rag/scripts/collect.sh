@@ -39,6 +39,8 @@ for f in sorted(Path(sys.argv[1]).glob("proposals_*.json")):
     print(f"== {f.name} (from {d.get('from') or 'the root'}, max_leaf {d['max_leaf']}, {len(d['categories'])} categories)")
     for c in d["categories"]:
         print(f"\n{c['path']} {c['size']} pages, b {c['b']}: {c['label'][:100]}")
+        if c.get("qwen_label"):                       # --qwen-labels: what the LLM was shown instead
+            print(f"   Qwen label ({c.get('qwen_label_source')}): {c['qwen_label'][:200]}")
         for t in c["topics"]:
             print(f"   - {t[:160]}")
         if len(c["topics"]) < 2:

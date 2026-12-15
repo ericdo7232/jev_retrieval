@@ -198,6 +198,8 @@ For questions Flash missed at k = 1 / 5 / 10 leaves: the closest top-k leaf to a
 - **Flash routing of the J5h variants** (at least single), to confirm the e5 tie under the main router.
 - **The best k-means shape at 264 leaves**, the fair comparison for split2t2.
 - **J5j:** split2t level 1 rebuilt with Qwen's subcategory text as labels and no re-choice (simulated from the logged calls; PILOT_V3.md, "Qwen labels, no re-choice").
+- **J5k:** the full two-channel build, two levels (split2q, split2q2): Qwen labels for proposing, exemplar labels for routing, no re-choice (PILOT_V3.md, "Qwen labels, two channels").
+- **J5l:** the same with an Other child for pages that fit no subcategory (split2qo, split2qo2; simulated as topics_other; PILOT_V3.md, "Other").
 - **J5i:** membership mode 2, placing pages by routing LLM-written questions about them (TODO.md). The miss analysis points at cross-branch membership, which mode 2 allows.
 - **Multi-path routing with verification** (Extensions idea 2): most misses are a wrong root branch.
 - **Not yet measured:** build-to-build noise (other seeds), and the 27B decision model as router.

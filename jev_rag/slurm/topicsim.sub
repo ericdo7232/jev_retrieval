@@ -1,7 +1,7 @@
 #!/bin/bash
 # jev_rag (PILOT_V3.md, "Qwen labels, no re-choice"): rebuild an option-B split with the proposed subcategories as
-# the children and their text as labels, placed by the logged first step (scripts/topic_sim.py), then route the
-# rebuilt trees with e5. CPU only. Submit from jev_rag/:
+# the children, placed by the logged first step and labelled by their text or by exemplar pages
+# (scripts/topic_sim.py), then route the rebuilt trees with e5. CPU only. Submit from jev_rag/:
 #   sbatch slurm/topicsim.sub pilot30k-pp split2t
 # Writes results/RUN/topicsim_NAME.txt and the routing table. Flash routing: slurm/route-flash.sub afterwards.
 #SBATCH --job-name=jev-topicsim
@@ -16,9 +16,9 @@ source ../decision_rag/env.sh          # $DRAG_DIR, $HF_HOME (e5 is cached there
 export JEV_DIR="${JEV_DIR:-$HOME/scratch/jev_rag}"
 mkdir -p logs "results/$1"
 run=$1; name=$2; shift 2
-"$DRAG_DIR/.venv/bin/python" scripts/topic_sim.py --run "$run" --name "$name" --variants topics topics_single "$@" \
+"$DRAG_DIR/.venv/bin/python" scripts/topic_sim.py --run "$run" --name "$name" --variants topics topics_single topics_exemplars topics_other "$@" \
   2>&1 | tee "results/$run/topicsim_$name.txt"
-for v in topics topics_single; do
+for v in topics topics_single topics_exemplars topics_other; do
   "$DRAG_DIR/.venv/bin/python" scripts/route.py --run "$run" --router e5 --tree "jev_${name}_$v" \
     || echo "routing jev_${name}_$v failed"
 done

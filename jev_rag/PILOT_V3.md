@@ -596,9 +596,10 @@ sbatch slurm/resim.sub pilot30k-pp split2r
 - **children:** one per proposed subcategory, labelled by its text ("Name: which pages belong").
 - **placement:** the first step is final. None is dropped and the rest renormalized, so a page that chose None goes to its best subcategory; overlap by the usual dropoff rule over the same distribution (`topics`), or none (`topics_single`).
 - **cleanup:** subcategories that are the top choice of fewer than 5 pages are dropped and their pages placed again among the rest.
-- The root is the jev root (pivot-page labels); Flash sees the "described in one sentence" header for the children (`child_label_kind`), the root's scores are reused as for every split.
+- **topics_exemplars** (two label channels; agreed 2026-12-15): the same partition as `topics`, but each child is labelled by exemplar pages, picked as the k-means baseline picks them (the 5 pages, among those whose top choice it is, closest to their e5 centroid; same label format). e5 is a CPU stand-in here: the simulation makes no Flash calls, while a jev label is picked by Flash's represent step (the full build below does that). Qwen's text only makes the partition and Flash routes on page labels, as on the k-means trees that route well. In a real build, Qwen would keep its own text label per cluster for proposing the next level (never a pivot page; at the root, v2d-0's Qwen descriptions of the jev categories), and Flash would only ever see the exemplar labels. Level 1 cannot test that half.
+- The root is the jev root (pivot-page labels); for `topics` / `topics_single` Flash sees the "described in one sentence" header for the children (`child_label_kind`), for `topics_exemplars` the usual page header; the root's scores are reused as for every split.
 
-**Comparison:** `jev_split2t_topics` vs `jev_split2t` (the same level-1 split as built: exemplar labels, re-choice; never routed before), Flash and e5 at equal pages read, plus the largest-child share; and vs a k-means tree with the 100-category root and as many leaves. Level 1 only: level 2 would need new proposals from the new labels.
+**Comparison:** `jev_split2t_topics` vs `jev_split2t_topics_exemplars` (same partition: which labels route better), and both vs `jev_split2t` (the same level-1 split as built: exemplar labels, re-choice; never routed before), Flash and e5 at equal pages read, plus the largest-child share; and vs a k-means tree with the 100-category root and as many leaves. Level 1 only: level 2 would need new proposals from the new labels.
 
 **Caveats:** (1) LM descriptions as labels hurt Flash before (v2d-0, PILOT_V2.md), but there Qwen described groups Flash had formed around pages; here the text defines the category and the pages were placed against that same text. (2) The proposals are as made: facet lists (Popular music: "Songs with notable awards", …) and repetitions ("Animated Feature Films of the 1910s … 2020s") are kept. A better prompt (partition, no exemplar page as the category's name) is the next step if this works. (3) Pages are placed by one shared-context call per page over all subcategories plus None, as built.
 
@@ -610,8 +611,130 @@ f0=$(sbatch --parsable slurm/route-flash.sub --run $R --tree jev_split2t)
 e0=$(sbatch --parsable slurm/route-e5.sub --run $R --tree jev_split2t)
 f1=$(sbatch --parsable --dependency=afterok:$ts slurm/route-flash.sub --run $R --tree jev_split2t_topics)
 f2=$(sbatch --parsable --dependency=afterok:$ts slurm/route-flash.sub --run $R --tree jev_split2t_topics_single)
+f3=$(sbatch --parsable --dependency=afterok:$ts slurm/route-flash.sub --run $R --tree jev_split2t_topics_exemplars)
+f4=$(sbatch --parsable --dependency=afterok:$ts slurm/route-flash.sub --run $R --tree jev_split2t_topics_other)
 ks=$(sbatch --parsable --dependency=afterok:$ts slurm/split-kmeans.sub --run $R --name split2t_topics --match-leaves --kmeans-root root100)
 fk=$(sbatch --parsable --dependency=afterok:$ks slurm/route-flash.sub --run $R --tree embedding_split2t_topics_matched_root100)
 ek=$(sbatch --parsable --dependency=afterok:$ks slurm/route-e5.sub --run $R --tree embedding_split2t_topics_matched_root100)
-sbatch --dependency=afterany:$ts:$f0:$e0:$f1:$f2:$fk:$ek slurm/collect.sub $R split2t -- --since 2026-12-15
+sbatch --dependency=afterany:$ts:$f0:$e0:$f1:$f2:$f3:$f4:$fk:$ek slurm/collect.sub $R split2t -- --since 2026-12-15
+```
+
+## Qwen labels, two channels: the full build (agreed 2026-12-15, not run)
+
+**Why:** the simulation above can only test level 1, and with proposals Qwen made from pivot pages. The full version gives every category two labels, each read by one model:
+- **Qwen label** (read only by Qwen, to propose the next level): a text description. For a root category, one sentence Qwen writes from its 300 most typical titles (decision_rag's describe prompt, as v2d-0); for every child, the subcategory text that made it. Qwen never sees an exemplar page, so it cannot anchor on one (split2t's "List of cover versions of Led Zeppelin songs").
+- **Routing label** (read only by Flash): exemplar pages picked by Flash's represent step over the child's own pages ("Which page best represents what the pages in this group have in common?", top 5), as every jev label. No embeddings in the build. Flash never routes on Qwen's text (text labels hurt Flash in v2d-0).
+
+**One split** (`split_tree.py --proposals NAME --topics-final`; `Builder.split_topics_final`):
+1. Qwen reads the category's Qwen label and 300 random member titles, and proposes up to b = size / 100 subcategories with the partition prompt (`build.proposer.prompt_partition`: every page in exactly one; one dimension; no facets every page has; no series differing only by a year, decade or name).
+2. Flash places each page among the subcategories or "None" (one call per page, as split2t). This placement is final: None is dropped and the rest renormalized (a page that said None goes to its best subcategory), then the usual overlap rule (up to 2 more within a factor 2). Subcategories that are fewer than 5 pages' top choice are dropped and their pages placed among the rest. No represent, merge or re-choice: the step where the core forms is gone.
+3. Each child gets its Qwen label (the subcategory text) and its routing label: one represent call per child over its own pages (top choices, sampled to 255), top 5 as exemplars. This is the only Flash step after placement, and it changes no membership.
+4. **Guard** (`build.topic_guard`): if Flash said None for over 50% of the pages, fewer than 2 subcategories are kept, or one holds over 80% of the pages as top choice, the split is rejected: the category stays a leaf (`not_split`, "proposal failed: ..."), and the next level's propose round proposes for it again (a new title sample). split2t's Led Zeppelin leaf (None 99%) would have been rejected instead of kept as one child.
+
+**Also fixed:** the parser read " | "-separated items with a dash in the name as one name ([114, 13] in split2t2, left unsplit); a colon now separates the name first.
+
+**Run:** `pilot30k-pp`, max_leaf 702 as split2r and split2t, two levels: `split2q` (the root's 14 large categories), then `split2q2` (children still over 702, plus any rejected split). Compare at equal pages read, Flash and e5:
+- `jev_split2q` vs `jev_split2t_topics_exemplars` (level 1; same idea, better proposals: what the Qwen label and the partition prompt add) and vs `jev_split2t`;
+- `jev_split2q2` vs `jev_split2t2`, `jev_split2r`, and k-means with the 100-category root at as many leaves;
+- the largest-child share (does the core stay gone at level 2?), and per split the None share, kept subcategories and rejections (`proposals.txt`, the split log).
+
+```bash
+source ../decision_rag/env.sh; export JEV_DIR=$HOME/scratch/jev_rag
+R=pilot30k-pp
+p1=$(sbatch --parsable slurm/propose.sub --run $R --name split2q --max-leaf-from pilot30k:split2r --qwen-labels)
+s1=$(sbatch --parsable --dependency=afterok:$p1 slurm/split-flash.sub --run $R --name split2q --proposals split2q --topics-final)
+p2=$(sbatch --parsable --dependency=afterok:$s1 slurm/propose.sub --run $R --name split2q2 --from split2q --qwen-labels)
+s2=$(sbatch --parsable --dependency=afterok:$p2 slurm/split-flash.sub --run $R --name split2q2 --from split2q --proposals split2q2 --topics-final)
+f1=$(sbatch --parsable --dependency=afterok:$s1 slurm/route-flash.sub --run $R --tree jev_split2q)
+e1=$(sbatch --parsable --dependency=afterok:$s1 slurm/route-e5.sub --run $R --tree jev_split2q)
+f2=$(sbatch --parsable --dependency=afterok:$s2 slurm/route-flash.sub --run $R --tree jev_split2q2)
+e2=$(sbatch --parsable --dependency=afterok:$s2 slurm/route-e5.sub --run $R --tree jev_split2q2)
+ks=$(sbatch --parsable --dependency=afterok:$s2 slurm/split-kmeans.sub --run $R --name split2q2 --match-leaves --kmeans-root root100)
+fk=$(sbatch --parsable --dependency=afterok:$ks slurm/route-flash.sub --run $R --tree embedding_split2q2_matched_root100)
+ek=$(sbatch --parsable --dependency=afterok:$ks slurm/route-e5.sub --run $R --tree embedding_split2q2_matched_root100)
+sbatch --dependency=afterany:$f1:$e1:$f2:$e2:$fk:$ek slurm/collect.sub $R split2q split2q2 -- --since 2026-12-15
+```
+
+## Other: keep the pages that fit no subcategory together (agreed 2026-12-15, not run)
+
+**Why:** in option B, a page that answers "None" is sent to its best subcategory anyway, even when it fits none of them. That adds noise to children it doesn't belong to. Two ideas behind the ablation: (1) build the hierarchy the way it will be routed. A question about a page that fits no subcategory is easier to route to "the rest" than to a subcategory the page was forced into. (2) The leftovers may be easier to split among themselves at the next level than mixed in with everything that clusters easily.
+
+**What changes** (`split_tree.py --topics-final --topics-other`; `split_topics_final(other=True)`): "None" is not dropped but becomes one more child, **Other**.
+- Placement: the distribution keeps its None slot, so a page whose top choice is None goes to Other. The usual overlap rule runs over all slots, so a borderline page can be in a subcategory and in Other. Cleanup as before (Other too, if under 5 pages).
+- Labels: Other's routing label is exemplar pages from Flash's represent step over its own pages, like any child. Its Qwen label is "<parent's Qwen label>, that fit none of these subcategories: A; B; C", so at the next level Qwen proposes for the leftovers alone.
+- Guard: the None > 50% test is dropped (a large Other is allowed). Other counts toward the largest-child test (> 80%), so Led Zeppelin's 99% None is still rejected.
+- Simulation: `topics_other` in `topic_sim.py` (level 1, from split2t's logged first step), the same as `topics_exemplars` except for Other. Its per-split table prints Other's share.
+
+**Run:** `split2qo` uses the same level-1 proposals as `split2q` (`--proposals split2q`). Only None handling differs, so level 1 is a clean ablation. `split2qo2` gets its own proposals from split2qo's labels, including the Other children over 702 pages. Compare at equal pages read, Flash and e5:
+- `jev_split2t_topics_other` vs `jev_split2t_topics_exemplars` (simulation, level 1);
+- `jev_split2qo` vs `jev_split2q`, and `jev_split2qo2` vs `jev_split2q2` and k-means root100 matched;
+- per split: Other's share, whether Other children split at level 2 (rejections, None share there), and what share of misses route into or away from an Other child.
+
+**Caveat:** Other's exemplars are a mixed bag by design, so its label is harder for Flash to read than a coherent child's. Flash still sees it beside its siblings, and a question that matches none of them may go there for that reason.
+
+Submit after (or with) the J5k block above; it uses `$p1` from there, so paste it in the same shell:
+
+```bash
+s1o=$(sbatch --parsable --dependency=afterok:$p1 slurm/split-flash.sub --run $R --name split2qo --proposals split2q --topics-final --topics-other)
+p2o=$(sbatch --parsable --dependency=afterok:$s1o slurm/propose.sub --run $R --name split2qo2 --from split2qo --qwen-labels)
+s2o=$(sbatch --parsable --dependency=afterok:$p2o slurm/split-flash.sub --run $R --name split2qo2 --from split2qo --proposals split2qo2 --topics-final --topics-other)
+f1o=$(sbatch --parsable --dependency=afterok:$s1o slurm/route-flash.sub --run $R --tree jev_split2qo)
+e1o=$(sbatch --parsable --dependency=afterok:$s1o slurm/route-e5.sub --run $R --tree jev_split2qo)
+f2o=$(sbatch --parsable --dependency=afterok:$s2o slurm/route-flash.sub --run $R --tree jev_split2qo2)
+e2o=$(sbatch --parsable --dependency=afterok:$s2o slurm/route-e5.sub --run $R --tree jev_split2qo2)
+kso=$(sbatch --parsable --dependency=afterok:$s2o slurm/split-kmeans.sub --run $R --name split2qo2 --match-leaves --kmeans-root root100)
+fko=$(sbatch --parsable --dependency=afterok:$kso slurm/route-flash.sub --run $R --tree embedding_split2qo2_matched_root100)
+eko=$(sbatch --parsable --dependency=afterok:$kso slurm/route-e5.sub --run $R --tree embedding_split2qo2_matched_root100)
+sbatch --dependency=afterany:$f1o:$e1o:$f2o:$e2o:$fko:$eko slurm/collect.sub $R split2qo split2qo2 -- --since 2026-12-15
+```
+
+## All of J5j, J5k and J5l in one submission (2026-12-15)
+
+The three blocks above, with distinct variable names, pasted once in one shell. The simulation has its own collect (results in about an hour). J5k and J5l share the first propose job, then run as two parallel chains (about 2 hours). If the first propose job fails, everything after it stays pending (`afterok`): `scancel` those before resubmitting.
+
+```bash
+cd ~/repos/jev_retrieval/jev_rag
+source ../decision_rag/env.sh; export JEV_DIR=$HOME/scratch/jev_rag
+R=pilot30k-pp
+
+# ---- J5j: level-1 simulation (CPU), 4 variants ----
+ts=$(sbatch --parsable slurm/topicsim.sub $R split2t)
+t0f=$(sbatch --parsable slurm/route-flash.sub --run $R --tree jev_split2t)
+t0e=$(sbatch --parsable slurm/route-e5.sub --run $R --tree jev_split2t)
+t1=$(sbatch --parsable --dependency=afterok:$ts slurm/route-flash.sub --run $R --tree jev_split2t_topics)
+t2=$(sbatch --parsable --dependency=afterok:$ts slurm/route-flash.sub --run $R --tree jev_split2t_topics_single)
+t3=$(sbatch --parsable --dependency=afterok:$ts slurm/route-flash.sub --run $R --tree jev_split2t_topics_exemplars)
+t4=$(sbatch --parsable --dependency=afterok:$ts slurm/route-flash.sub --run $R --tree jev_split2t_topics_other)
+tk=$(sbatch --parsable --dependency=afterok:$ts slurm/split-kmeans.sub --run $R --name split2t_topics --match-leaves --kmeans-root root100)
+tkf=$(sbatch --parsable --dependency=afterok:$tk slurm/route-flash.sub --run $R --tree embedding_split2t_topics_matched_root100)
+tke=$(sbatch --parsable --dependency=afterok:$tk slurm/route-e5.sub --run $R --tree embedding_split2t_topics_matched_root100)
+sbatch --dependency=afterany:$ts:$t0f:$t0e:$t1:$t2:$t3:$t4:$tkf:$tke slurm/collect.sub $R split2t -- --since 2026-12-15
+
+# ---- J5k: full build, two levels (split2q, split2q2) ----
+p1=$(sbatch --parsable slurm/propose.sub --run $R --name split2q --max-leaf-from pilot30k:split2r --qwen-labels)
+s1=$(sbatch --parsable --dependency=afterok:$p1 slurm/split-flash.sub --run $R --name split2q --proposals split2q --topics-final)
+p2=$(sbatch --parsable --dependency=afterok:$s1 slurm/propose.sub --run $R --name split2q2 --from split2q --qwen-labels)
+s2=$(sbatch --parsable --dependency=afterok:$p2 slurm/split-flash.sub --run $R --name split2q2 --from split2q --proposals split2q2 --topics-final)
+f1=$(sbatch --parsable --dependency=afterok:$s1 slurm/route-flash.sub --run $R --tree jev_split2q)
+e1=$(sbatch --parsable --dependency=afterok:$s1 slurm/route-e5.sub --run $R --tree jev_split2q)
+f2=$(sbatch --parsable --dependency=afterok:$s2 slurm/route-flash.sub --run $R --tree jev_split2q2)
+e2=$(sbatch --parsable --dependency=afterok:$s2 slurm/route-e5.sub --run $R --tree jev_split2q2)
+ks=$(sbatch --parsable --dependency=afterok:$s2 slurm/split-kmeans.sub --run $R --name split2q2 --match-leaves --kmeans-root root100)
+fk=$(sbatch --parsable --dependency=afterok:$ks slurm/route-flash.sub --run $R --tree embedding_split2q2_matched_root100)
+ek=$(sbatch --parsable --dependency=afterok:$ks slurm/route-e5.sub --run $R --tree embedding_split2q2_matched_root100)
+
+# ---- J5l: with an Other child (split2qo, split2qo2); level 1 reuses split2q's proposals ----
+s1o=$(sbatch --parsable --dependency=afterok:$p1 slurm/split-flash.sub --run $R --name split2qo --proposals split2q --topics-final --topics-other)
+p2o=$(sbatch --parsable --dependency=afterok:$s1o slurm/propose.sub --run $R --name split2qo2 --from split2qo --qwen-labels)
+s2o=$(sbatch --parsable --dependency=afterok:$p2o slurm/split-flash.sub --run $R --name split2qo2 --from split2qo --proposals split2qo2 --topics-final --topics-other)
+f1o=$(sbatch --parsable --dependency=afterok:$s1o slurm/route-flash.sub --run $R --tree jev_split2qo)
+e1o=$(sbatch --parsable --dependency=afterok:$s1o slurm/route-e5.sub --run $R --tree jev_split2qo)
+f2o=$(sbatch --parsable --dependency=afterok:$s2o slurm/route-flash.sub --run $R --tree jev_split2qo2)
+e2o=$(sbatch --parsable --dependency=afterok:$s2o slurm/route-e5.sub --run $R --tree jev_split2qo2)
+kso=$(sbatch --parsable --dependency=afterok:$s2o slurm/split-kmeans.sub --run $R --name split2qo2 --match-leaves --kmeans-root root100)
+fko=$(sbatch --parsable --dependency=afterok:$kso slurm/route-flash.sub --run $R --tree embedding_split2qo2_matched_root100)
+eko=$(sbatch --parsable --dependency=afterok:$kso slurm/route-e5.sub --run $R --tree embedding_split2qo2_matched_root100)
+
+# ---- final collect: everything ----
+sbatch --dependency=afterany:$f1:$e1:$f2:$e2:$fk:$ek:$f1o:$e1o:$f2o:$e2o:$fko:$eko slurm/collect.sub $R split2t split2q split2q2 split2qo split2qo2 -- --since 2026-12-15
 ```

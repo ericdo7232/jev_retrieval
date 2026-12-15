@@ -15,6 +15,13 @@
   --proposals NAME  jev only, option B (PILOT_V3.md, "LLM-proposed subcategories"): split the leaves that
                     proposals_<NAME>.json (scripts/propose_topics.py) has subcategories for, starting from those
                     subcategories instead of random pivots; its max_leaf and source tree (--from) must match
+  --topics-final    with --proposals (PILOT_V3.md, "Qwen labels, two channels"): the proposed subcategories are the
+                    children and each page's first choice is final (no merge / re-choice); children keep the
+                    subcategory text as qwen_label (for the next propose round) and are labelled for routing by
+                    exemplar pages from Flash's represent step over their own pages. A split failing
+                    build.topic_guard is left a leaf. Parents get the qwen_label their proposals were made from
+  --topics-other    with --topics-final (PILOT_V3.md, "Other"): pages whose top choice is "None" form one more child,
+                    Other, instead of going to their best subcategory
   --cores NAME ...  only print, for existing jev split trees (tree_<NAME>.json), how much of each split category its
                     largest child keeps and whether that child kept the parent's pivot; light, no GPU
   --max-depth N     levels the tree may reach (default 2, the root's categories split once as in split and split2;
@@ -50,7 +57,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from jev_rag.build import Page  # noqa: E402
 from jev_rag.config import data_dir, load_config  # noqa: E402
-from jev_rag.split import core_stats, default_max_leaf, split_jev, split_kmeans  # noqa: E402
+from jev_rag.split import categories_at, core_stats, default_max_leaf, split_jev, split_kmeans  # noqa: E402
 from build_tree import apply_sets  # noqa: E402
 from decision_rag.data import load_pages  # noqa: E402
 
@@ -58,6 +65,15 @@ from decision_rag.data import load_pages  # noqa: E402
 def load_page_table(ids):
     rows = load_pages().set_index("page_idx").loc[sorted(ids)]
     return {int(i): Page(int(i), r.title, r.first_sentence or "") for i, r in rows.iterrows()}
+
+
+def central_pages(x, own, e):
+    """The e pages of own closest (cosine) to their e5 centroid, best first: the k-means baseline's exemplars."""
+    ids = sorted(int(p) for p in own)
+    v = np.asarray(x[ids], dtype=np.float32)
+    cent = v.mean(axis=0)
+    sims = v @ (cent / max(float(np.linalg.norm(cent)), 1e-12))
+    return [ids[i] for i in sorted(range(len(ids)), key=lambda i: (-sims[i], ids[i]))[:e]]
 
 
 def report(tree, name):
@@ -94,6 +110,8 @@ def main():
     ap.add_argument("--parent-context", action="store_true")
     ap.add_argument("--bar-parent", action="store_true")
     ap.add_argument("--proposals")
+    ap.add_argument("--topics-final", action="store_true")
+    ap.add_argument("--topics-other", action="store_true")
     ap.add_argument("--cores", nargs="+")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--backend")
@@ -118,6 +136,10 @@ def main():
         raise SystemExit("--parent-context and --bar-parent are for the jev split")
     if args.source and args.kmeans:
         raise SystemExit("--from is for the jev split; for k-means use --kmeans --match-leaves --name <new name>")
+    if args.topics_final and not args.proposals:
+        raise SystemExit("--topics-final goes with --proposals")
+    if args.topics_other and not args.topics_final:
+        raise SystemExit("--topics-other goes with --topics-final")
     if args.source == args.name:
         raise SystemExit("--from and --name must differ (the source tree is kept)")
     shape = f"_{args.kmeans_root}" if args.kmeans_root else ""
@@ -170,6 +192,12 @@ def main():
             raise SystemExit(f"--max-leaf {args.max_leaf} differs from the proposals' {pr['max_leaf']}")
         args.max_leaf = pr["max_leaf"]
         proposals = {tuple(r["path"]): r["topics"] for r in pr["categories"] if len(r["topics"]) >= 2}
+        if args.topics_final and not pr.get("qwen_labels"):
+            print("note: these proposals were not made with --qwen-labels", flush=True)
+        cats = categories_at(jev)
+        for r in pr["categories"]:            # the label the proposals were made from, kept for the next round
+            if r.get("qwen_label") and tuple(r["path"]) in cats:
+                cats[tuple(r["path"])]["qwen_label"] = r["qwen_label"]
         print(f"proposals_{args.proposals}.json: subcategories for {len(proposals)} of {len(pr['categories'])} "
               f"leaves", flush=True)
         if pr["categories"] and not proposals:
@@ -192,7 +220,8 @@ def main():
           f"{'; parent label pages barred' if args.bar_parent else ''}", flush=True)
     tree, log = split_jev(jev, decider, cfg["build"], pages, max_leaf, say=lambda s: print(s, flush=True),
                           pages_per_pivot=ppp, floor_ratio=floor, max_depth=depth,
-                          parent_context=args.parent_context, bar_parent=args.bar_parent, proposals=proposals)
+                          parent_context=args.parent_context, bar_parent=args.bar_parent, proposals=proposals,
+                          topics_final=args.topics_final, topics_other=args.topics_other)
     seconds = time.time() - t1
     if args.source:
         tree["stats"]["split"]["from"] = {"tree": f"tree_{args.source}.json", "leaves": src["leaves"],

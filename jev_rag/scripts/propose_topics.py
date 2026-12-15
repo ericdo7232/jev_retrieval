@@ -7,6 +7,10 @@ leaf over max_leaf. One GPU, decision_rag's environment (slurm/propose.sub); a f
   --max-leaf N      leaves with more pages are proposed for (default: --from's max_leaf, else 2 x the root's mean)
   --max-leaf-from RUN:NAME   max_leaf of another run's split (e.g. pilot30k:split2r = 702)
   --set build.proposer.pages_per_topic=60   proposer settings (config.yaml build.proposer)
+  --qwen-labels     PILOT_V3.md, "Qwen labels, two channels": show the LLM each category's Qwen label (the
+                    subcategory text that made it; root categories are first described in one sentence from their
+                    most typical titles, with decision_rag's describe prompt) instead of its exemplar page, with the
+                    partition prompt (build.proposer.prompt_partition). Then split with --topics-final
   --backend vllm    vllm (default) or transformers
   --reparse         no LLM: parse the raw outputs saved in proposals_<NAME>.json again (after a parser fix) and
                     rewrite its subcategories; light, CPU (login node is fine)
@@ -58,6 +62,7 @@ def main():
     ap.add_argument("--backend", choices=("vllm", "transformers"))
     ap.add_argument("--set", action="append", default=[], dest="sets")
     ap.add_argument("--reparse", action="store_true")
+    ap.add_argument("--qwen-labels", action="store_true")
     args = ap.parse_args()
     if not args.name.startswith("split"):
         raise SystemExit("--name must start with 'split' (it names the split tree too)")
@@ -92,9 +97,20 @@ def main():
     print(f"loaded the LLM in {time.time() - t0:.0f} s; max_leaf {max_leaf}"
           f"{', from tree_' + args.source + '.json' if args.source else ''}", flush=True)
     t1 = time.time()
-    res = propose(tree, titles, cfg, generate, max_leaf, seed=args.seed, log=lambda m: print(m, flush=True))
-    res.update({"from": args.source, "proposer": {k: v for k, v in cfg["proposer"].items() if k != "prompt"},
-                "prompt": cfg["proposer"]["prompt"], "seconds": round(time.time() - t1, 1)})
+    describe = None
+    if args.qwen_labels:
+        from decision_rag.describe import clean
+        dc = drag_config()["describe"]
+
+        def describe(title_lists):
+            outs = generate([dc["prompt"].format(titles="\n".join(ts)) for ts in title_lists])
+            return [clean(o, dc["max_words"])[0] for o in outs]
+    res = propose(tree, titles, cfg, generate, max_leaf, seed=args.seed, log=lambda m: print(m, flush=True),
+                  qwen_labels=args.qwen_labels, describe=describe)
+    key = "prompt_partition" if args.qwen_labels else "prompt"
+    res.update({"from": args.source, "qwen_labels": args.qwen_labels,
+                "proposer": {k: v for k, v in cfg["proposer"].items() if not k.startswith("prompt")},
+                "prompt": cfg["proposer"][key], "seconds": round(time.time() - t1, 1)})
     out.write_text(json.dumps(res, indent=1))
     n = [len(r["topics"]) for r in res["categories"]]
     print(f"\n{len(n)} categories over {max_leaf} pages; {sum(n)} subcategories ({min(n, default=0)}.."

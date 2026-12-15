@@ -4,7 +4,7 @@ calls_<name>.jsonl (step assign_topic), and the subcategories' text in proposals
 
   --run NAME        the run ($JEV_DIR/runs/NAME/)
   --name NAME       the option-B split to rebuild (tree_NAME.json, calls_NAME.jsonl, proposals_NAME.json; split2t)
-  --variants ...    topics (default) and/or topics_single
+  --variants ...    topics (default), topics_single, topics_exemplars, topics_other
   --force           overwrite existing outputs
 
 In the source split, Qwen's subcategories only seed the first grouping: the groups then get exemplar-page labels
@@ -18,9 +18,18 @@ at every split category with a logged assign_topic step:
   cleanup    subcategories that are the top choice of fewer than cleanup_min_size pages are dropped and their pages
              placed again among the rest (repeated until none is under)
 
-The root and every split category without a logged assign_topic step are kept as built. The tree's stats say
-label_kind = description at the child level (child_label_kind), so Flash sees the "described in one sentence"
-header for the children; the root's scores are reused from routing/jev__flash-choice.json as for every split.
+  topics_other   as topics_exemplars, but "None" is not dropped: pages whose top choice is None form one more child,
+             "Other" (overlap over all slots, None included), labelled by its own exemplar pages. Pages that fit no
+             subcategory are not forced into one (PILOT_V3.md, "Other")
+
+  topics_exemplars   the same partition as topics, but each child is labelled by exemplar pages, as the k-means
+             baseline labels its clusters: the e pages, among those whose top choice it is, closest to their e5
+             centroid, in the same label format (label_text). Flash routes on page labels, Qwen's text only made the
+             partition: the two label channels of PILOT_V3.md, "Qwen labels, no re-choice"
+
+The root and every split category without a logged assign_topic step are kept as built. For topics and
+topics_single the tree's stats say child_label_kind = description, so Flash sees the "described in one sentence"
+header for the children (topics_exemplars keeps the page header); the root's scores are reused from routing/jev__flash-choice.json as for every split.
 Writes tree_<name>_<variant>.json, routable as --tree jev_<name>_<variant>.
 """
 import argparse
@@ -29,24 +38,27 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from jev_rag.config import data_dir, load_config  # noqa: E402
 from jev_rag.split import categories_at, core_stats, has_children, split_stats  # noqa: E402
 from resplit_sim import argmax, joins, match_nodes  # noqa: E402
 
-VARIANTS = ("topics", "topics_single")
+VARIANTS = ("topics", "topics_single", "topics_exemplars", "topics_other")
 
 
-def topic_rows(seg):
+def topic_rows(seg, keep_none=False):
     """{page: p over the subcategories} from one split's assign_topic rows ("None", the last option, dropped and the
-    rest renormalized), and the raw None share. None if the split has no assign_topic rows."""
+    rest renormalized; keep_none: kept as the last entry, an "Other" child), and the raw None share. None if the
+    split has no assign_topic rows."""
     rows = [r for r in seg if r["step"] == "assign_topic"]
     if not rows:
         return None, None
     out, none = {}, 0
     for r in rows:
-        p = r["p"][:-1]
+        p = list(r["p"]) if keep_none else r["p"][:-1]
         none += argmax(r["p"]) == len(r["p"]) - 1
         tot = sum(p)
         out[int(r["about"])] = [x / tot for x in p] if tot > 0 else [1.0 / len(p)] * len(p)
@@ -54,7 +66,8 @@ def topic_rows(seg):
 
 
 def place(p_of, n_topics, cfg, single):
-    """Children (topic indices kept) and {topic: {page: p}} after the cleanup loop."""
+    """Children (topic indices kept), {topic: {page: p}} and {topic: [pages whose top choice it is]} after the
+    cleanup loop."""
     keep = list(range(n_topics))
     while True:
         sub = {pid: [p[j] for j in keep] for pid, p in p_of.items()}
@@ -65,42 +78,50 @@ def place(p_of, n_topics, cfg, single):
         if not small or len(keep) - len(small) < 2:
             break
         keep = [t for j, t in enumerate(keep) if j not in small]
-    members = {t: {} for t in keep}
+    members, own = {t: {} for t in keep}, {t: [] for t in keep}
     for pid, p in sorted(sub.items()):
         tot = sum(p)
         q = [x / tot for x in p] if tot > 0 else [1.0 / len(p)] * len(p)
         top = argmax(q)
+        own[keep[top]].append(pid)
         for j in ([top] if single else joins(top, q, q, cfg)):
             members[keep[j]][pid] = q[j]
-    return keep, members
+    return keep, members, own
 
 
-def rebuild(tree, segs, proposals, cfg, single):
-    """A copy of tree with every logged option-B split category's children replaced by its proposed subcategories."""
+def rebuild(tree, segs, proposals, cfg, single, exemplar_label=None, other=False):
+    """A copy of tree with every logged option-B split category's children replaced by its proposed subcategories.
+    exemplar_label: own pages -> (exemplars, label text); None labels the children by the subcategory text.
+    other: "None" is not dropped but kept as one more child, "Other" (pages that fit no subcategory)."""
     out = copy.deepcopy(tree)
     cats = categories_at(out)
     done, notes = [], []
     for path, seg in sorted(segs.items()):
         c = cats[path]
         topics = proposals.get(path)
-        p_of, none = topic_rows(seg)
+        p_of, none = topic_rows(seg, keep_none=other)
         if p_of is None or not topics:
             notes.append(f"  {list(path)}: no assign_topic rows or proposals (kept as built)")
             continue
+        topics = list(topics) + (["Other: pages that fit none of the subcategories above"] if other else [])
         if len(next(iter(p_of.values()))) != len(topics):
-            notes.append(f"  {list(path)}: {len(topics)} proposals but {len(next(iter(p_of.values())))} logged "
+            notes.append(f"  {list(path)}: {len(topics) - other} proposals but {len(next(iter(p_of.values())))} logged "
                          f"options (kept as built)")
             continue
         if any(has_children(k) for k in c["children"]["categories"]):
             notes.append(f"  {list(path)}: has deeper splits (kept as built; level-1 splits only)")
             continue
-        keep, members = place(p_of, len(topics), cfg, single)
+        keep, members, own = place(p_of, len(topics), cfg, single)
         kids = []
         for t in keep:
             m = members[t]
-            ranked = sorted(m, key=lambda pid: -m[pid])
-            kids.append({"id": t + 1, "pivot": ranked[0] if ranked else None, "exemplars": ranked[:5],
-                         "label": topics[t], "label_kind": "description",
+            if exemplar_label and own[t]:
+                ex, label = exemplar_label(own[t])
+                kind = {"topic": topics[t]}                       # kept for the record; Flash never sees it
+            else:
+                ex = sorted(m, key=lambda pid: -m[pid])[:5]
+                label, kind = topics[t], {"label_kind": "description"}
+            kids.append({"id": t + 1, "pivot": ex[0] if ex else None, "exemplars": ex, "label": label, **kind,
                          "members": {str(k): round(v, 6) for k, v in sorted(m.items())}, "size": len(m)})
         kids = [k for k in kids if k["size"] > 0]
         sizes = sorted(k["size"] for k in kids)
@@ -108,8 +129,23 @@ def rebuild(tree, segs, proposals, cfg, single):
                          "stats": {"categories": len(kids), "size_min": sizes[0], "size_median": sizes[len(sizes) // 2],
                                    "size_max": sizes[-1], "proposed": len(topics), "none_share": none,
                                    "memberships_per_page": sum(sizes) / len(p_of), "simulated": "topic labels"}}
-        done.append((path, len(topics), len(kids), none, sizes[-1] / len(p_of)))
+        oth = sum(len(own[t]) for t in keep if other and t == len(topics) - 1) / len(p_of)
+        done.append((path, len(topics) - other, len(kids), none, sizes[-1] / len(p_of), oth))
     return out, done, notes
+
+
+def e5_exemplars(cfg, page_ids):
+    """own pages -> (the e closest to their e5 centroid, label_text of them): the k-means baseline's labels."""
+    from decision_rag.config import nq_dir
+    from jev_rag.build import label_text
+    from split_tree import central_pages, load_page_table
+    x = np.load(nq_dir() / "page_embeddings.npy", mmap_mode="r")
+    pages = load_page_table(sorted(page_ids))
+
+    def pick(own):
+        ex = central_pages(x, own, cfg["e"])
+        return ex, label_text(pages, ex, cfg)
+    return pick
 
 
 def describe(tree, name):
@@ -146,20 +182,26 @@ def main():
         if out.exists() and not args.force:
             print(f"{out} exists; --force to redo it")
             continue
-        t, done, notes = rebuild(tree, segs, proposals, cfg, single=v == "topics_single")
+        labeler = None
+        if v in ("topics_exemplars", "topics_other"):
+            labeler = e5_exemplars(cfg, {int(p) for c in tree["categories"] for p in c["members"]})
+        t, done, notes = rebuild(tree, segs, proposals, cfg, single=v == "topics_single", exemplar_label=labeler,
+                                 other=v == "topics_other")
         for n in notes:
             print(n)
-        t["stats"]["child_label_kind"] = "description"
+        if v in ("topics", "topics_single"):
+            t["stats"]["child_label_kind"] = "description"
         t["stats"]["split"] = {**tree["stats"]["split"], **split_stats(t, tree["stats"]["split"].get("max_leaf")),
                                "simulated": {"source": f"tree_{args.name}.json", "variant": v,
                                              "rebuilt": len(done)}}
         out.write_text(json.dumps(t, indent=1))
         describe(t, name)
-        if v == "topics":
-            print("  per split: proposed -> kept subcategories, None share at the first step, largest child")
-            for path, n_prop, n_kids, none, big in done:
+        if v in ("topics", "topics_other"):
+            print("  per split: proposed -> kept children, None share at the first step, largest child"
+                  + (", Other's share (own pages)" if v == "topics_other" else ""))
+            for path, n_prop, n_kids, none, big, oth in done:
                 print(f"    {str(list(path)):<10} {n_prop:>3} -> {n_kids:>3}, None {100 * none:3.0f}%, largest "
-                      f"{100 * big:3.0f}%")
+                      f"{100 * big:3.0f}%" + (f", Other {100 * oth:3.0f}%" if v == "topics_other" else ""))
     print(f"\nroute each with: sbatch slurm/route-flash.sub --run {args.run} --tree jev_<name> (and route-e5.sub)")
 
 
