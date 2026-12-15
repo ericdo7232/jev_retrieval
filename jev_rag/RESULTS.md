@@ -132,6 +132,14 @@ Every number above is cluster-level: is the gold page in the leaves read? None o
 
 Diagnostic only: no tree is chosen from it. `scripts/page_rank.py`; `sbatch slurm/page-rank.sub pilot30k-pp pilot30k pilot10k` (writes `results/<run>/page_rank.txt`).
 
+## Miss analysis and multiple membership (agreed 2026-12-14, not run)
+
+The current multiple membership: at every membership step a page joins its top child, plus up to 2 more within a factor 2 of the top probability (`build.overlap`: dropoff, delta log 2, m 3; flagged pages under 0.1 join one). That gives ~1.35–1.4 copies per page at the root and ~1.66 at the leaves (pilot30k-pp split2r). Never ablated and never tuned, and the diagnostic shows most extra copies go to the core child.
+- **Ablation** (`resplit_sim.py`, variant `single`): every page in its top child only, at every split. Routed with e5 beside the other variants: does the overlap rule help at equal pages read?
+- **Miss analysis** (`scripts/miss_analysis.py`): for questions Flash missed at k = 1 / 5 / 10, the closest top-k leaf to a gold leaf. Same split (overlap inside a split could fix it), same root category (overlap higher up), or other root category (only membership across branches, J5i). For jev trees, also the factor each miss needed (p(top child) / p(the router's child) from the page's logged distribution) against the memberships each factor costs. Dev questions, so diagnostic only: it says which kind of membership to build. Settings would be fitted on tune_fit routing.
+
+`sbatch slurm/page-rank.sub pilot30k-pp pilot30k pilot10k` runs it with the page-level check (`results/<run>/misses.txt`).
+
 ## Pending (agreed, not yet run)
 
 - **J5h:** final membership fixes, simulated on CPU from the logged calls and routed with e5. Variants: merged groups as children, hub correction, sampled membership (PILOT_V3.md, "Final membership fixes").

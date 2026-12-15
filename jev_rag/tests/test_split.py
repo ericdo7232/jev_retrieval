@@ -449,7 +449,7 @@ def test_resplit_sim_replays_and_rebuilds(fake, tmp_path):
     check, n = rs.rebuild(out, infos, "replay", cfg, fb)
     assert rs.differences(out, check) == 0 and n["moved"] == 0 and n["fallback"] == 0 and not calls
     all_pages = {int(p) for c in out["categories"] for p in c["members"]}
-    for v, kw in (("merged", {}), ("hub", {"alpha": 1.0}), ("sample", {"seed": 1})):
+    for v, kw in (("single", {}), ("merged", {}), ("hub", {"alpha": 1.0}), ("sample", {"seed": 1})):
         t, n = rs.rebuild(out, infos, v, cfg, fb, **kw)
         assert [c["label"] for c in t["categories"]] == [c["label"] for c in out["categories"]]
         for p, c in categories_at(t).items():
@@ -468,3 +468,33 @@ def test_resplit_sim_replays_and_rebuilds(fake, tmp_path):
         for pid, j in g.items():
             if j is not None and len(kids) == len(cats[p]["children"]["categories"]):
                 assert str(pid) in kids[j]["members"]
+
+    # single: one child per page at every split
+    t, _ = rs.rebuild(out, infos, "single", cfg, fb)
+    for p, c in categories_at(t).items():
+        if c.get("children"):
+            kids = c["children"]["categories"]
+            assert all(sum(str(x) in k["members"] for k in kids) == 1 for x in c["members"])
+
+
+def test_miss_analysis_classes_and_factors():
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import miss_analysis as ma
+    paths = [(0, 0), (0, 1), (0, 2, 0), (0, 2, 1), (1,)]
+    infos = {(0,): {"p": {7: [0.6, 0.3, 0.1]}}, (0, 2): {"p": {}}}
+    rows = [{"page_idx": 7, "gold_categories": [0], "scores": [0.1, 0.9, 0.0, 0.0, 0.0]},   # sibling miss at k=1
+            {"page_idx": 7, "gold_categories": [0], "scores": [0.0, 0.0, 0.9, 0.1, 0.0]},   # same root, deeper
+            {"page_idx": 8, "gold_categories": [4], "scores": [0.9, 0.0, 0.0, 0.0, 0.1]},   # other root
+            {"page_idx": 9, "gold_categories": [3], "scores": [0.0, 0.0, 0.0, 0.9, 0.0]},   # hit
+            {"page_idx": 9, "gold_categories": [], "scores": [0.2] * 5}]                    # gold not in tree
+    res = ma.analyse(paths, rows, infos, ks=(1, 5))
+    r = res[1]
+    assert (r["questions"], r["misses"]) == (4, 3)
+    assert (r["same split"], r["same root"], r["other root"]) == (1, 1, 1)
+    got = sorted(r["factors"])                                                     # 0.6/0.1 and 0.6/0.3
+    assert [c for c, _ in got] == ["same root", "same split"]
+    assert [f for _, f in got] == pytest.approx([6.0, 2.0])
+    assert res[5]["misses"] == 0
+    cfg = load_config()["build"]
+    cur, by_f = ma.membership_cost({(0,): {"p": {7: [0.55, 0.35, 0.1]}}}, cfg, factors=(1.5, 2, 10))
+    assert cur == 2 and by_f == {1.5: 1, 2: 2, 10: 3}

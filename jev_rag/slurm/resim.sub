@@ -16,7 +16,7 @@ export JEV_DIR="${JEV_DIR:-$HOME/scratch/jev_rag}"
 mkdir -p logs "results/$1"
 run=$1; name=$2; shift 2
 "$DRAG_DIR/.venv/bin/python" scripts/resplit_sim.py --run "$run" --name "$name" "$@" 2>&1 | tee "results/$run/resim_$name.txt"
-for f in "$JEV_DIR/runs/$run"/tree_"${name}"_{merged,hub,sample*}.json; do
+for f in "$JEV_DIR/runs/$run"/tree_"${name}"_{single,merged,hub,sample*}.json; do
   [ -e "$f" ] || continue
   t=$(basename "$f" .json); t=jev_${t#tree_}
   "$DRAG_DIR/.venv/bin/python" scripts/route.py --run "$run" --router e5 --tree "$t" || echo "routing $t failed"

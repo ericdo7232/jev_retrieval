@@ -3,7 +3,7 @@ model calls; every page's distribution over its node's children is already in ca
 
   --run NAME        the run ($JEV_DIR/runs/NAME/)
   --name NAME       the jev split to rebuild (tree_NAME.json, calls_NAME.jsonl; e.g. split2r)
-  --variants ...    which rebuilt trees to write (default: merged hub sample)
+  --variants ...    which rebuilt trees to write (default: single merged hub sample)
   --alpha 1.0       hub: strength of the correction
   --seeds 0 1 2     sample: one tree per seed
   --calls NAME ...  more call logs to read (a split made --from another split: its source's calls too)
@@ -13,6 +13,8 @@ Variants. Each one changes only which children a page joins at every split node,
 categories. The children, their labels and the root are the same as in the source tree:
 
   replay   the logged rule again (a check, not written): must give back the source tree exactly
+  single   no overlap: every page joins only its top child at every split node (the proposal's single-membership
+           ablation, never run): does the overlap rule help at equal pages read?
   merged   fix (a): a page's main child is the group it was in after merge (the children are those groups); the
            membership pass only adds overlap (the usual dropoff rule: up to m - 1 more children within delta of the
            page's best). Pages whose merged group was dropped (cleanup) or that were in none take their top choice
@@ -40,7 +42,7 @@ from jev_rag.config import data_dir, load_config  # noqa: E402
 from jev_rag.split import categories_at, child_settings, core_stats, has_children, kids_of, split_stats  # noqa: E402
 from split_diagnose import FIRST, replay_search, segments  # noqa: E402
 
-VARIANTS = ("merged", "hub", "sample")
+VARIANTS = ("single", "merged", "hub", "sample")
 
 
 def passes(rows):
@@ -130,6 +132,42 @@ def match_nodes(tree, call_files):
     return out
 
 
+def load_infos(run, name, tree, cfg, tau, calls=(), say=print):
+    """{path: node_info} for every split category of tree_<name>.json with a logged split (calls_<name>.jsonl plus
+    calls_<c>.jsonl for c in calls); nodes that cannot be read are reported and left out."""
+    chain, t = [name], tree                   # a split made --from another split: its source's calls too
+    while (src := (t["stats"].get("split", {}).get("from") or {}).get("tree")):
+        n = src[len("tree_"):-len(".json")]
+        if n in chain or not (run / src).exists():
+            break
+        chain.append(n)
+        t = json.loads((run / src).read_text())
+    files = [run / f"calls_{n}.jsonl" for n in chain + [c for c in calls if c not in chain]]
+    segs = match_nodes(tree, [f for f in files if f.exists()])
+    cats = categories_at(tree)
+    split = [p for p, c in cats.items() if has_children(c)]
+    say(f"{run.name} {name}: {len(split)} split categories, {len(segs)} with logged calls")
+    infos = {}
+    for path in split:
+        if path not in segs:
+            say(f"  {list(path)}: no logged split (kept as built; --calls for a source split's log)")
+            continue
+        c = cats[path]
+        st = dict(c["children"]["stats"])
+        if "min_clusters" not in st:
+            sp = tree["stats"]["split"]
+            st["min_clusters"] = child_settings(cfg, len(c["members"]), sp.get("pages_per_pivot", 50),
+                                                sp.get("floor_ratio", 0.25))["merge"]["min_clusters"]
+        inf, err = node_info(segs[path], st, cfg, tau, len(kids_of(c)))
+        if err:
+            say(f"  {list(path)}: {err} (kept as built)")
+            continue
+        if inf["note"]:
+            say(f"  {list(path)}: {inf['note']}")
+        infos[path] = inf
+    return infos
+
+
 def rebuild(tree, infos, variant, cfg, fallback, alpha=1.0, seed=0):
     """A copy of tree with every split node's children re-membered by variant, top-down. Returns (tree, counts)."""
     out = copy.deepcopy(tree)
@@ -174,10 +212,10 @@ def rebuild(tree, infos, variant, cfg, fallback, alpha=1.0, seed=0):
                     continue
                 g = inf["group"].get(pid)
                 primary = g if g is not None else argmax(p)
-            elif variant != "replay":
+            elif variant not in ("replay", "single"):
                 raise ValueError(variant)
             n["moved"] += primary != argmax(p)
-            for j in joins(primary, scores, p, cfg):
+            for j in ([primary] if variant == "single" else joins(primary, scores, p, cfg)):
                 new[j][pid] = p[j]
         for k, m in zip(kids, new):
             k["members"] = {str(pid): round(v, 6) for pid, v in sorted(m.items())}
@@ -253,29 +291,7 @@ def main():
     tau = args.tau if args.tau is not None else cfg["merge"]["tau"]
     run = data_dir() / "runs" / args.run
     tree = json.loads((run / f"tree_{args.name}.json").read_text())
-    files = [run / f"calls_{n}.jsonl" for n in [args.name] + args.calls]
-    segs = match_nodes(tree, [f for f in files if f.exists()])
-    cats = categories_at(tree)
-    split = [p for p, c in cats.items() if has_children(c)]
-    print(f"{args.run} {args.name}: {len(split)} split categories, {len(segs)} with logged calls", flush=True)
-    infos = {}
-    for path in split:
-        if path not in segs:
-            print(f"  {list(path)}: no logged split (kept as built; --calls for a source split's log)")
-            continue
-        c = cats[path]
-        st = dict(c["children"]["stats"])
-        if "min_clusters" not in st:
-            sp = tree["stats"]["split"]
-            st["min_clusters"] = child_settings(cfg, len(c["members"]), sp.get("pages_per_pivot", 50),
-                                                sp.get("floor_ratio", 0.25))["merge"]["min_clusters"]
-        inf, err = node_info(segs[path], st, cfg, tau, len(kids_of(c)))
-        if err:
-            print(f"  {list(path)}: {err} (kept as built)")
-            continue
-        if inf["note"]:
-            print(f"  {list(path)}: {inf['note']}")
-        infos[path] = inf
+    infos = load_infos(run, args.name, tree, cfg, tau, args.calls)
     fb = e5_fallback()
     check, _ = rebuild(tree, infos, "replay", cfg, fb)
     diff = differences(tree, check)

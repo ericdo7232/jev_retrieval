@@ -1,8 +1,9 @@
 #!/bin/bash
-# jev_rag (RESULTS.md, "Page-level check"): rank the pages each routing result reads, by e5, at 1/2/5/10% of pages.
-# CPU, reads existing routing results. Submit from jev_rag/ with one or more runs:
+# jev_rag (RESULTS.md, "Page-level check" and "Miss analysis"): from existing routing results, (1) rank the pages
+# each routing result reads, by e5, at 1/2/5/10% of pages; (2) where Flash's misses land and which membership would
+# fix them. CPU. Submit from jev_rag/ with one or more runs:
 #   sbatch slurm/page-rank.sub pilot30k-pp pilot30k pilot10k
-# Writes results/RUN/page_rank.txt.
+# Writes results/RUN/page_rank.txt and results/RUN/misses.txt.
 #SBATCH --job-name=jev-page-rank
 #SBATCH --partition=lil-interns
 #SBATCH --cpus-per-task=8
@@ -15,5 +16,6 @@ source ../decision_rag/env.sh          # $DRAG_DIR, $HF_HOME (e5 is cached there
 export JEV_DIR="${JEV_DIR:-$HOME/scratch/jev_rag}"
 mkdir -p logs
 for r in "$@"; do
-  "$DRAG_DIR/.venv/bin/python" scripts/page_rank.py --run "$r" || echo "FAILED: $r"
+  "$DRAG_DIR/.venv/bin/python" scripts/miss_analysis.py --run "$r" || echo "FAILED: misses $r"
+  "$DRAG_DIR/.venv/bin/python" scripts/page_rank.py --run "$r" || echo "FAILED: page rank $r"
 done
