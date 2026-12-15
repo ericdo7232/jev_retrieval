@@ -1,0 +1,25 @@
+# scripts/page_rank.py --run pilot30k-pp --split dev (2026-12-14 23:45)
+pages read in the router's leaf order up to each budget, then ranked by e5 cosine; read = gold page read, hit@k = gold page in the top k of the pages read
+
+router         tree                                    1%: read / hit@1 / hit@10    2%: read / hit@1 / hit@10    5%: read / hit@1 / hit@10   10%: read / hit@1 / hit@10
+dense e5       (all 30000 pages)                          96.7 /  71.2 /  88.6       97.9 /  71.2 /  88.6       99.2 /  71.2 /  88.6       99.9 /  71.2 /  88.6
+e5-centroid    embedding                                  43.1 /  34.7 /  40.9       59.2 /  46.2 /  54.8       77.5 /  58.2 /  70.0       87.3 /  64.7 /  78.5
+e5-centroid    embedding_flat_split2r                     64.6 /  51.3 /  61.1       75.5 /  58.6 /  70.1       87.0 /  65.5 /  78.8       92.9 /  68.2 /  83.8
+e5-centroid    embedding_split2r_matched                  60.9 /  49.5 /  57.8       72.0 /  55.9 /  66.0       85.0 /  64.0 /  77.3       91.2 /  67.2 /  81.8
+e5-centroid    embedding_split2r_matched_root100          58.1 /  46.8 /  55.0       69.8 /  54.4 /  64.8       84.4 /  63.5 /  76.5       91.8 /  67.6 /  82.5
+e5-centroid    embedding_split2r_matched_root25           57.9 /  46.8 /  54.8       70.0 /  54.3 /  64.3       83.9 /  62.8 /  76.0       91.1 /  67.2 /  81.8
+e5-centroid    embedding_split2rc_matched_root100         60.6 /  48.5 /  57.1       70.9 /  54.9 /  65.2       85.0 /  63.7 /  77.0       92.0 /  67.8 /  82.5
+e5-centroid    jev                                        29.1 /  23.5 /  27.4       44.0 /  34.5 /  40.6       67.2 /  50.2 /  61.1       82.5 /  60.6 /  74.4
+e5-centroid    jev_split2r                                51.6 /  39.9 /  48.4       66.6 /  50.5 /  61.2       82.1 /  60.9 /  74.0       91.4 /  66.5 /  82.1
+e5-centroid    jev_split2r_merged                         51.4 /  39.5 /  48.0       66.1 /  50.2 /  60.9       82.1 /  60.7 /  74.3       91.3 /  66.4 /  82.0
+e5-centroid    jev_split2rc                               50.7 /  39.2 /  47.3       63.8 /  48.6 /  59.0       82.3 /  61.1 /  74.8       91.9 /  66.7 /  82.5
+flash-choice   embedding                                  35.8 /  29.0 /  34.3       50.6 /  40.5 /  48.1       70.0 /  53.6 /  64.5       79.8 /  59.6 /  72.4
+flash-choice   embedding_root100                          28.9 /  24.0 /  27.4       47.0 /  36.6 /  43.7       70.8 /  53.5 /  64.2       83.6 /  61.8 /  75.3
+flash-choice   embedding_root25                           10.1 /   7.8 /   8.8       20.5 /  15.0 /  17.9       44.6 /  32.1 /  39.4       66.5 /  48.5 /  59.2
+flash-choice   embedding_split2r_matched                  46.7 /  37.8 /  44.8       59.2 /  46.6 /  56.2       71.7 /  54.7 /  66.2       79.2 /  59.5 /  72.4
+flash-choice   embedding_split2r_matched_root100          49.5 /  39.1 /  46.7       63.4 /  48.7 /  58.9       77.5 /  57.8 /  70.2       85.0 /  62.9 /  76.5
+flash-choice   embedding_split2r_matched_root25           44.0 /  33.8 /  40.8       57.1 /  43.2 /  52.2       72.4 /  53.2 /  65.1       82.0 /  60.1 /  73.7
+flash-choice   embedding_split2rc_matched_root100         49.5 /  39.1 /  46.7       63.2 /  48.4 /  58.5       76.6 /  57.2 /  69.5       84.9 /  62.7 /  76.4
+flash-choice   jev                                        30.3 /  25.6 /  28.9       43.9 /  35.5 /  41.2       66.8 /  51.0 /  62.2       81.8 /  61.3 /  75.0
+flash-choice   jev_split2r                                44.8 /  36.7 /  42.9       60.0 /  47.0 /  56.1       72.7 /  55.5 /  67.5       79.9 /  59.4 /  73.2
+flash-choice   jev_split2rc                               43.4 /  35.0 /  41.2       57.6 /  45.5 /  54.2       72.5 /  55.5 /  67.5       79.7 /  59.9 /  73.4

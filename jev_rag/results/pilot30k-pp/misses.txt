@@ -1,0 +1,37 @@
+# scripts/miss_analysis.py --run pilot30k-pp --router flash-choice (2026-12-14 23:43)
+misses at k: gold page in none of the router's top k leaves; closest top-k leaf to a gold leaf by common ancestor (same split / same root category / other root category)
+
+== embedding_split2r_matched
+  k         misses    same split     same root    other root
+  1  1461 (73.0%)    211 ( 14%)      0 (  0%)   1250 ( 86%)
+  5   961 (48.0%)    196 ( 20%)      0 (  0%)    765 ( 80%)
+ 10   743 (37.1%)    177 ( 24%)      0 (  0%)    566 ( 76%)
+
+== embedding_split2r_matched_root100
+  k         misses    same split     same root    other root
+  1  1420 (71.0%)    262 ( 18%)      0 (  0%)   1158 ( 82%)
+  5   892 (44.6%)    251 ( 28%)      0 (  0%)    641 ( 72%)
+ 10   651 (32.5%)    225 ( 35%)      0 (  0%)    426 ( 65%)
+
+== embedding_split2r_matched_root25
+  k         misses    same split     same root    other root
+  1  1505 (75.2%)    511 ( 34%)      0 (  0%)    994 ( 66%)
+  5   980 (49.0%)    466 ( 48%)      0 (  0%)    514 ( 52%)
+ 10   730 (36.5%)    380 ( 52%)      0 (  0%)    350 ( 48%)
+
+== jev_split2r
+  k         misses    same split     same root    other root
+  1  1167 (58.4%)    104 (  9%)     16 (  1%)   1047 ( 90%)
+  5   610 (30.5%)    151 ( 25%)     39 (  6%)    420 ( 69%)
+ 10   481 (24.1%)    148 ( 31%)     41 (  9%)    292 ( 61%)
+
+misses a copy at the common ancestor would fix (same split = exact; same root = at most), and the memberships it costs at the split nodes:
+ factor       memberships    k=1: split + root    k=5: split + root   k=10: split + root
+    1.5     27341 (0.89x)         2 + 0                2 + 1                1 + 1       
+      2     31828 (1.03x)         2 + 0                5 + 1                4 + 2       
+      3     39807 (1.29x)        17 + 0               24 + 4               29 + 7       
+      5     54115 (1.75x)        35 + 2               48 + 9               48 + 13      
+     10     85288 (2.76x)        55 + 9               84 + 26              86 + 29      
+     20    139483 (4.52x)        70 + 11             102 + 33             102 + 37      
+     50    268221 (8.69x)        80 + 12             121 + 39             119 + 45      
+current rule (factor 2, at most 3): 30883 memberships at the split nodes

@@ -1,88 +1,273 @@
 == proposals_split2t.json (from the root, max_leaf 702, 14 categories)
 
 [114] 4073 pages, b 30: Popular music. Popular music is music with wide appeal that is typically distributed to large audien
-   - Name: Songs from specific films or musicals
+   - Songs from specific films or musicals
+   - Songs with notable cultural or historical significance
+   - Songs by specific artists or bands
+   - Songs from specific albums or compilations
+   - Songs with unique or unusual characteristics
+   - Songs from specific television shows or media
+   - Songs with notable lyrical content or themes
+   - Songs from specific genres or subgenres of music
+   - Songs with notable musical style or instrumentation
+   - Songs with notable vocal or performance aspects
+   - Songs with notable chart performance or popularity
+   - Songs with notable awards or recognition
+   - Songs with notable collaborations or features
+   - Songs with notable music video or visual elements
+   - Songs with notable live performances or tours
+   - Songs with notable influence or legacy
+   - Songs with notable production or recording details
+   - Songs with notable release or distribution history
+   - Songs with notable remixes or covers
+   - Songs with notable social or political context
+   - Songs with notable musical innovation or experimentation
+   - Songs with notable regional or language-specific characteristics
+   - Songs with notable radio or streaming success
+   - Songs with notable music industry milestones
+   - Songs with notable music theory or composition aspects
+   - Songs with notable music education or academic interest
+   - Songs with notable music criticism or reviews
+   - Songs with notable music-related events or festivals
+   - Songs with notable music-related controversies or debates
 
 [117] 1978 pages, b 20: 2001: A Space Odyssey (film). 2001: A Space Odyssey is a 1968 epic science fiction film produced and
-   - Name: Animated Feature Films of the 2010s
+   - Animated Feature Films of the 2010s
+   - Science Fiction Films
+   - Action Films
+   - Horror Films
+   - Animated Feature Films of the 1990s
+   - Animated Feature Films of the 2000s
+   - Animated Feature Films of the 1980s
+   - Animated Feature Films of the 1970s
+   - Animated Feature Films of the 1960s
+   - Animated Feature Films of the 1950s
+   - Animated Feature Films of the 1940s
+   - Animated Feature Films of the 1930s
+   - Animated Feature Films of the 1920s
+   - Animated Feature Films of the 1910s
+   - Animated Feature Films of the 1900s
+   - Animated Feature Films of the 2020s
 
 [96] 1797 pages, b 18: Fiction. Fiction is the classification for any story or setting that is derived from imaginationâ€”i
-   - Name: Characters from Popular TV Shows
+   - Characters from Popular TV Shows
+   - Characters from Anime and Manga
+   - Characters from Video Games
+   - Characters from Comic Books and Graphic Novels
+   - Characters from Fantasy Novels
+   - Characters from Science Fiction Novels
+   - Characters from Horror Novels
+   - Characters from Historical Fiction
+   - Characters from Mystery and Detective Fiction
+   - Characters from Romance Novels
+   - Characters from Children's and Young Adult Fiction
+   - Characters from Western Fiction
+   - Characters from Adventure and Exploration Fiction
+   - Characters from Philosophical and Literary Fiction
+   - Characters from Dystopian and Post-Apocalyptic Fiction
+   - Characters from Magical Realism and Fantasy
+   - Characters from Mythology and Folklore
+   - Characters from Alternate History and Speculative Fiction
 
 [139] 1556 pages, b 16: Political science. Political science is a social science which deals with systems of governance, and
-   - Name: Political Theory and Ideologies
+   - Political Theory and Ideologies
+   - Political Parties and Movements
+   - Political Systems and Structures
+   - Political Institutions and Bodies
+   - Political Processes and Procedures
+   - Political History and Movements
+   - Political Laws and Legal Frameworks
+   - Political Economy and Economics
+   - Political Philosophy and Thought
+   - Political Behavior and Psychology
+   - Political Geography and Regions
+   - Political Rights and Civil Liberties
+   - Political Representation and Elections
+   - Political Conflict and Resolution
+   - Political Education and Communication
+   - Political International Relations
 
 [11] 1459 pages, b 15: Performing arts. Performing arts are a form of art in which artists use their voices, bodies or inan
-   - Name: Television Shows
+   - Television Shows
+   - Music Genres and Composers
+   - Film Directors and Producers
+   - Acting Techniques and Schools
+   - Stage and Theatre Performances
+   - Film and Television Roles
+   - Music Instruments and Styles
+   - Film and Television Production
+   - Performing Arts Organizations
+   - Film and Television Awards
+   - Music and Soundtracks
+   - Film and Television Series
+   - Performing Arts History and Theory
+   - Film and Television Cast Members
+   - Music and Performing Arts Festivals
 
 [65] 1302 pages, b 13: List of reality television programs. This is a list of reality television series, by general type, l
-   - Name: Reality Competition Shows
+   - Reality Competition Shows
+   - Game Shows
+   - Talk Shows
+   - Sitcoms
+   - Drama Series
+   - Animated Series
+   - Reality Dating Shows
+   - News and Current Affairs
+   - Sports and Entertainment Programming
+   - Children's and Family Programming
+   - Mini-Series and Limited Series
+   - Music and Music Video Programming
+   - Reality Cooking and Lifestyle Shows
 
 [14] 1122 pages, b 11: National Basketball Association. The National Basketball Association (NBA) is a men's professional b
-   - Name: National Basketball Association teams
+   - National Basketball Association teams
+   - National Basketball Association players
+   - National Basketball Association records and statistics
+   - National Basketball Association events and tournaments
+   - National Basketball Association history
+   - National Basketball Association coaching and management
+   - National Basketball Association awards and honors
+   - National Basketball Association franchises and ownership
+   - National Basketball Association rules and terminology
+   - National Basketball Association international relations
+   - National Basketball Association media and broadcasting
 
 [61] 1086 pages, b 11: History of the United States. The history of the United States began with the settlement of Indigeno
-   - Name: American Revolution and Early Republic
+   - American Revolution and Early Republic
+   - Civil War and Reconstruction
+   - 19th Century Expansion and Settlement
+   - 20th Century Wars and Conflicts
+   - Indigenous History and Early Settlement
+   - Political and Constitutional History
+   - Economic and Social History
+   - Military History and Campaigns
+   - Cultural and Regional History
+   - International Relations and Diplomacy
+   - Technological and Industrial History
 
 [33] 907 pages, b 9: Historian. A historian is a person who researches, studies, and writes about the past, and is regard
-   - Name: Philosophers and Thinkers
+   - Philosophers and Thinkers
+   - Political Leaders and Statesmen
+   - Writers and Authors
+   - Scientists and Inventors
+   - Military Leaders and Commanders
+   - Social Reformers and Activists
+   - Historians and Historiographers
+   - Religious and Spiritual Figures
+   - Artists and Cultural Figures
 
 [84] 842 pages, b 8: Superhero. A superhero (sometimes rendered super-hero or super hero) is a type of heroic stock chara
-   - Name: Fictional Characters from Animated Series
+   - Fictional Characters from Animated Series
+   - Fictional Characters from Video Games
+   - Fictional Characters from Comics and Graphic Novels
+   - Fictional Characters from Television Shows
+   - Fictional Characters from Movies
+   - Fictional Characters from Literature
+   - Real-Life People Portraying Fictional Characters
+   - Fictional Characters from Music and Performing Arts
 
 [40] 821 pages, b 8: History of sports in the United States. The history of sports in the United States shows that most s
-   - Name: History of American sports
+   - History of American sports
+   - International sports events
+   - Sports in specific countries
+   - Major sports leagues and teams
+   - Sports rules and terminology
+   - Sports rivalries and competitions
+   - Sports in specific regions
+   - Sports controversies and ethics
 
 [100] 798 pages, b 8: List of Intervention episodes. This is a list of episodes for Intervention, an American reality tele
-   - Name: List of TV series episodes
+   - List of TV series episodes
+   - List of TV seasons
+   - List of animated TV series episodes
+   - List of reality TV series episodes
+   - List of British TV series episodes
+   - List of Canadian TV series episodes
+   - List of American TV series episodes
+   - List of TV series by network
 
 [128] 781 pages, b 8: Pathology. Pathology (from the Greek roots of pathos (πάθος), meaning "experience" or "suffering" an
-   - Name: Medical Conditions and Disorders
+   - Medical Conditions and Disorders
+   - Infectious Diseases and Epidemics
+   - Mental Health and Psychological Disorders
+   - Genetic and Molecular Biology
+   - Diagnostic Procedures and Tests
+   - Pharmacology and Medications
+   - Public Health and Epidemiology
+   - Biological Processes and Pathways
 
 [121] 723 pages, b 7: Earth science. Earth science or geoscience is a widely embraced term for the fields of science relat
-   - Name: Physical Geography of Continents
+   - Physical Geography of Continents
+   - Oceanography and Marine Features
+   - Volcanic and Geological Processes
+   - Climate and Weather Phenomena
+   - Natural Landforms and Features
+   - Environmental and Ecological Issues
+   - Earth's Systems and Physical Properties
 
-== proposals_split2t2.json (from split2t, max_leaf 702, 14 categories)
+== proposals_split2t2.json (from split2t, max_leaf 702, 6 categories)
 
-[114] 4073 pages, b 30: Popular music. Popular music is music with wide appeal that is typically distributed to large audien
-   - Name: Songs from specific films or musicals
+[114, 13] 2299 pages, b 23: Category:Twenty One Pilots songs. The following 30 pages are in this category, out of 30 total. Also
+   - Twenty One Pilots songs: Albums: Pages that are albums by Twenty One Pilots, such as "Semicolon" and "Trench".
+   raw output (start): Twenty One Pilots songs - Albums: Pages that are albums by Twenty One Pilots, such as "Semicolon" and "Trench".   | Twenty One Pilots songs - Singles: Pages that are singles by Twenty One Pilots, such as "Stressed Out" and "Ride".   | Twenty One Pilots songs - Collaborations: Pages that are songs by Twenty One Pilots featuring other artists, such as "Car Radio" and "Jumpsuit".   | Twenty One Pilots song
 
-[117] 1978 pages, b 20: 2001: A Space Odyssey (film). 2001: A Space Odyssey is a 1968 epic science fiction film produced and
-   - Name: Animated Feature Films of the 2010s
+[114, 9] 1683 pages, b 17: List of cover versions of Led Zeppelin songs. Led Zeppelin were an English rock band whose career sp
+   - Cover versions of Led Zeppelin songs: songs that have been covered by other artists, such as "Stairway to Heaven" and "Kashmir".
+   - Led Zeppelin songs: original songs by Led Zeppelin, such as "Whole Lotta Love" and "Black Dog".
+   - Cover versions of "Stairway to Heaven: songs that are cover versions of Led Zeppelin's "Stairway to Heaven".
+   - Cover versions of "Kashmir: songs that are cover versions of Led Zeppelin's "Kashmir".
+   - Cover versions of "Whole Lotta Love: songs that are cover versions of Led Zeppelin's "Whole Lotta Love".
+   - Cover versions of "Black Dog: songs that are cover versions of Led Zeppelin's "Black Dog".
+   - Cover versions of "Rock and Roll: songs that are cover versions of Led Zeppelin's "Rock and Roll".
+   - Cover versions of "Communication Breakdown: songs that are cover versions of Led Zeppelin's "Communication Breakdown".
+   - Cover versions of "Dazed and Confused: songs that are cover versions of Led Zeppelin's "Dazed and Confused".
+   - Cover versions of "Heartbreaker: songs that are cover versions of Led Zeppelin's "Heartbreaker".
+   - Cover versions of "Since I've Been Loving You: songs that are cover versions of Led Zeppelin's "Since I've Been Loving You".
+   - Cover versions of "What Is and What Should Never Be: songs that are cover versions of Led Zeppelin's "What Is and What Should Never Be".
+   - Cover versions of "The Song Remains the Same: songs that are cover versions of Led Zeppelin's "The Song Remains the Same".
+   - Cover versions of "Moby Dick: songs that are cover versions of Led Zeppelin's "Moby Dick".
+   - Cover versions of "The Rain Song: songs that are cover versions of Led Zeppelin's "The Rain Song".
+   - Cover versions of "Lemon Song: songs that are cover versions of Led Zeppelin's "Lemon Song".
+   - Cover versions of "In the Evening: songs that are cover versions of Led Zeppelin's "In the Evening".
 
-[96] 1797 pages, b 18: Fiction. Fiction is the classification for any story or setting that is derived from imaginationâ€”i
-   - Name: Characters from Popular TV Shows
+[117, 4] 910 pages, b 9: The Little Mermaid (1989 film). The Little Mermaid is a 1989 American animated musical fantasy film 
+   - Animated Films: films produced by Walt Disney Feature Animation, such as The Little Mermaid (1989 film) and The Chipmunk Adventure.
+   - Musical Films: films that incorporate musical elements, such as The Devil Wears Prada (film) and Pink Floyd – The Wall.
+   - Action-Adventure Films: films that feature action and adventure elements, such as Dragon Ball Z and The Little Mermaid (franchise).
+   - Science Fiction Films: films that involve science fiction themes, such as Star Wars (not listed but implied) and The Mummy (1999 film).
+   - Comedy Films: films that are primarily comedic in nature, such as Eddie and the Cruisers and The Blues Brothers (film).
+   - Fantasy Films: films that involve fantasy elements, such as The Lord of the Rings: The Two Towers (video game) and The Hobbit: The Battle of the Five Armies.
+   - Video Games: films or media that are video games, such as The Legend of Zelda (video game) and Kingdom Hearts Birth by Sleep.
+   - Animated TV Series: television series that are animated, such as Teenage Mutant Ninja Turtles (1987 TV series) and The Chipmunk Adventure.
+   - Animated Shorts and Specials: animated works that are shorter in length or special editions, such as The Little Mermaid: Ariel's Undersea Adventure and The Litt
 
-[139] 1556 pages, b 16: Political science. Political science is a social science which deals with systems of governance, and
-   - Name: Political Theory and Ideologies
+[117, 7] 896 pages, b 9: List of animated feature films of 2017. A list of animated feature films that will be released in 20
+   - 2017 animated feature films: animated films released in the year 2017, such as Big Hero 6 (film) and The Simpsons Movie.
+   - Animated films with sequels: animated films that are part of a series, such as The New Adventures of Kimba The White Lion and Major League II.
+   - Animated films with original stories: animated films that are not part of a series and have original plots, such as Tom and Jerry and The SpongeBob SquarePants 
+   - Animated films with live-action elements: animated films that incorporate live-action elements or have live-action adaptations, such as The Simpsons: Hit & Run 
+   - Animated films with fantasy themes: animated films that are set in fantasy worlds or involve magical elements, such as The Hobbit: The Battle of the Five Armies
+   - Animated films with comedic elements: animated films that are primarily comedic in nature, such as Phineas and Ferb and The Adventures of Jimmy Neutron.
+   - Animated films with action-adventure themes: animated films that feature action and adventure elements, such as The Huntsman: Winter's War and The Legend of Zel
+   - Animated films with family-friendly content: animated films that are suitable for all ages and often target families, such as The Simpsons Movie and The SpongeB
+   - Animated films with unique art styles: animated films that are known for their distinctive visual styles or animation techniques, such as The Secret of Kells an
 
-[11] 1459 pages, b 15: Performing arts. Performing arts are a form of art in which artists use their voices, bodies or inan
-   - Name: Television Shows
+[33, 5] 755 pages, b 8: Writer. A writer is a person who uses written words in various styles and techniques to communicate 
+   - Historians: Pages that are primarily known for their work in researching and interpreting the past, such as historians.
+   - Poets: Pages that are primarily known for their work in writing poetry, such as List of Sanskrit poets.
+   - Novelists: Pages that are primarily known for their work in writing novels, such as Virginia Woolf.
+   - Playwrights: Pages that are primarily known for their work in writing plays, such as Charlotte Brontë.
+   - Essayists: Pages that are primarily known for their work in writing essays, such as Ralph Waldo Emerson.
+   - Biographers: Pages that are primarily known for their work in writing biographies, such as Walter Scott.
+   - Journalists: Pages that are primarily known for their work in writing news articles, such as Walter Cronkite.
+   - Other Writers: Pages that are primarily known for their work in writing but do not fit into the above categories, such as John Steinbeck.
 
-[65] 1302 pages, b 13: List of reality television programs. This is a list of reality television series, by general type, l
-   - Name: Reality Competition Shows
-
-[14] 1122 pages, b 11: National Basketball Association. The National Basketball Association (NBA) is a men's professional b
-   - Name: National Basketball Association teams
-
-[61] 1086 pages, b 11: History of the United States. The history of the United States began with the settlement of Indigeno
-   - Name: American Revolution and Early Republic
-
-[33] 907 pages, b 9: Historian. A historian is a person who researches, studies, and writes about the past, and is regard
-   - Name: Philosophers and Thinkers
-
-[84] 842 pages, b 8: Superhero. A superhero (sometimes rendered super-hero or super hero) is a type of heroic stock chara
-   - Name: Fictional Characters from Animated Series
-
-[40] 821 pages, b 8: History of sports in the United States. The history of sports in the United States shows that most s
-   - Name: History of American sports
-
-[100] 798 pages, b 8: List of Intervention episodes. This is a list of episodes for Intervention, an American reality tele
-   - Name: List of TV series episodes
-
-[128] 781 pages, b 8: Pathology. Pathology (from the Greek roots of pathos (πάθος), meaning "experience" or "suffering" an
-   - Name: Medical Conditions and Disorders
-
-[121] 723 pages, b 7: Earth science. Earth science or geoscience is a widely embraced term for the fields of science relat
-   - Name: Physical Geography of Continents
+[11, 7] 723 pages, b 7: Performing arts. Performing arts are a form of art in which artists use their voices, bodies or inan
+   - Acting: Pages about the practice and techniques of performing in front of an audience, such as "Presentational and representational acting" and "Actor".
+   - Dance: Pages about various forms of dance and its cultural significance, such as "Dance in India" and "Modern dance".
+   - Film: Pages about the production, industry, and culture of movies, such as "Film studio" and "Cinema of Iran".
+   - Theater: Pages about stage performances and related practices, such as "Stage management" and "Drama".
+   - Music and Performance: Pages about musical performances and related arts, such as "Circus" and "Jabbawockeez".
+   - Visual Arts and Performance: Pages about visual art forms that involve performance, such as "Opera in German" and "Dance in India".
+   - Performance Technology: Pages about the technology used in performing arts, such as "In-flight entertainment" and "Previsualization".
 

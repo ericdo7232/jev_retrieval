@@ -1,0 +1,12 @@
+pilot30k-pp split2r: 17 split categories, 17 with logged calls
+replay check: 0 pages placed differently from the source tree (must be 0)
+
+split2r                leaves  610, sizes 5/34/702, memberships per page 1.66; largest child keeps 40% of its parent (median 44%, over half in 5/17)
+split2r_single         leaves  610, sizes 2/23/696, memberships per page 1.37; largest child keeps 32% of its parent (median 36%, over half in 2/17); main child moved for 0.0% of placements, 0 e5 fallbacks, 0 kept as built
+/home/ed547/scratch/jev_rag/runs/pilot30k-pp/tree_split2r_merged.json exists; --force to redo it
+/home/ed547/scratch/jev_rag/runs/pilot30k-pp/tree_split2r_hub.json exists; --force to redo it
+/home/ed547/scratch/jev_rag/runs/pilot30k-pp/tree_split2r_sample0.json exists; --force to redo it
+/home/ed547/scratch/jev_rag/runs/pilot30k-pp/tree_split2r_sample1.json exists; --force to redo it
+/home/ed547/scratch/jev_rag/runs/pilot30k-pp/tree_split2r_sample2.json exists; --force to redo it
+
+route each with: scripts/route.py --run pilot30k-pp --router e5 --tree jev_<name>

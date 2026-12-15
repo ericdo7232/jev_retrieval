@@ -1,10 +1,21 @@
-Traceback (most recent call last):
-  File "/home/ed547/repos/jev_retrieval/jev_rag/scripts/split_diagnose.py", line 175, in <module>
-    main()
-  File "/home/ed547/repos/jev_retrieval/jev_rag/scripts/split_diagnose.py", line 120, in main
-    segs = segments(run / f"calls_{args.name}.jsonl")
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/ed547/repos/jev_retrieval/jev_rag/scripts/split_diagnose.py", line 39, in segments
-    with open(path) as f:
-         ^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: '/home/ed547/scratch/jev_rag/runs/pilot30k-pp/calls_split2t.jsonl'
+pilot30k-pp split2t: 14 split categories, 14 logged splits; tau 0.75, cleanup at 5 pages
+
+largest group's share of the category's pages after each step; groups: count after assign / merge / cleanup / in the tree; core from: share of the final largest group's pages that were in the largest assign / merged group
+
+split          pages        groups  assign  merge  clean member  final  core from assign  merge  label
+[114]           4073   23/20/16/16     38%    38%    38%    40%    56%               41%    41%  Popular music. Popular music is music with wide ap
+[117]           1978      15/9/8/8      8%     8%     8%    31%    46%                4%     4%  2001: A Space Odyssey (film). 2001: A Space Odysse
+[96]            1797   18/13/11/11     29%    29%    29%    29%    34%               85%    85%  Fiction. Fiction is the classification for any sto
+[139]           1556   16/13/12/12     23%    23%    23%    25%    29%               71%     6%  Political science. Political science is a social s
+[11]            1459     15/12/9/9     54%    54%    54%    36%    50%               46%    46%  Performing arts. Performing arts are a form of art
+[65]            1302   13/10/10/10     37%    37%    37%    32%    41%               76%    76%  List of reality television programs. This is a lis
+[14]            1122     11/11/9/9      5%     5%     5%    42%    54%                1%     1%  National Basketball Association. The National Bask
+[61]            1086   11/11/11/11     10%    10%    10%    40%    46%                6%     6%  History of the United States. The history of the U
+[33]             907       9/7/7/7     19%    21%    21%    76%    83%               25%    21%  Historian. A historian is a person who researches,
+[84]             842       8/5/4/4     52%    52%    52%    52%    69%               37%    37%  Superhero. A superhero (sometimes rendered super-h
+[40]             821       8/5/5/5     30%    40%    40%    55%    61%               53%    28%  History of sports in the United States. The histor
+[100]            798       8/4/3/3     46%    65%    65%    73%    82%               57%    80%  List of Intervention episodes. This is a list of e
+[128]            781       8/7/7/7     34%    38%    38%    42%    47%               71%    78%  Pathology. Pathology (from the Greek roots of path
+[121]            723       7/6/6/6     30%    34%    34%    47%    50%               57%    65%  Earth science. Earth science or geoscience is a wi
+
+mean over 14 splits: largest group 30% after assign, 32% after merge, 32% after cleanup, 44% at the final membership (top choice), 53% in the tree (with overlap). The final core's pages: 45% were in the largest assign group, 41% in the largest merged group.

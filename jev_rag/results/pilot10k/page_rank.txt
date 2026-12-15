@@ -1,0 +1,40 @@
+# scripts/page_rank.py --run pilot10k --split dev (2026-12-14 23:46)
+pages read in the router's leaf order up to each budget, then ranked by e5 cosine; read = gold page read, hit@k = gold page in the top k of the pages read
+
+router         tree                                    1%: read / hit@1 / hit@10    2%: read / hit@1 / hit@10    5%: read / hit@1 / hit@10   10%: read / hit@1 / hit@10
+dense e5       (all 10000 pages)                          96.3 /  76.6 /  92.0       97.5 /  76.6 /  92.0       98.9 /  76.6 /  92.0       99.9 /  76.6 /  92.0
+e5-centroid    embedding                                  40.2 /  34.1 /  39.1       57.0 /  47.1 /  54.2       75.5 /  61.3 /  71.0       86.8 /  69.0 /  80.5
+e5-centroid    embedding_flat_split2                      52.8 /  45.3 /  51.3       65.5 /  54.4 /  62.6       81.3 /  65.6 /  76.0       90.8 /  71.5 /  84.4
+e5-centroid    embedding_qwen                             40.2 /  34.1 /  39.1       57.0 /  47.1 /  54.2       75.5 /  61.3 /  71.0       86.8 /  69.0 /  80.5
+e5-centroid    embedding_split                            40.6 /  34.6 /  39.4       57.1 /  47.1 /  54.0       76.0 /  61.7 /  71.3       86.6 /  68.8 /  80.2
+e5-centroid    embedding_split2                           41.4 /  35.5 /  40.2       57.5 /  47.4 /  54.6       76.2 /  62.0 /  71.5       86.5 /  68.7 /  80.1
+e5-centroid    embedding_split2_matched                   53.2 /  45.3 /  52.0       65.2 /  54.3 /  62.4       81.0 /  65.3 /  75.9       89.9 /  71.0 /  83.5
+e5-centroid    embedding_split2pc_matched                 49.1 /  42.2 /  47.9       62.7 /  52.4 /  59.9       79.7 /  64.8 /  74.8       88.8 /  70.2 /  82.3
+e5-centroid    embedding_split2pcb_matched                48.7 /  41.7 /  47.4       62.7 /  52.6 /  60.0       79.0 /  64.1 /  74.1       88.7 /  70.2 /  82.3
+e5-centroid    embedding_split2r_matched                  55.9 /  47.8 /  54.4       66.7 /  55.6 /  63.8       81.8 /  65.9 /  76.8       90.1 /  71.0 /  83.5
+e5-centroid    jev                                        29.5 /  25.6 /  28.9       44.9 /  37.6 /  43.6       71.1 /  57.3 /  67.0       86.9 /  68.4 /  81.2
+e5-centroid    jev_qwen                                   29.5 /  25.6 /  28.9       44.9 /  37.6 /  43.6       71.1 /  57.3 /  67.0       86.9 /  68.4 /  81.2
+e5-centroid    jev_split                                  37.8 /  31.8 /  36.5       53.3 /  44.5 /  51.4       76.1 /  61.2 /  71.6       89.1 /  70.0 /  83.2
+e5-centroid    jev_split2                                 45.1 /  38.1 /  43.8       61.5 /  50.2 /  58.6       79.5 /  63.7 /  74.7       89.7 /  70.2 /  83.5
+e5-centroid    jev_split2pc                               41.1 /  33.4 /  39.6       55.2 /  44.4 /  52.9       76.2 /  60.1 /  71.5       87.9 /  69.2 /  82.2
+e5-centroid    jev_split2pcb                              40.7 /  33.9 /  39.0       56.0 /  44.8 /  53.0       76.0 /  60.2 /  71.4       89.0 /  70.2 /  83.2
+e5-centroid    jev_split2r                                46.6 /  38.7 /  45.4       61.9 /  50.6 /  59.1       81.2 /  64.8 /  76.3       90.4 /  70.9 /  84.2
+flash-choice   embedding                                  33.2 /  28.1 /  32.1       48.9 /  39.9 /  46.5       69.0 /  55.4 /  64.7       80.8 /  63.7 /  75.4
+flash-choice   embedding_e15                              36.4 /  30.8 /  34.8       52.0 /  42.9 /  49.2       70.5 /  57.0 /  66.3       82.3 /  65.3 /  77.1
+flash-choice   embedding_qwen                             33.1 /  28.2 /  32.2       48.1 /  39.9 /  46.7       68.8 /  55.5 /  65.3       83.0 /  65.5 /  77.6
+flash-choice   embedding_split                            34.3 /  28.5 /  33.0       48.4 /  39.4 /  46.0       69.5 /  55.9 /  65.5       80.8 /  63.6 /  75.4
+flash-choice   embedding_split2                           34.5 /  29.1 /  33.2       48.9 /  39.6 /  46.5       69.2 /  55.6 /  65.1       81.0 /  63.8 /  75.6
+flash-choice   embedding_split2_matched                   39.4 /  32.9 /  37.9       54.2 /  43.5 /  51.4       71.4 /  56.5 /  67.0       79.5 /  62.7 /  74.2
+flash-choice   embedding_split2_matched_e15               44.8 /  37.5 /  43.1       59.2 /  48.5 /  56.4       75.1 /  60.4 /  70.8       81.5 /  64.8 /  76.3
+flash-choice   embedding_split2pc_matched                 38.8 /  32.1 /  37.2       53.4 /  43.2 /  50.8       71.7 /  56.7 /  67.0       80.8 /  63.3 /  75.1
+flash-choice   embedding_split2pcb_matched                39.0 /  32.0 /  37.5       53.1 /  43.0 /  50.6       71.5 /  56.5 /  66.9       80.8 /  63.4 /  75.1
+flash-choice   embedding_split2r_matched                  40.9 /  33.6 /  39.3       55.4 /  44.8 /  52.8       71.7 /  56.9 /  67.5       79.8 /  62.8 /  74.3
+flash-choice   jev                                        30.5 /  26.7 /  30.1       46.9 /  40.0 /  46.4       70.2 /  58.1 /  68.2       84.3 /  67.7 /  80.2
+flash-choice   jev_e15                                    31.3 /  27.3 /  30.9       46.1 /  39.1 /  45.5       68.5 /  56.3 /  66.3       84.0 /  66.8 /  79.4
+flash-choice   jev_qwen                                   24.4 /  20.9 /  23.9       37.8 /  31.4 /  36.4       61.1 /  48.9 /  57.5       80.5 /  63.5 /  75.3
+flash-choice   jev_split                                  35.3 /  30.8 /  34.8       51.9 /  44.0 /  51.1       73.0 /  60.5 /  71.2       84.8 /  68.3 /  81.5
+flash-choice   jev_split2                                 36.9 /  31.3 /  36.2       54.6 /  46.0 /  53.6       74.4 /  61.2 /  72.5       84.4 /  67.8 /  80.8
+flash-choice   jev_split2_e15                             39.6 /  33.6 /  38.8       55.2 /  46.7 /  54.4       73.9 /  60.7 /  71.8       84.0 /  67.5 /  80.0
+flash-choice   jev_split2pc                               35.0 /  29.3 /  34.4       51.4 /  42.9 /  50.6       70.8 /  58.1 /  69.0       82.7 /  67.0 /  79.5
+flash-choice   jev_split2pcb                              34.9 /  29.3 /  34.4       51.1 /  42.9 /  50.1       70.3 /  58.0 /  68.5       81.5 /  66.0 /  78.4
+flash-choice   jev_split2r                                39.6 /  33.5 /  39.1       55.3 /  46.3 /  54.3       75.1 /  61.8 /  73.1       84.0 /  67.7 /  80.5

@@ -1,0 +1,13 @@
+# scripts/page_rank.py --run pilot30k --split dev (2026-12-14 23:45)
+pages read in the router's leaf order up to each budget, then ranked by e5 cosine; read = gold page read, hit@k = gold page in the top k of the pages read
+
+router         tree                                    1%: read / hit@1 / hit@10    2%: read / hit@1 / hit@10    5%: read / hit@1 / hit@10   10%: read / hit@1 / hit@10
+dense e5       (all 30000 pages)                          96.7 /  71.2 /  88.6       97.9 /  71.2 /  88.6       99.2 /  71.2 /  88.6       99.9 /  71.2 /  88.6
+e5-centroid    embedding                                  36.2 /  29.1 /  34.1       53.2 /  41.0 /  48.8       74.7 /  56.4 /  67.2       85.8 /  63.2 /  76.8
+e5-centroid    embedding_split2r_matched                  58.1 /  47.3 /  55.2       70.6 /  55.0 /  65.5       83.4 /  62.5 /  75.3       90.8 /  67.0 /  81.3
+e5-centroid    jev                                        24.9 /  20.3 /  24.1       40.1 /  32.0 /  38.2       63.7 /  48.6 /  58.3       81.6 /  60.1 /  73.2
+e5-centroid    jev_split2r                                47.1 /  37.6 /  44.8       63.6 /  49.5 /  59.3       81.8 /  60.2 /  74.0       92.0 /  66.6 /  82.7
+flash-choice   embedding                                  32.8 /  26.1 /  31.1       50.6 /  38.2 /  46.4       69.1 /  51.2 /  62.5       82.3 /  60.7 /  74.0
+flash-choice   embedding_split2r_matched                  48.2 /  37.8 /  45.2       60.6 /  46.7 /  56.5       74.9 /  56.0 /  68.2       83.1 /  61.3 /  74.8
+flash-choice   jev                                        26.8 /  22.7 /  26.1       43.1 /  34.0 /  40.9       66.1 /  50.3 /  60.8       82.2 /  60.7 /  74.2
+flash-choice   jev_split2r                                38.6 /  32.0 /  37.4       54.1 /  42.4 /  51.6       71.2 /  54.5 /  66.8       80.5 /  60.2 /  74.3
