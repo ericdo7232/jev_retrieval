@@ -1,41 +1,97 @@
-== logs/jev-split-flash-926518.out
-  [5] depth 1 [11]: 1459 pages, r 58 -> 32 children, sizes 6/28/541 (largest child 37% of the parent): Performing arts. Performing arts are a form of art in which artists use their vo
-  refine round 0: 37 categories, moved None, dropped 0, pivots changed 0, sizes 3/17/593, 10 largest hold 80.1% of memberships
-  final cleanup pass 1: dropped 2 categories under 5 pages, 35 left, 0 still under
-  [6] depth 1 [65]: 1302 pages, r 52 -> 35 children, sizes 5/20/548 (largest child 42% of the parent): List of reality television programs. This is a list of reality television series
-  refine round 0: 29 categories, moved None, dropped 0, pivots changed 0, sizes 4/24/738, 10 largest hold 84.9% of memberships
-  final cleanup pass 1: dropped 3 categories under 5 pages, 26 left, 0 still under
-  [7] depth 2 [96, 41]: 1221 pages, r 49 -> 26 children, sizes 5/24/702 (largest child 57% of the parent): Fiction. Fiction is the classification for any story or setting that is derived 
-  refine round 0: 42 categories, moved None, dropped 0, pivots changed 0, sizes 5/25/96, 10 largest hold 51.7% of memberships
-  [8] depth 1 [14]: 1122 pages, r 45 -> 42 children, sizes 5/28/96 (largest child 9% of the parent): National Basketball Association. The National Basketball Association (NBA) is a 
-  refine round 0: 29 categories, moved None, dropped 0, pivots changed 0, sizes 3/20/535, 10 largest hold 80.5% of memberships
-  final cleanup pass 1: dropped 4 categories under 5 pages, 25 left, 0 still under
-  [9] depth 1 [61]: 1086 pages, r 43 -> 25 children, sizes 6/26/497 (largest child 46% of the parent): History of the United States. The history of the United States began with the se
-  refine round 0: 29 categories, moved None, dropped 0, pivots changed 0, sizes 2/13/680, 10 largest hold 86.2% of memberships
-  final cleanup pass 1: dropped 5 categories under 5 pages, 24 left, 1 still under
-  final cleanup pass 2: dropped 1 categories under 5 pages, 23 left, 0 still under
-  [10] depth 2 [117, 37]: 979 pages, r 39 -> 23 children, sizes 7/21/676 (largest child 69% of the parent): List of films: S. This is an alphabetical list of film articles (or sections wit
-  refine round 0: 19 categories, moved None, dropped 0, pivots changed 0, sizes 3/17/477, 10 largest hold 94.6% of memberships
-  final cleanup pass 1: dropped 2 categories under 5 pages, 17 left, 1 still under
-  final cleanup pass 2: dropped 1 categories under 5 pages, 16 left, 0 still under
-  [11] depth 1 [33]: 907 pages, r 36 -> 16 children, sizes 6/29/463 (largest child 51% of the parent): Historian. A historian is a person who researches, studies, and writes about the
-  refine round 0: 25 categories, moved None, dropped 0, pivots changed 0, sizes 6/21/510, 10 largest hold 85.5% of memberships
-  [12] depth 2 [114, 66]: 845 pages, r 34 -> 25 children, sizes 6/21/510 (largest child 60% of the parent): American rock. American rock is rock music from the United States. Also: Bruce S
-  refine round 0: 12 categories, moved None, dropped 0, pivots changed 0, sizes 3/14/323, 10 largest hold 99.3% of memberships
-  final cleanup pass 1: dropped 1 categories under 5 pages, 11 left, 0 still under
-  [13] depth 1 [84]: 842 pages, r 34 -> 11 children, sizes 7/28/370 (largest child 44% of the parent): Superhero. A superhero (sometimes rendered super-hero or super hero) is a type o
-  refine round 0: 15 categories, moved None, dropped 0, pivots changed 0, sizes 2/36/188, 10 largest hold 93.8% of memberships
-  final cleanup pass 1: dropped 1 categories under 5 pages, 14 left, 0 still under
-  [14] depth 1 [40]: 821 pages, r 33 -> 14 children, sizes 10/43/191 (largest child 23% of the parent): History of sports in the United States. The history of sports in the United Stat
-  refine round 0: 20 categories, moved None, dropped 0, pivots changed 0, sizes 6/36/146, 10 largest hold 80.3% of memberships
-  [15] depth 1 [100]: 798 pages, r 32 -> 20 children, sizes 6/42/146 (largest child 18% of the parent): List of Intervention episodes. This is a list of episodes for Intervention, an A
-  refine round 0: 20 categories, moved None, dropped 0, pivots changed 0, sizes 4/29/210, 10 largest hold 83.1% of memberships
-  final cleanup pass 1: dropped 1 categories under 5 pages, 19 left, 0 still under
-  [16] depth 1 [128]: 781 pages, r 31 -> 19 children, sizes 8/29/212 (largest child 27% of the parent): Pathology. Pathology (from the Greek roots of pathos (πάθος), meaning "experienc
-  refine round 0: 13 categories, moved None, dropped 0, pivots changed 0, sizes 1/48/353, 10 largest hold 96.3% of memberships
+== logs/jev-split-flash-979369.out
+  final cleanup pass 1: dropped 2 categories under 5 pages, 29 left, 0 still under
+  [10] depth 1 [61]: 1086 pages, r 43 -> 29 children, sizes 5/21/435 (largest child 40% of the parent): History of the United States. The history of the United States began with the se
+  contrast (assign): 7 of 36 pivots changed; P(None among the others) of the pivot 0.544 -> 0.599
+  contrast (final): 3 of 30 pivots changed; P(None among the others) of the pivot 0.708 -> 0.732
+  refine round 0: 30 categories, moved None, dropped 0, pivots changed 0, sizes 2/11/560, 10 largest hold 84.0% of memberships
+  final cleanup pass 1: dropped 5 categories under 5 pages, 25 left, 0 still under
+  [11] depth 2 [117, 48]: 955 pages, r 38 -> 25 children, sizes 5/23/606 (largest child 63% of the parent): List of American comedy films. This is a list of American comedy films. Also: Th
+  contrast (assign): 16 of 36 pivots changed; P(None among the others) of the pivot 0.317 -> 0.515
+  contrast (final): 4 of 19 pivots changed; P(None among the others) of the pivot 0.607 -> 0.605
+  refine round 0: 19 categories, moved None, dropped 0, pivots changed 0, sizes 4/19/639, 10 largest hold 93.7% of memberships
+  final cleanup pass 1: dropped 1 categories under 5 pages, 18 left, 0 still under
+  [12] depth 1 [33]: 907 pages, r 36 -> 18 children, sizes 5/16/653 (largest child 72% of the parent): Historian. A historian is a person who researches, studies, and writes about the
+  contrast (assign): 6 of 31 pivots changed; P(None among the others) of the pivot 0.616 -> 0.708
+  contrast (final): 7 of 15 pivots changed; P(None among the others) of the pivot 0.630 -> 0.713
+  refine round 0: 15 categories, moved None, dropped 0, pivots changed 0, sizes 2/24/346, 10 largest hold 98.1% of memberships
+  final cleanup pass 1: dropped 3 categories under 5 pages, 12 left, 0 still under
+  [13] depth 1 [84]: 842 pages, r 34 -> 12 children, sizes 5/51/412 (largest child 49% of the parent): Superhero. A superhero (sometimes rendered super-hero or super hero) is a type o
+  contrast (assign): 17 of 32 pivots changed; P(None among the others) of the pivot 0.256 -> 0.501
+  contrast (final): 7 of 30 pivots changed; P(None among the others) of the pivot 0.503 -> 0.539
+  refine round 0: 30 categories, moved None, dropped 0, pivots changed 0, sizes 4/22/110, 10 largest hold 71.0% of memberships
+  final cleanup pass 1: dropped 1 categories under 5 pages, 29 left, 0 still under
+  [14] depth 1 [40]: 821 pages, r 33 -> 29 children, sizes 5/22/104 (largest child 13% of the parent): History of sports in the United States. The history of sports in the United Stat
+  contrast (assign): 1 of 32 pivots changed; P(None among the others) of the pivot 0.863 -> 0.868
+  contrast (final): 1 of 20 pivots changed; P(None among the others) of the pivot 0.824 -> 0.825
+  refine round 0: 20 categories, moved None, dropped 0, pivots changed 0, sizes 6/39/167, 10 largest hold 78.7% of memberships
+  [15] depth 1 [100]: 798 pages, r 32 -> 20 children, sizes 6/40/167 (largest child 21% of the parent): List of Intervention episodes. This is a list of episodes for Intervention, an A
+  contrast (assign): 12 of 31 pivots changed; P(None among the others) of the pivot 0.387 -> 0.600
+  contrast (final): 3 of 19 pivots changed; P(None among the others) of the pivot 0.754 -> 0.728
+  refine round 0: 19 categories, moved None, dropped 0, pivots changed 0, sizes 4/33/164, 10 largest hold 83.2% of memberships
+  final cleanup pass 1: dropped 1 categories under 5 pages, 18 left, 0 still under
+  [16] depth 1 [128]: 781 pages, r 31 -> 18 children, sizes 11/37/160 (largest child 20% of the parent): Pathology. Pathology (from the Greek roots of pathos (πάθος), meaning "experienc
+  contrast (assign): 4 of 29 pivots changed; P(None among the others) of the pivot 0.643 -> 0.718
+  contrast (final): 2 of 13 pivots changed; P(None among the others) of the pivot 0.805 -> 0.817
+  refine round 0: 13 categories, moved None, dropped 0, pivots changed 0, sizes 4/42/358, 10 largest hold 96.1% of memberships
   final cleanup pass 1: dropped 1 categories under 5 pages, 12 left, 0 still under
-  [17] depth 1 [121]: 723 pages, r 29 -> 12 children, sizes 11/64/346 (largest child 48% of the parent): Earth science. Earth science or geoscience is a widely embraced term for the fie
+  [17] depth 1 [121]: 723 pages, r 29 -> 12 children, sizes 26/54/349 (largest child 48% of the parent): Earth science. Earth science or geoscience is a widely embraced term for the fie
 
-jev split: split 17 categories (> 702 pages) -> 610 leaves, depth 3, sizes 5/34/702 (mean 81.6)
-split2r: 17 splits, 28.4 children each; largest child keeps 40% of its parent on average (median 44%), over half in 5; largest child keeps the parent's pivot in 6
-done in 126.2 min; wrote /home/ed547/scratch/jev_rag/runs/pilot30k-pp/tree_split2r.json
+jev split: split 17 categories (> 702 pages) -> 659 leaves, depth 4, sizes 5/28/696 (mean 74.4)
+split2rc: 17 splits, 31.2 children each; largest child keeps 42% of its parent on average (median 44%), over half in 4; largest child keeps the parent's pivot in 6
+done in 153.1 min; wrote /home/ed547/scratch/jev_rag/runs/pilot30k-pp/tree_split2rc.json
+== logs/jev-split-flash-981494.out
+Node lil-compute-04.tech.cornell.edu
+NVIDIA RTX A6000, 49140 MiB, 580.159.03
+Triton tools: /home/ed547/scratch/decision_models/pplx/.venv/lib/python3.12/site-packages/triton/backends/nvidia/bin not executable here (-rw-r--r--, mount: exec)
+Triton tools: using copies in /tmp/triton-bin-981494
+proposals_split2t2.json: subcategories for 0 of 14 leaves
+Loading weights:   0%|          | 0/723 [00:00<?, ?it/s]Loading weights: 100%|██████████| 723/723 [00:00<00:00, 7274.11it/s]
+loaded decider in 43 s: {'name': 'pplx-decider-flash-v1.3', 'mode': 'fast', 'fp8': False, 'readout': 'fp32', 'fp8_kernel': None, 'devices': ['cuda:0']}
+from tree_split2t.json; max_leaf 702, max depth 6; child r = members / 50, merge floor = r * 0.5
+14 leaves larger than 702 pages; splitting down to 6 levels
+  not split: [114] (4073 pages, no proposal)
+  not split: [117] (1978 pages, no proposal)
+  not split: [96] (1797 pages, no proposal)
+  not split: [139] (1556 pages, no proposal)
+  not split: [11] (1459 pages, no proposal)
+  not split: [65] (1302 pages, no proposal)
+  not split: [14] (1122 pages, no proposal)
+  not split: [61] (1086 pages, no proposal)
+  not split: [33] (907 pages, no proposal)
+  not split: [84] (842 pages, no proposal)
+  not split: [40] (821 pages, no proposal)
+  not split: [100] (798 pages, no proposal)
+  not split: [128] (781 pages, no proposal)
+  not split: [121] (723 pages, no proposal)
+
+jev split: split 0 categories (> 702 pages) -> 145 leaves, depth 1, sizes 6/134/4073 (mean 283.9)
+split2t2: no split categories
+done in 0.0 min; wrote /home/ed547/scratch/jev_rag/runs/pilot30k-pp/tree_split2t2.json
+== logs/jev-split-flash-981492.out
+Node lil-compute-04.tech.cornell.edu
+NVIDIA RTX A6000, 49140 MiB, 580.159.03
+Triton tools: /home/ed547/scratch/decision_models/pplx/.venv/lib/python3.12/site-packages/triton/backends/nvidia/bin not executable here (-rw-r--r--, mount: exec)
+Triton tools: using copies in /tmp/triton-bin-981492
+proposals_split2t.json: subcategories for 0 of 14 leaves
+Loading weights:   0%|          | 0/723 [00:00<?, ?it/s]Loading weights:  66%|██████▌   | 477/723 [00:00<00:00, 4768.73it/s]Loading weights: 100%|██████████| 723/723 [00:00<00:00, 4627.28it/s]
+loaded decider in 98 s: {'name': 'pplx-decider-flash-v1.3', 'mode': 'fast', 'fp8': False, 'readout': 'fp32', 'fp8_kernel': None, 'devices': ['cuda:0']}
+max_leaf 702, max depth 6; child r = members / 50, merge floor = r * 0.5
+14 leaves larger than 702 pages; splitting down to 6 levels
+  not split: [114] (4073 pages, no proposal)
+  not split: [117] (1978 pages, no proposal)
+  not split: [96] (1797 pages, no proposal)
+  not split: [139] (1556 pages, no proposal)
+  not split: [11] (1459 pages, no proposal)
+  not split: [65] (1302 pages, no proposal)
+  not split: [14] (1122 pages, no proposal)
+  not split: [61] (1086 pages, no proposal)
+  not split: [33] (907 pages, no proposal)
+  not split: [84] (842 pages, no proposal)
+  not split: [40] (821 pages, no proposal)
+  not split: [100] (798 pages, no proposal)
+  not split: [128] (781 pages, no proposal)
+  not split: [121] (723 pages, no proposal)
+
+jev split: split 0 categories (> 702 pages) -> 145 leaves, depth 1, sizes 6/134/4073 (mean 283.9)
+split2t: no split categories
+done in 0.0 min; wrote /home/ed547/scratch/jev_rag/runs/pilot30k-pp/tree_split2t.json

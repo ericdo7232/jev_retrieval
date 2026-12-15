@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/home/ed547/repos/jev_retrieval/jev_rag/scripts/split_diagnose.py", line 175, in <module>
+    main()
+  File "/home/ed547/repos/jev_retrieval/jev_rag/scripts/split_diagnose.py", line 120, in main
+    segs = segments(run / f"calls_{args.name}.jsonl")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ed547/repos/jev_retrieval/jev_rag/scripts/split_diagnose.py", line 39, in segments
+    with open(path) as f:
+         ^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/home/ed547/scratch/jev_rag/runs/pilot30k-pp/calls_split2t2.jsonl'

@@ -1,0 +1,26 @@
+pilot10k split2: 19 split categories, 19 logged splits; tau 0.75, cleanup at 5 pages
+
+largest group's share of the category's pages after each step; groups: count after assign / merge / cleanup / in the tree; core from: share of the final largest group's pages that were in the largest assign / merged group
+
+split          pages        groups  assign  merge  clean member  final  core from assign  merge  label
+[120]            758   30/23/21/20     13%    24%    24%    25%    40%                2%    10%  Can't Get You Out of My Head. "Can't Get You Out o
+[114]            526   21/16/15/15     11%    22%    22%    35%    41%                3%    14%  List of sports. The following is a list of sports/
+[6]              505    20/12/10/9     17%    40%    40%    33%    45%               31%    64%  Patrick Dempsey. Patrick Dempsey (born January 13,
+[39]             460     18/11/9/9     18%    49%    49%    61%    74%               22%    62%  Drama. Drama is the specific mode of fiction repre
+[27]             424      17/8/8/8     21%    63%    63%    80%    87%               26%    74%  History of the United States. The history of the U
+[84]             398  round 2: candidate rows do not match the replayed clusters
+[121]            395   16/13/13/13     23%    24%    24%    30%    37%                9%    18%  Constitution. A constitution is a set of fundament
+[100]            320   13/11/11/11     25%    28%    28%    26%    35%               73%    14%  Colorado River. The Colorado River is one of the p
+[15]             295      12/9/8/8     27%    56%    56%    66%    69%               40%    80%  World war. A world war, is a large-scale war invol
+[87]             262      10/7/6/6     29%    49%    49%    57%    61%                4%    85%  Mammal. Mammals are the vertebrates within the cla
+[14]             260      10/7/7/7     24%    31%    31%    41%    60%               37%    43%  List of Arrow characters. Arrow is an American tel
+[96]             257      10/6/6/5     35%    38%    38%    38%    42%               24%    61%  India. India (IAST: Bhārat), also known as the Rep
+[48]             253      10/5/5/5     21%    54%    54%    72%    73%               29%    75%  Law & Order. Law & Order is an American police pro
+[124]            243      10/5/5/5     31%    59%    59%    71%    82%               39%    72%  Town. A town is a human settlement. Also: Census t
+[74]             234       9/4/4/4     38%    47%    47%    50%    53%                2%    89%  Film studio. A film studio (also known as movie st
+[123]            233       9/9/8/6     25%    25%    25%    73%    77%               32%    32%  Transport. Transport or transportation is the move
+[104]            229       9/4/4/4     31%    65%    65%    67%    72%               45%    90%  Hinduism. Hinduism is an Indian religion and dharm
+[109]            228       9/6/6/6     20%    47%    47%    59%    66%               13%    68%  Pathology. Pathology (from the Greek roots of path
+[110]            219       9/8/7/7     52%    52%    52%    65%    68%               77%    77%  The House of the Rising Sun. "The House of the Ris
+
+mean over 18 splits: largest group 26% after assign, 43% after merge, 43% after cleanup, 53% at the final membership (top choice), 60% in the tree (with overlap). The final core's pages: 28% were in the largest assign group, 57% in the largest merged group.

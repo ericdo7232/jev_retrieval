@@ -1,0 +1,24 @@
+pilot30k-pp split2rc: 17 split categories, 17 logged splits; tau 0.75, cleanup at 5 pages
+
+largest group's share of the category's pages after each step; groups: count after assign / merge / cleanup / in the tree; core from: share of the final largest group's pages that were in the largest assign / merged group
+
+split          pages        groups  assign  merge  clean member  final  core from assign  merge  label
+[114]           4073 153/142/98/83      9%     9%     9%    13%    17%                3%     3%  Popular music. Popular music is music with wide ap
+[117]           1978   78/60/50/50      5%    12%    12%    42%    48%                9%    23%  2001: A Space Odyssey (film). 2001: A Space Odysse
+[96]            1797   71/65/55/38      8%     9%     9%    72%    79%               10%    12%  Fiction. Fiction is the classification for any sto
+[139]           1556   62/44/41/36      8%    14%    14%    12%    15%                1%     1%  Political science. Political science is a social s
+[11]            1459   57/50/42/34     17%    27%    27%    36%    40%               39%    56%  Performing arts. Performing arts are a form of art
+[96, 37]        1412   56/40/35/26     11%    24%    24%    77%    85%                9%    29%  Fiction. Fiction is the classification for any sto
+[65]            1302   52/42/40/37      7%    10%    10%    34%    44%                1%    28%  List of reality television programs. This is a lis
+[96, 37, 24]    1207   48/42/35/26     12%    14%    14%    47%    49%                0%     0%  Fiction. Fiction is the classification for any sto
+[14]            1122   45/41/39/38      6%    16%    16%    12%    14%                0%    77%  National Basketball Association. The National Bask
+[61]            1086   43/35/31/29     11%    30%    30%    33%    40%               28%    56%  History of the United States. The history of the U
+[117, 48]        955   38/36/30/25     13%    18%    18%    53%    63%               23%    33%  List of American comedy films. This is a list of A
+[33]             907   36/22/19/18     10%    16%    16%    62%    72%               11%    26%  Historian. A historian is a person who researches,
+[84]             842   34/20/15/12     17%    32%    32%    39%    49%               34%     1%  Superhero. A superhero (sometimes rendered super-h
+[40]             821   33/31/30/29     10%    15%    15%    12%    13%                3%     3%  History of sports in the United States. The histor
+[100]            798   32/20/20/20      9%    20%    20%    16%    21%                3%    54%  List of Intervention episodes. This is a list of e
+[128]            781   31/19/19/18      8%    18%    18%    17%    20%               41%     0%  Pathology. Pathology (from the Greek roots of path
+[121]            723   29/15/13/12     21%    73%    73%    41%    48%               10%    92%  Earth science. Earth science or geoscience is a wi
+
+mean over 17 splits: largest group 11% after assign, 21% after merge, 21% after cleanup, 36% at the final membership (top choice), 42% in the tree (with overlap). The final core's pages: 13% were in the largest assign group, 29% in the largest merged group.

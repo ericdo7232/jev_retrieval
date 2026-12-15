@@ -1,0 +1,88 @@
+== proposals_split2t.json (from the root, max_leaf 702, 14 categories)
+
+[114] 4073 pages, b 30: Popular music. Popular music is music with wide appeal that is typically distributed to large audien
+   - Name: Songs from specific films or musicals
+
+[117] 1978 pages, b 20: 2001: A Space Odyssey (film). 2001: A Space Odyssey is a 1968 epic science fiction film produced and
+   - Name: Animated Feature Films of the 2010s
+
+[96] 1797 pages, b 18: Fiction. Fiction is the classification for any story or setting that is derived from imaginationâ€”i
+   - Name: Characters from Popular TV Shows
+
+[139] 1556 pages, b 16: Political science. Political science is a social science which deals with systems of governance, and
+   - Name: Political Theory and Ideologies
+
+[11] 1459 pages, b 15: Performing arts. Performing arts are a form of art in which artists use their voices, bodies or inan
+   - Name: Television Shows
+
+[65] 1302 pages, b 13: List of reality television programs. This is a list of reality television series, by general type, l
+   - Name: Reality Competition Shows
+
+[14] 1122 pages, b 11: National Basketball Association. The National Basketball Association (NBA) is a men's professional b
+   - Name: National Basketball Association teams
+
+[61] 1086 pages, b 11: History of the United States. The history of the United States began with the settlement of Indigeno
+   - Name: American Revolution and Early Republic
+
+[33] 907 pages, b 9: Historian. A historian is a person who researches, studies, and writes about the past, and is regard
+   - Name: Philosophers and Thinkers
+
+[84] 842 pages, b 8: Superhero. A superhero (sometimes rendered super-hero or super hero) is a type of heroic stock chara
+   - Name: Fictional Characters from Animated Series
+
+[40] 821 pages, b 8: History of sports in the United States. The history of sports in the United States shows that most s
+   - Name: History of American sports
+
+[100] 798 pages, b 8: List of Intervention episodes. This is a list of episodes for Intervention, an American reality tele
+   - Name: List of TV series episodes
+
+[128] 781 pages, b 8: Pathology. Pathology (from the Greek roots of pathos (πάθος), meaning "experience" or "suffering" an
+   - Name: Medical Conditions and Disorders
+
+[121] 723 pages, b 7: Earth science. Earth science or geoscience is a widely embraced term for the fields of science relat
+   - Name: Physical Geography of Continents
+
+== proposals_split2t2.json (from split2t, max_leaf 702, 14 categories)
+
+[114] 4073 pages, b 30: Popular music. Popular music is music with wide appeal that is typically distributed to large audien
+   - Name: Songs from specific films or musicals
+
+[117] 1978 pages, b 20: 2001: A Space Odyssey (film). 2001: A Space Odyssey is a 1968 epic science fiction film produced and
+   - Name: Animated Feature Films of the 2010s
+
+[96] 1797 pages, b 18: Fiction. Fiction is the classification for any story or setting that is derived from imaginationâ€”i
+   - Name: Characters from Popular TV Shows
+
+[139] 1556 pages, b 16: Political science. Political science is a social science which deals with systems of governance, and
+   - Name: Political Theory and Ideologies
+
+[11] 1459 pages, b 15: Performing arts. Performing arts are a form of art in which artists use their voices, bodies or inan
+   - Name: Television Shows
+
+[65] 1302 pages, b 13: List of reality television programs. This is a list of reality television series, by general type, l
+   - Name: Reality Competition Shows
+
+[14] 1122 pages, b 11: National Basketball Association. The National Basketball Association (NBA) is a men's professional b
+   - Name: National Basketball Association teams
+
+[61] 1086 pages, b 11: History of the United States. The history of the United States began with the settlement of Indigeno
+   - Name: American Revolution and Early Republic
+
+[33] 907 pages, b 9: Historian. A historian is a person who researches, studies, and writes about the past, and is regard
+   - Name: Philosophers and Thinkers
+
+[84] 842 pages, b 8: Superhero. A superhero (sometimes rendered super-hero or super hero) is a type of heroic stock chara
+   - Name: Fictional Characters from Animated Series
+
+[40] 821 pages, b 8: History of sports in the United States. The history of sports in the United States shows that most s
+   - Name: History of American sports
+
+[100] 798 pages, b 8: List of Intervention episodes. This is a list of episodes for Intervention, an American reality tele
+   - Name: List of TV series episodes
+
+[128] 781 pages, b 8: Pathology. Pathology (from the Greek roots of pathos (πάθος), meaning "experience" or "suffering" an
+   - Name: Medical Conditions and Disorders
+
+[121] 723 pages, b 7: Earth science. Earth science or geoscience is a widely embraced term for the fields of science relat
+   - Name: Physical Geography of Continents
+

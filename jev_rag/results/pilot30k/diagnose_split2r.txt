@@ -1,0 +1,23 @@
+pilot30k split2r: 16 split categories, 16 logged splits; tau 0.75, cleanup at 5 pages
+
+largest group's share of the category's pages after each step; groups: count after assign / merge / cleanup / in the tree; core from: share of the final largest group's pages that were in the largest assign / merged group
+
+split          pages        groups  assign  merge  clean member  final  core from assign  merge  label
+[0]             3025 116/102/62/56     21%    21%    21%    16%    24%               38%    39%  Sound recording and reproduction. Sound recording 
+[111]           2662  100/90/67/45      9%     9%     9%    47%    53%                1%     1%  Actor. An actor (often actress for females; see te
+[94]            1814   72/49/43/43      7%    16%    16%    21%    28%                2%    41%  The Devil Wears Prada (film). The Devil Wears Prad
+[114]           1679   67/48/39/36      6%    18%    18%    18%    25%                0%    33%  Internet television. Internet television (or onlin
+[113]           1584  round 4: candidate rows do not match the replayed clusters
+[111, 22]       1408   56/47/35/14     18%    18%    18%    84%    93%               18%    18%  Actor. An actor (often actress for females; see te
+[26]            1253   50/30/27/27      6%    11%    11%    14%    17%                3%    52%  Geographical feature. Geographical features are ma
+[104]           1207   48/40/38/38      9%     9%     9%    30%    38%                9%     3%  List of wars involving the United States. This is 
+[27]            1021   41/20/20/19     18%    34%    34%    55%    58%               31%    47%  Town. A town is a human settlement. Also: List of 
+[62]             926   37/29/27/27      7%     8%     8%    12%    13%               30%     0%  Duke Blue Devils. The Duke Blue Devils are the ath
+[91]             842   34/32/31/30     10%    10%    10%    18%    23%               52%    52%  Transport. Transport or transportation is the move
+[45]             826   33/26/23/23     10%    16%    16%    22%    26%               32%    54%  Political science. Political science is a social s
+[92]             777   31/24/22/20     14%    27%    27%    19%    21%                0%    92%  Natural science. Natural science is a branch of sc
+[95]             762   30/15/12/12     12%    42%    42%    33%    41%               26%    75%  Constitution. A constitution is a set of fundament
+[0, 47]          728   29/19/16/15     15%    33%    33%    59%    72%               14%    34%  Category:Songs written by Michael Jackson. The fol
+[69]             721   29/28/28/27      7%     7%     7%    15%    21%                6%     6%  Geology. Geology (from the Ancient Greek γῆ, gē, i
+
+mean over 15 splits: largest group 11% after assign, 19% after merge, 19% after cleanup, 31% at the final membership (top choice), 37% in the tree (with overlap). The final core's pages: 18% were in the largest assign group, 36% in the largest merged group.
