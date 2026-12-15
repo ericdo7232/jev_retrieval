@@ -135,3 +135,15 @@ def test_diagnose_reads_a_proposal_split(fake, tmp_path):
                          capture_output=True, text=True)
     assert res.returncode == 0, res.stderr
     assert "mean over 2 splits" in res.stdout, res.stdout
+
+
+@pytest.mark.parametrize("raw", [
+    "Name: Film actors\nActors known for film roles.\n\nName: TV actors\nActors known for series.",
+    "Name: Film actors\nDescription: actors known for film roles.\nName: TV actors\nDescription: series.",
+    "Name: Film actors: actors known for film roles.\nName: TV actors: actors known for series.",
+    "**Name:** Film actors\n**Description:** film roles\n\n**Name:** TV actors\n**Description:** series",
+    "Here are the subcategories:\nFilm actors: actors known for film roles.\nTV actors: actors known for series.",
+])
+def test_parse_topics_when_the_model_copies_the_format(raw):
+    """Qwen copied the prompt's "Name: ..." template literally (pilot30k-pp, 2026-12-14): every name was "Name"."""
+    assert [t.split(":")[0] for t in parse_topics(raw, 10)] == ["Film actors", "TV actors"]

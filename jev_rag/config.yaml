@@ -48,8 +48,8 @@ build:
 
       Divide this category into at most {b} subcategories so that a reader could tell from a page's title and first sentence which subcategory it belongs to. Make the subcategories distinct from each other and of similar size, and together covering the pages; do not propose a subcategory that covers the whole category, and do not propose "Other".
 
-      Output one subcategory per line, in the form
-      Name: one sentence saying which pages belong in it
+      Output only the list, one subcategory per line: its name, a colon, then one sentence saying which pages belong in it. For example (from an unrelated category):
+      Freshwater fish: species that live in rivers and lakes, such as trout and catfish.
 
       Sample of the page titles:
       {titles}

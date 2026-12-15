@@ -8,6 +8,8 @@ leaf over max_leaf. One GPU, decision_rag's environment (slurm/propose.sub); a f
   --max-leaf-from RUN:NAME   max_leaf of another run's split (e.g. pilot30k:split2r = 702)
   --set build.proposer.pages_per_topic=60   proposer settings (config.yaml build.proposer)
   --backend vllm    vllm (default) or transformers
+  --reparse         no LLM: parse the raw outputs saved in proposals_<NAME>.json again (after a parser fix) and
+                    rewrite its subcategories; light, CPU (login node is fine)
 
 Then the split with Flash: slurm/split-flash.sub --run R --name NAME --proposals NAME [--from TREE].
 Children still over max_leaf are listed as "no proposal": run this again with --from NAME for the next level.
@@ -55,11 +57,23 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--backend", choices=("vllm", "transformers"))
     ap.add_argument("--set", action="append", default=[], dest="sets")
+    ap.add_argument("--reparse", action="store_true")
     args = ap.parse_args()
     if not args.name.startswith("split"):
         raise SystemExit("--name must start with 'split' (it names the split tree too)")
     run = data_dir() / "runs" / args.run
     out = run / f"proposals_{args.name}.json"
+    if args.reparse:
+        from jev_rag.propose import parse_topics
+        res = json.loads(out.read_text())
+        for r in res["categories"]:
+            r["topics"] = parse_topics(r["raw"], r["b"])
+            print(f"  {r['path']} ({r['size']} pages, b {r['b']}): {len(r['topics'])} subcategories: "
+                  + "; ".join(t.split(':')[0] for t in r["topics"])[:200])
+        out.write_text(json.dumps(res, indent=1))
+        n = [len(r["topics"]) for r in res["categories"]]
+        print(f"\nreparsed {out}: {sum(x >= 2 for x in n)} of {len(n)} categories have 2+ subcategories")
+        return
     if out.exists():
         raise SystemExit(f"{out} exists; delete it to propose again")
     cfg = apply_sets(load_config(), args.sets)["build"]

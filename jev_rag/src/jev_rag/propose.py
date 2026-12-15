@@ -43,23 +43,45 @@ def prompt_text(label, page_titles, b, cfg):
 
 
 _LINE = re.compile(r"^\s*(?:[-*•]|\(?\d+[.):]|\d+\s*-)?\s*\**(?P<name>[^:*]{2,80}?)\**\s*[:–—-]\s+(?P<desc>.+)$")
+_FIELD = re.compile(r"^\s*(?:[-*•]|\(?\d+[.):])?\s*\**(?P<key>name|subcategory|category|title|description|"
+                    r"pages|which pages[^:]*|one sentence[^:]*)\**\s*:\s*\**(?P<value>.*?)\**\s*$", re.I)
+_SKIP = {"other", "others", "miscellaneous", "none", "name", "subcategory", "category", "description"}
 
 
 def parse_topics(text, b):
-    """'Name: description' lines (numbering, bullets and bold allowed), first b distinct names; a leftover think
-    block and a trailing "Other" line are ignored."""
+    """The LLM's subcategories as "Name: description", first b distinct names. Accepts one per line
+    ("Name: description", numbered, bulleted or bold) and labelled fields over two lines ("Name: X" then
+    "Description: Y" or a plain sentence), as models copy the requested format literally. A leftover think block,
+    "Other" and lines without a name are ignored."""
     text = text.split("</think>")[-1]
+    items, cur = [], None
+    for line in (ln.strip() for ln in text.splitlines()):
+        if not line:
+            continue
+        f = _FIELD.match(line)
+        if f:
+            key, value = f.group("key").lower(), f.group("value").strip()
+            if key in ("name", "subcategory", "category", "title"):
+                inner = _LINE.match(value)                      # "Name: X: description" on one line
+                cur = [inner.group("name").strip(), inner.group("desc").strip()] if inner and \
+                    inner.group("name").strip().lower() not in _SKIP else [value, ""]
+                items.append(cur)
+            elif cur is not None and not cur[1]:
+                cur[1] = value
+            continue
+        m = _LINE.match(line)
+        if m:
+            cur = [m.group("name").strip(), m.group("desc").strip()]
+            items.append(cur)
+        elif cur is not None and not cur[1] and not line.endswith(":"):
+            cur[1] = line                                       # the description on the line after the name
     out, seen = [], set()
-    for line in text.splitlines():
-        m = _LINE.match(line.strip())
-        if not m:
+    for name, desc in items:
+        name = name.strip(" *#\"'")
+        if not name or name.lower() in _SKIP or name.lower() in seen:
             continue
-        name, desc = m.group("name").strip(), m.group("desc").strip()
-        key = name.lower()
-        if key in seen or key in {"other", "others", "miscellaneous", "none"}:
-            continue
-        seen.add(key)
-        out.append(f"{name}: {desc}")
+        seen.add(name.lower())
+        out.append(f"{name}: {desc}" if desc else name)
         if len(out) == b:
             break
     return out

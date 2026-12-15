@@ -547,3 +547,23 @@ ek=$(sbatch --parsable --dependency=afterok:$ks slurm/route-e5.sub --run $R --tr
 dg=$(sbatch --parsable --dependency=afterok:$s2 slurm/diagnose.sub $R:split2t $R:split2t2)
 sbatch --dependency=afterany:$f:$e:$fk:$ek:$dg slurm/collect.sub $R split2r split2rc split2t split2t2 -- --since 2026-12-14
 ```
+
+### Results (2026-12-14; `results/pilot30k*/diagnose_*.txt`, `results/pilot30k-pp/routing.txt`)
+
+**Where the core forms** (split_diagnose; mean over the replayable splits, one per run could not be replayed: a merge share stored rounded at τ):
+
+| split | largest group after assign | after merge | after cleanup | final membership (top choice) | in the tree (with overlap) | final core already the largest assign / merged group |
+|---|---|---|---|---|---|---|
+| pilot10k split2 (18) | 26% | 43% | 43% | 53% | 60% | 28% / 57% |
+| pilot30k split2r (15) | 11% | 19% | 19% | 31% | 37% | 18% / 36% |
+| pilot30k-pp split2r (16) | 10% | 22% | 22% | 33% | 42% | 13% / 24% |
+| pilot30k-pp split2rc (17) | 11% | 21% | 21% | 36% | 42% | 13% / 29% |
+
+- **The core forms at the final membership, not at assign.** After assign the largest group holds ~10% of the category on 30k (no magnet among random pivots); merging doubles it (~20%); the final membership, where every page picks again among the finished labels, takes it to 31–36%, and the overlap rule (second memberships within a factor 2 of the top) to 37–42%. Most of the final core's pages were *not* in the largest assign group (13–18%), so the core is a new pile-up at the last step: pages re-choosing among labels converge on one.
+- Examples: Actor (1,408 pages): 18% after merge → 84% at the final membership → 93% in the tree; Fiction (1,797): 9% → 58% → 68%.
+
+**Contrastive labels (split2rc) did not help.** Flash moved most pivots to more distinctive pages, but the final pile-up is the same (36% vs 33% top choice, 42% vs 42% in the tree), and recall is unchanged: Flash at equal pages read 44.7 / 58.1 / 72.5 / 79.6 vs split2r's 45.6 / 59.5 / 72.7 / 80.0 (p = 0.16, 0.06, 0.76, 0.59). Against k-means with the 100-category root and as many leaves (657 vs 659): k-means 50.0 / 63.1 / 76.6 / 84.9, better at every budget (p ≤ 0.001). So which page labels a group is not what draws the pages: the act of re-choosing among all labels is.
+
+**LLM-proposed subcategories (split2t) did not run as intended:** a parser bug. Qwen copied the prompt's template line literally ("Name: Songs from specific films or musicals", description on the next line), every name parsed as "Name", each category kept one subcategory, and categories with fewer than 2 are not split, so split2t and split2t2 equal the root (145 leaves; their routing rows are the root's). Fixed: the parser accepts labelled fields over two lines (tests with the observed formats), `propose_topics.py --reparse` re-parses the saved raw outputs without the LLM, split_tree refuses proposals with no usable category, the prompt gives a concrete example line, and `proposals.txt` shows the raw output when parsing finds fewer than 2.
+
+**Next, from the diagnostic:** the fix belongs in the final membership. Options, cheapest first: (a) keep the merged groups as the children (top choice = the group a page was assigned to; the membership pass only adds overlap), (b) a capacity-limited final membership: pages take their highest-probability child that still has room (e.g. at most 2 × the mean child size), using the probabilities already computed, so no new calls, (c) drop the overlap rule inside splits. (a) and (b) can be simulated on CPU from the logged calls (the membership rows hold every page's full distribution), rebuilt as trees and routed with e5 on CPU, before any GPU run.

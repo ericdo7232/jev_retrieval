@@ -172,6 +172,9 @@ def main():
         proposals = {tuple(r["path"]): r["topics"] for r in pr["categories"] if len(r["topics"]) >= 2}
         print(f"proposals_{args.proposals}.json: subcategories for {len(proposals)} of {len(pr['categories'])} "
               f"leaves", flush=True)
+        if pr["categories"] and not proposals:
+            raise SystemExit(f"proposals_{args.proposals}.json has no category with 2+ subcategories: check its raw "
+                             f"outputs (propose_topics.py --reparse after a parser fix)")
     max_leaf = args.max_leaf or src.get("max_leaf") or default_max_leaf(jev)
     ppp = args.pages_per_pivot or src.get("pages_per_pivot") or 50
     floor = args.floor_ratio or src.get("floor_ratio") or 0.25

@@ -68,7 +68,8 @@ def replay(rows, stats, tau, min_size):
         cand = [r for r in rows if r["step"] == "candidates" and r.get("round") == rd["round"]]
         ids = [c for c, _ in clusters]
         if [r["about"] for r in cand] != ids:
-            return None, f"round {rd['round']}: candidate rows do not match the replayed clusters"
+            return None, (f"round {rd['round']}: candidate rows do not match the replayed clusters (an earlier round's share "
+                          f"is stored rounded to 3 decimals; one at tau can flip a merge)")
         top = []
         for i, r in enumerate(cand):
             p = [0.0 if j == i else x for j, x in enumerate(r["p"])]

@@ -41,6 +41,8 @@ for f in sorted(Path(sys.argv[1]).glob("proposals_*.json")):
         print(f"\n{c['path']} {c['size']} pages, b {c['b']}: {c['label'][:100]}")
         for t in c["topics"]:
             print(f"   - {t[:160]}")
+        if len(c["topics"]) < 2:
+            print("   raw output (start): " + c.get("raw", "")[:400].replace("\n", " | "))
     print()
 EOF
   echo "wrote $R/proposals.txt"
