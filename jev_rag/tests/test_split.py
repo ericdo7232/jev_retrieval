@@ -418,3 +418,53 @@ def test_other_split_methods_pair_with_the_reference_split():
               ("jev_split2t2", "jev_split2t"), ("jev_split2r", "jev_split2")]:
         assert x in pairs
     assert ("jev_split2", "jev_split2r") not in pairs and ("jev_split2r", "jev_split2r") not in pairs
+
+
+def test_resplit_sim_replays_and_rebuilds(fake, tmp_path):
+    """scripts/resplit_sim.py: the replay gives back the built tree exactly; merged / hub / sample keep the structure
+    and labels and only move pages between siblings; a parent's change reaches the children's logs or the fallback."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import resplit_sim as rs
+    pages, _ = corpus(per_topic=30)
+    cfg = config()
+    root, _ = build_tree(fake, cfg, pages)
+    out, log = split_jev(root, fake, cfg, pages, 25, say=quiet, max_depth=3)
+    f = tmp_path / "calls.jsonl"
+    f.write_text("".join(json.dumps(r) + "\n" for r in log.rows))
+    segs = rs.match_nodes(out, [f])
+    cats = categories_at(out)
+    split = [p for p, c in cats.items() if c.get("children")]
+    assert split and set(segs) == set(split)
+    infos = {}
+    for p in split:
+        st = cats[p]["children"]["stats"]
+        inf, err = rs.node_info(segs[p], st, cfg, cfg["merge"]["tau"], len(cats[p]["children"]["categories"]))
+        assert err is None and inf["note"] is None, (p, err, inf and inf["note"])
+        infos[p] = inf
+    calls = []
+
+    def fb(pid, path, orig):
+        calls.append(pid)
+        return 0
+    check, n = rs.rebuild(out, infos, "replay", cfg, fb)
+    assert rs.differences(out, check) == 0 and n["moved"] == 0 and n["fallback"] == 0 and not calls
+    all_pages = {int(p) for c in out["categories"] for p in c["members"]}
+    for v, kw in (("merged", {}), ("hub", {"alpha": 1.0}), ("sample", {"seed": 1})):
+        t, n = rs.rebuild(out, infos, v, cfg, fb, **kw)
+        assert [c["label"] for c in t["categories"]] == [c["label"] for c in out["categories"]]
+        for p, c in categories_at(t).items():
+            if c.get("children"):
+                kids = c["children"]["categories"]
+                got = {int(x) for k in kids for x in k["members"]}
+                assert got == {int(x) for x in c["members"]}, (v, p)          # every page stays under its parent
+                assert all(k["size"] == len(k["members"]) > 0 for k in kids)
+                assert all(1 <= sum(str(x) in k["members"] for k in kids) <= cfg["overlap"]["m"] for x in got)
+        assert {int(x) for c in leaves(t)["categories"] for x in c["members"]} == all_pages
+    # merged: a page's main child is its merged group, so the largest child is no larger than the merged groups allow
+    t, n = rs.rebuild(out, infos, "merged", cfg, fb)
+    for p in split:
+        g = infos[p]["group"]
+        kids = categories_at(t)[p]["children"]["categories"] if p in categories_at(t) else []
+        for pid, j in g.items():
+            if j is not None and len(kids) == len(cats[p]["children"]["categories"]):
+                assert str(pid) in kids[j]["members"]

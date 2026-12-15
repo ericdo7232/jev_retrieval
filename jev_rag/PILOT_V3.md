@@ -567,3 +567,20 @@ sbatch --dependency=afterany:$f:$e:$fk:$ek:$dg slurm/collect.sub $R split2r spli
 **LLM-proposed subcategories (split2t) did not run as intended:** a parser bug. Qwen copied the prompt's template line literally ("Name: Songs from specific films or musicals", description on the next line), every name parsed as "Name", each category kept one subcategory, and categories with fewer than 2 are not split, so split2t and split2t2 equal the root (145 leaves; their routing rows are the root's). Fixed: the parser accepts labelled fields over two lines (tests with the observed formats), `propose_topics.py --reparse` re-parses the saved raw outputs without the LLM, split_tree refuses proposals with no usable category, the prompt gives a concrete example line, and `proposals.txt` shows the raw output when parsing finds fewer than 2.
 
 **Next, from the diagnostic:** the fix belongs in the final membership. Options, cheapest first: (a) keep the merged groups as the children (top choice = the group a page was assigned to; the membership pass only adds overlap), (b) a capacity-limited final membership: pages take their highest-probability child that still has room (e.g. at most 2 × the mean child size), using the probabilities already computed, so no new calls, (c) drop the overlap rule inside splits. (a) and (b) can be simulated on CPU from the logged calls (the membership rows hold every page's full distribution), rebuilt as trees and routed with e5 on CPU, before any GPU run.
+
+## Final membership fixes, simulated (agreed 2026-12-14, not run)
+
+**Why:** the core forms at the final membership (above). Contrastive labels and parent-aware prompts change the labels; neither removed the core. It comes from the step's shape: every page re-chooses freely among labels of unequal breadth (merged groups are broader than unmerged ones), and uncertain pages fall to the most central label (hubness, as in nearest-neighbour search). Capacity limits: not doing (decided 2026-12-14).
+
+**Variants** (`scripts/resplit_sim.py`; CPU, no model calls: the logged membership rows hold every page's distribution over its node's children). Each one changes only which children a page joins at every split node, top-down; children, labels and the root are the source tree's:
+- **merged** (fix a): a page's main child is its group after merge, and the membership pass only adds overlap (dropoff rule as built: up to m − 1 more children within a factor 2 of the page's best). Pages whose group was dropped at cleanup take their top choice. The merge replay now retries with a share at τ decided the other way (stored rounded to 3 decimals), which recovers the split diagnose could not replay.
+- **hub** (fix 3, hub correction): score_j = p_j / mean_j, mean_j = child j's mean probability over the node's pages (`--alpha` the exponent on mean_j, default 1); main child and overlap from the normalized scores. A label every page likes a little is discounted.
+- **sample** (not deterministic): the main child is drawn from the page's distribution, seeds 0, 1, 2; overlap as built. Checks whether the core comes from argmax amplifying mild preferences or from confident choices, and how much one draw varies.
+- Checks: a replay of the logged rule must reproduce the source tree exactly (the job stops otherwise). Pages a node never logged (a parent's change brought them in) join the child with the nearest e5 centroid (count printed).
+
+**Comparison:** each rebuilt tree vs split2r, e5-centroid and e5-label at equal pages read (same leaves and labels, so only the memberships differ), plus the largest-child share. Flash routing only for a variant that wins on e5. Caveat: e5-label's labels are unchanged, so it moves only through which leaf holds the gold page.
+
+```bash
+source ../decision_rag/env.sh; export JEV_DIR=$HOME/scratch/jev_rag
+sbatch slurm/resim.sub pilot30k-pp split2r
+```

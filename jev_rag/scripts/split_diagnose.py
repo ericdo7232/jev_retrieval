@@ -51,8 +51,26 @@ def argmax(p):
     return max(range(len(p)), key=lambda j: (p[j], -j))
 
 
-def replay(rows, stats, tau, min_size):
-    """Groups (page sets) after assign, after merge and after cleanup, and the last membership's top choices."""
+def replay_search(rows, stats, tau, min_size, eps=0.0005, max_flips=2):
+    """replay, and when it fails, again with the merge decisions on shares within eps of tau flipped (the tree stores
+    shares rounded to 3 decimals, so one at tau may have gone either way): one flip, then two. Returns (groups, err)."""
+    from itertools import combinations
+    g, err = replay(rows, stats, tau, min_size)
+    if not err:
+        return g, None
+    near = [(rd["round"], k) for rd in stats.get("merge_rounds", []) for k, s in enumerate(rd["own_shares"])
+            if abs(s - tau) <= eps]
+    for n in range(1, min(max_flips, len(near)) + 1):
+        for flips in combinations(near, n):
+            g2, err2 = replay(rows, stats, tau, min_size, frozenset(flips))
+            if not err2:
+                return g2, None
+    return None, err
+
+
+def replay(rows, stats, tau, min_size, flips=frozenset()):
+    """Groups (page sets) after assign, after merge and after cleanup, and the last membership's top choices.
+    flips: (round, k) merge tests whose stored share is decided the other way (replay_search)."""
     assign = [r for r in rows if r["step"] in FIRST]
     groups = {}
     for r in assign:
@@ -80,8 +98,9 @@ def replay(rows, stats, tau, min_size):
         shares = rd["own_shares"]
         if len(shares) != len(pairs):
             return None, f"round {rd['round']}: {len(pairs)} replayed pairs, {len(shares)} stored shares"
-        failing = sorted((s, k) for k, s in enumerate(shares) if s < tau)
-        kept |= {frozenset((ids[i], ids[j])) for (i, j), s in zip(pairs, shares) if s >= tau}
+        fails = [(s < tau) != ((rd["round"], k) in flips) for k, s in enumerate(shares)]
+        failing = sorted((s, k) for k, s in enumerate(shares) if fails[k])
+        kept |= {frozenset((ids[i], ids[j])) for k, ((i, j), s) in enumerate(zip(pairs, shares)) if not fails[k]}
         budget = n - stats["min_clusters"]
         merging = [pairs[k] for _, k in failing[:max(0, budget)]]
         checks.append(len(merging) == rd["merged"])
@@ -140,7 +159,7 @@ def main():
             sp = tree["stats"]["split"]
             st["min_clusters"] = child_settings(cfg, n, sp.get("pages_per_pivot", 50),
                                                 sp.get("floor_ratio", 0.25))["merge"]["min_clusters"]
-        g, err = replay(seg, st, tau, min_size)
+        g, err = replay_search(seg, st, tau, min_size)
         if err:
             print(f"{str(list(path)):<14} {n:>5}  {err}")
             continue
