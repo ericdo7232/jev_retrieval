@@ -7,6 +7,9 @@
                     starts: two roots split with the same cap (e.g. pilot30k-pp copying pilot30k's split2r)
   --pages-per-pivot 50   child r = members / this (4..200; with --from, that tree's setting)
   --floor-ratio 0.25     child merge floor = r * this (at least 2; with --from, that tree's setting)
+  --children N      jev only (PILOT_V3.md, "Fixed fan-out"): every split gets r = 2N pivots and merge floor N, whatever
+                    the category's size, so fan-out stays ~N and large categories get more levels instead of more
+                    children. Replaces --pages-per-pivot / --floor-ratio (with --from, that tree's setting)
   --from NAME       jev only (J5d, recursive splitting): start from tree_<NAME>.json (e.g. split2) instead of the
                     root, and split its leaves still over max_leaf. Use with --max-depth
   --parent-context  jev only (PILOT_V3.md, "Parent-aware child prompts"): build the children with the parent's label
@@ -105,6 +108,7 @@ def main():
     ap.add_argument("--name", default="split")
     ap.add_argument("--pages-per-pivot", type=float)
     ap.add_argument("--floor-ratio", type=float)
+    ap.add_argument("--children", type=int)
     ap.add_argument("--from", dest="source")
     ap.add_argument("--max-depth", type=int)
     ap.add_argument("--parent-context", action="store_true")
@@ -142,6 +146,13 @@ def main():
         raise SystemExit("--topics-other goes with --topics-final")
     if args.source == args.name:
         raise SystemExit("--from and --name must differ (the source tree is kept)")
+    if args.children is not None:
+        if args.kmeans or args.proposals:
+            raise SystemExit("--children is for the jev pivot split (k-means matches leaves; proposals set the fan-out)")
+        if args.pages_per_pivot or args.floor_ratio:
+            raise SystemExit("--children replaces --pages-per-pivot and --floor-ratio: give one or the other")
+        if args.children < 2:
+            raise SystemExit("--children must be at least 2")
     shape = f"_{args.kmeans_root}" if args.kmeans_root else ""
     out = run / (f"embedding_tree_{args.name}{'_matched' if args.match_leaves else ''}{shape}.json" if args.kmeans
                  else f"tree_{args.name}.json")
@@ -206,6 +217,7 @@ def main():
     max_leaf = args.max_leaf or src.get("max_leaf") or default_max_leaf(jev)
     ppp = args.pages_per_pivot or src.get("pages_per_pivot") or 50
     floor = args.floor_ratio or src.get("floor_ratio") or 0.25
+    children = args.children or (None if (args.pages_per_pivot or args.floor_ratio) else src.get("children"))
     depth = args.max_depth or (6 if args.source or proposals is not None else 2)
     from decision_rag.deciders import load_decider
     t0 = time.time()
@@ -214,14 +226,16 @@ def main():
     ids = {int(p) for c in jev["categories"] for p in c["members"]}
     pages = load_page_table(ids)
     t1 = time.time()
+    rule = (f"fixed fan-out: child r = {2 * children}, merge floor = {children}" if children
+            else f"child r = members / {ppp:g}, merge floor = r * {floor:g}")
     print(f"{'from tree_' + args.source + '.json; ' if args.source else ''}max_leaf {max_leaf}, max depth "
-          f"{depth}; child r = members / {ppp:g}, merge floor = r * {floor:g}"
+          f"{depth}; {rule}"
           f"{'; parent-aware prompts' if args.parent_context else ''}"
           f"{'; parent label pages barred' if args.bar_parent else ''}", flush=True)
     tree, log = split_jev(jev, decider, cfg["build"], pages, max_leaf, say=lambda s: print(s, flush=True),
                           pages_per_pivot=ppp, floor_ratio=floor, max_depth=depth,
                           parent_context=args.parent_context, bar_parent=args.bar_parent, proposals=proposals,
-                          topics_final=args.topics_final, topics_other=args.topics_other)
+                          topics_final=args.topics_final, topics_other=args.topics_other, children=children)
     seconds = time.time() - t1
     if args.source:
         tree["stats"]["split"]["from"] = {"tree": f"tree_{args.source}.json", "leaves": src["leaves"],

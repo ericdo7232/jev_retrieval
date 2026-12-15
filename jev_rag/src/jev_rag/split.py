@@ -35,13 +35,24 @@ def default_max_leaf(tree):
 CONTEXT_HEADERS = ("assign", "represent", "candidates", "separate", "member", "membership")
 
 
-def child_settings(cfg, n, pages_per_pivot=PAGES_PER_PIVOT, floor_ratio=FLOOR_RATIO, parent_label=None):
+def child_settings(cfg, n, pages_per_pivot=PAGES_PER_PIVOT, floor_ratio=FLOOR_RATIO, parent_label=None,
+                   children=None):
     """Build settings for a child node of n pages: r = n / pages_per_pivot and the merge floor r * floor_ratio
     (defaults: the root's ratios), one level. parent_label: parent-aware prompts (cfg.parent_context): the parent's
-    label opens every header, and the questions ask about what is left beyond the shared topic."""
+    label opens every header, and the questions ask about what is left beyond the shared topic.
+    children (PILOT_V3.md, "Fixed fan-out"): a fixed fan-out instead of one that grows with n: r = 2 x children
+    pivots and the merge floor = children, whatever the node's size. Inside a split, merging runs down to the floor,
+    so the floor sets the number of children (cleanup can still drop children under cleanup_min_size); the extra
+    pivots let merging choose which groups survive. pages_per_pivot and floor_ratio are then unused."""
     c = copy.deepcopy(cfg)
-    c["r"] = max(MIN_R, min(cfg["r"], round(n / pages_per_pivot), cfg.get("max_options", 255) - 1))
-    c["merge"]["min_clusters"] = max(2, round(c["r"] * floor_ratio))
+    if children:
+        if children < 2:
+            raise ValueError("children must be at least 2")
+        c["r"] = max(2, min(cfg["r"], 2 * children, n, cfg.get("max_options", 255) - 1))
+        c["merge"]["min_clusters"] = min(children, c["r"])
+    else:
+        c["r"] = max(MIN_R, min(cfg["r"], round(n / pages_per_pivot), cfg.get("max_options", 255) - 1))
+        c["merge"]["min_clusters"] = max(2, round(c["r"] * floor_ratio))
     c["depth"] = 1
     if parent_label is not None:
         pc = cfg["parent_context"]
@@ -57,7 +68,7 @@ MIN_SHRINK = 0.9   # a child over max_leaf is split again only if it holds at mo
 
 def split_jev(tree, decider, cfg, pages, max_leaf, log=None, say=print, pages_per_pivot=PAGES_PER_PIVOT,
               floor_ratio=FLOOR_RATIO, max_depth=2, min_shrink=MIN_SHRINK, parent_context=False, bar_parent=False,
-              proposals=None, topics_final=False, exemplar_pick=None, topics_other=False):
+              proposals=None, topics_final=False, exemplar_pick=None, topics_other=False, children=None):
     """A copy of tree with every leaf larger than max_leaf split by split_node on its members, largest first. New
     children larger than max_leaf are split again, down to max_depth levels (2: the root's categories only, one
     extra level). A child that kept more than min_shrink of its parent is not split again (the split did not take,
@@ -70,7 +81,10 @@ def split_jev(tree, decider, cfg, pages, max_leaf, log=None, say=print, pages_pe
     proposal": propose for them from this tree, then split again with --from).
     topics_final: with proposals, Builder.split_topics_final instead of split_node: the subcategories are the
     children, the first step is final, children carry qwen_label and exemplar labels (exemplar_pick). A split that
-    fails the guard leaves the category a leaf ("proposal failed: ...", proposed for again at the next level)."""
+    fails the guard leaves the category a leaf ("proposal failed: ...", proposed for again at the next level).
+    children: a fixed fan-out for every split (child_settings); pages_per_pivot and floor_ratio are then unused."""
+    if children and proposals is not None:
+        raise ValueError("children is for pivot splits; with proposals the subcategories set the fan-out")
     out = copy.deepcopy(tree)
     queue = sorted(((p, c) for p, c in categories_at(out).items() if not has_children(c) and c["size"] > max_leaf),
                    key=lambda pc: -pc[1]["size"])
@@ -89,7 +103,7 @@ def split_jev(tree, decider, cfg, pages, max_leaf, log=None, say=print, pages_pe
                 continue
         ids = sorted(int(p) for p in c["members"])
         cc = child_settings(cfg, len(ids), pages_per_pivot, floor_ratio,
-                            parent_label=c["label"] if parent_context else None)
+                            parent_label=c["label"] if parent_context else None, children=children)
         if topics:
             cc["merge"]["min_clusters"] = max(2, round(len(topics) * floor_ratio))
         b = Builder(decider, cc, pages, log)
@@ -127,8 +141,10 @@ def split_jev(tree, decider, cfg, pages, max_leaf, log=None, say=print, pages_pe
         queue.sort(key=lambda pc: -pc[1]["size"])
     for x in not_split:
         say(f"  not split: {x['path']} ({x['size']} pages, {x['reason']})")
-    out["stats"] = {**out["stats"], "split": {**split_stats(out, max_leaf), "pages_per_pivot": pages_per_pivot,
-                                              "floor_ratio": floor_ratio, "max_depth": max_depth,
+    out["stats"] = {**out["stats"], "split": {**split_stats(out, max_leaf),
+                                              "pages_per_pivot": None if children else pages_per_pivot,
+                                              "floor_ratio": None if children else floor_ratio,
+                                              "children": children, "max_depth": max_depth,
                                               "parent_context": parent_context, "bar_parent": bar_parent,
                                               "not_split": not_split, "proposals": proposals is not None,
                                               "topics_final": bool(topics_final),

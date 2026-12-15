@@ -157,8 +157,9 @@ def main():
         st = dict(c["children"]["stats"])
         if "min_clusters" not in st:            # older splits did not store it: the same rule as split_jev
             sp = tree["stats"]["split"]
-            st["min_clusters"] = child_settings(cfg, n, sp.get("pages_per_pivot", 50),
-                                                sp.get("floor_ratio", 0.25))["merge"]["min_clusters"]
+            st["min_clusters"] = child_settings(cfg, n, sp.get("pages_per_pivot") or 50,
+                                                sp.get("floor_ratio") or 0.25,
+                                                children=sp.get("children"))["merge"]["min_clusters"]
         g, err = replay_search(seg, st, tau, min_size)
         if err:
             print(f"{str(list(path)):<14} {n:>5}  {err}")

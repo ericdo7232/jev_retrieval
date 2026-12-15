@@ -156,8 +156,9 @@ def load_infos(run, name, tree, cfg, tau, calls=(), say=print):
         st = dict(c["children"]["stats"])
         if "min_clusters" not in st:
             sp = tree["stats"]["split"]
-            st["min_clusters"] = child_settings(cfg, len(c["members"]), sp.get("pages_per_pivot", 50),
-                                                sp.get("floor_ratio", 0.25))["merge"]["min_clusters"]
+            st["min_clusters"] = child_settings(cfg, len(c["members"]), sp.get("pages_per_pivot") or 50,
+                                                sp.get("floor_ratio") or 0.25,
+                                                children=sp.get("children"))["merge"]["min_clusters"]
         inf, err = node_info(segs[path], st, cfg, tau, len(kids_of(c)))
         if err:
             say(f"  {list(path)}: {err} (kept as built)")

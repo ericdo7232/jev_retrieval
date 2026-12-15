@@ -37,6 +37,35 @@ def test_child_settings_scale_with_the_node():
     assert (c["r"], c["merge"]["min_clusters"]) == (30, 15)
 
 
+def test_child_settings_fixed_fan_out():
+    cfg = load_config()["build"]
+    for n in (300, 758, 1800, 10 ** 5):                                       # the same whatever the node's size
+        c = child_settings(cfg, n, children=6)
+        assert (c["r"], c["merge"]["min_clusters"]) == (12, 6)
+    c = child_settings(cfg, 1800, pages_per_pivot=25, floor_ratio=0.5, children=10)   # children wins
+    assert (c["r"], c["merge"]["min_clusters"]) == (20, 10)
+    c = child_settings(cfg, 7, children=6)                                    # never more pivots than pages
+    assert c["r"] == 7 and c["merge"]["min_clusters"] == 6
+    with pytest.raises(ValueError):
+        child_settings(cfg, 300, children=1)
+
+
+def test_split_jev_fixed_fan_out(fake):
+    pages, _ = corpus(per_topic=30)
+    cfg = config()
+    root, _ = build_tree(fake, cfg, pages)
+    out, _ = split_jev(root, fake, cfg, pages, 12, say=quiet, max_depth=4, children=3)
+    st = out["stats"]["split"]
+    assert st["children"] == 3 and st["pages_per_pivot"] is None and st["floor_ratio"] is None
+    splits = [c["children"] for c in categories_at(out).values() if c.get("children")]
+    assert splits
+    for ch in splits:
+        assert ch["stats"]["r"] <= 6 and ch["stats"]["min_clusters"] <= 3
+        assert len(ch["categories"]) <= 6                                   # merging stops at the floor or above
+    with pytest.raises(ValueError):
+        split_jev(root, fake, cfg, pages, 12, say=quiet, proposals={}, children=3)
+
+
 def test_second_split_names_resolve():
     import importlib
     sys.path.insert(0, str(ROOT / "scripts"))

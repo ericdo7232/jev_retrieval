@@ -738,3 +738,45 @@ eko=$(sbatch --parsable --dependency=afterok:$kso slurm/route-e5.sub --run $R --
 # ---- final collect: everything ----
 sbatch --dependency=afterany:$f1:$e1:$f2:$e2:$fk:$ek:$f1o:$e1o:$f2o:$e2o:$fko:$eko slurm/collect.sub $R split2t split2q split2q2 split2qo split2qo2 -- --since 2026-12-15
 ```
+
+## Fixed fan-out and an absolute leaf size (TODO J5m; agreed 2026-12-15, not run)
+
+**Why:** two split settings drifted from the proposal's design (fixed fan-out b, absolute leaf size L, more levels for a bigger corpus) without anyone choosing their values:
+- **Fan-out grew with category size.** Child splits use r = members / 25 and merge floor r / 2, and inside a split merging runs down to the floor (the members test finds most pivot pairs within one topic inseparable at τ = 0.75), so children ≈ size / 50: ~8.5 per split on pilot10k, **28.4** on pilot30k(-pp) (11–42). Flash loses questions choosing among ~29 children (jev root → split2r at 10%: 84.9 → 80.0; k-means 25 × ~24 also loses at 10%), while ~6–8 children cost little (pilot10k split2: 85.0 → 84.5; split2t2 85.3; best k-means shape 100 × ~6). So every 30k comparison of split2r (vs matched k-means, vs the best k-means shape, split2rc, split2t2 vs split2r, the 10k → 30k change) mixes grouping with an untuned, wide shape.
+- **max_leaf was relative.** 2 × the root's mean category size, meant to pick which categories are oversized (~1.5% of the corpus), came out at ~2.3% of the corpus on both pilots (218, 702: the mean counts overlapping memberships); pilot30k-pp copied pilot30k's 702 (its own root would give ~567). With recursion it became the leaf cap, and a gold leaf at the cap counts more pages than the whole 1% budget.
+
+**Change** (`split_tree.py --children N`, `child_settings(children=N)`; CPU-tested in `tests/test_split.py`):
+- every split, at any depth: **r = 2N pivots, merge floor N**, whatever the category's size. Merging still chooses which groups survive; the floor sets how many (cleanup can leave fewer). Large categories get more levels instead of more children.
+- **L = 160 pages** (absolute, `--max-leaf 160`, about 2 × split2r's mean leaf of 82): recurse until no leaf is over 160, so the leaf count lands near split2r's 610 and against split2r the main change is fan-out. Every leaf fits in the 1% budget (300 pages). Most root categories (median 134, mean ~283) are now split, not only the 17 largest.
+- Root unchanged (pilot30k-pp's k-means++ root, 145 categories), routing unchanged (root scores reused, children asked for each question's top 10 per depth).
+
+**Run:** two fan-outs, **N = 6** (`splitf6`) and **N = 10** (`splitf10`), both reported; neither is picked as "the" setting on dev. Each against:
+- k-means with as many leaves from the 145 root (`embedding_<name>_matched`) and from the 100 root (`..._matched_root100`, the best shape at 610 leaves);
+- jev_split2r (paired automatically by `route.py`) and unsplit jev.
+
+Watch first: children per split (should be ≈ N, fewer only after cleanup), leaves and depth, leaf sizes, the largest child's share, and child-level accuracy by depth. Then Flash at equal pages read. Reading: if splitf6/splitf10 close the gap to k-means 100 × ~6, the 30k deficit was shape; if not, the jev groups are worse for Flash at equal shape. Caveats: one build each (no seed noise measured), fast mode, 5-exemplar labels on both trees.
+
+Cost: more splits than split2r (most root categories, 2–3 levels) but small questions (12 or 20 pivots); a guess of 2–4 h per run on one A6000.
+
+```bash
+cd ~/repos/jev_retrieval/jev_rag
+source ../decision_rag/env.sh; export JEV_DIR=$HOME/scratch/jev_rag
+R=pilot30k-pp
+deps=""
+for N in 6 10; do
+  n=splitf$N
+  s=$(sbatch --parsable slurm/split-flash.sub --run $R --name $n --children $N --max-leaf 160 --max-depth 6)
+  k1=$(sbatch --parsable --dependency=afterok:$s slurm/split-kmeans.sub --run $R --name $n --match-leaves)
+  k2=$(sbatch --parsable --dependency=afterok:$s slurm/split-kmeans.sub --run $R --name $n --match-leaves --kmeans-root root100)
+  f=$(sbatch --parsable --dependency=afterok:$s slurm/route-flash.sub --run $R --tree jev_$n)
+  e=$(sbatch --parsable --dependency=afterok:$s slurm/route-e5.sub --run $R --tree jev_$n)
+  f1=$(sbatch --parsable --dependency=afterok:$k1 slurm/route-flash.sub --run $R --tree embedding_${n}_matched)
+  e1=$(sbatch --parsable --dependency=afterok:$k1 slurm/route-e5.sub --run $R --tree embedding_${n}_matched)
+  f2=$(sbatch --parsable --dependency=afterok:$k2 slurm/route-flash.sub --run $R --tree embedding_${n}_matched_root100)
+  e2=$(sbatch --parsable --dependency=afterok:$k2 slurm/route-e5.sub --run $R --tree embedding_${n}_matched_root100)
+  deps="$deps:$s:$f:$e:$f1:$e1:$f2:$e2"
+done
+sbatch --dependency=afterany$deps slurm/collect.sub $R splitf6 splitf10 -- --since 2026-12-15
+```
+
+If a split job fails, its dependents stay pending (`afterok`): `scancel` them before resubmitting. To redo a split, delete `tree_splitf<N>.json` first (the script refuses to overwrite).
