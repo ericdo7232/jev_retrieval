@@ -1,0 +1,19 @@
+#!/bin/bash
+# jev_rag (RESULTS.md, "Page-level check"): rank the pages each routing result reads, by e5, at 1/2/5/10% of pages.
+# CPU, reads existing routing results. Submit from jev_rag/ with one or more runs:
+#   sbatch slurm/page-rank.sub pilot30k-pp pilot30k pilot10k
+# Writes results/RUN/page_rank.txt.
+#SBATCH --job-name=jev-page-rank
+#SBATCH --partition=lil-interns
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=24G
+#SBATCH --time=02:00:00
+#SBATCH --output=logs/%x-%j.out
+set -uo pipefail
+cd "${SLURM_SUBMIT_DIR:-$(pwd)}"
+source ../decision_rag/env.sh          # $DRAG_DIR, $HF_HOME (e5 is cached there)
+export JEV_DIR="${JEV_DIR:-$HOME/scratch/jev_rag}"
+mkdir -p logs
+for r in "$@"; do
+  "$DRAG_DIR/.venv/bin/python" scripts/page_rank.py --run "$r" || echo "FAILED: $r"
+done
