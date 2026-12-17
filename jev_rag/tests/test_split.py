@@ -227,6 +227,60 @@ def test_compare_runs_across_builds(tmp_path):
     assert bad.returncode != 0 and "route jev_missing in a first" in bad.stderr
 
 
+def test_rescore_variants_matches_routing_the_variant(tmp_path):
+    """rescore_variants.py: a membership variant scored with the source's Flash scores gives the same gold positions as
+    routing the variant itself (leaf scores depend on labels, not members); an emptied, dropped child is matched by
+    label; a variant with another structure is refused."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import rescore_variants as rv
+    run = tmp_path / "jev" / "runs" / "t"
+    run.mkdir(parents=True)
+    src = split_topic_tree()
+    moved = split_topic_tree()                     # page 1 moves to the guitar child, page 2 also joins the beatles one
+    kids = moved["categories"][0]["children"]["categories"]
+    kids[0]["members"] = {"0": 1, "2": 0.5}
+    kids[1]["members"] = {"1": 1, "2": 1, "3": 1}
+    for k in kids:
+        k["size"] = len(k["members"])
+    dropped = split_topic_tree()                   # the guitar child emptied and dropped: all music in one child
+    dk = dropped["categories"][0]["children"]["categories"]
+    dk[0]["members"], dk[0]["size"] = {str(i): 1 for i in range(4)}, 4
+    del dk[1]
+    for name, t in (("", topic_tree()), ("_split", src), ("_split_single", moved), ("_split_hub", dropped)):
+        (run / f"tree{name}.json").write_text(json.dumps(t))
+    splits = tmp_path / "splits"
+    splits.mkdir()
+    (splits / "nq_dev.jsonl").write_text("\n".join(json.dumps(q) for q in QUESTIONS))
+    env = {**os.environ, "JEV_DIR": str(tmp_path / "jev"), "JEV_SPLITS_DIR": str(splits),
+           "JEV_RESULTS_DIR": str(tmp_path / "results")}
+    for tree in ("jev", "jev_split", "jev_split_single"):
+        out = subprocess.run([sys.executable, "scripts/route.py", "--run", "t", "--backend", "fake", "--tree", tree],
+                             cwd=ROOT, env=env, capture_output=True, text=True)
+        assert out.returncode == 0, out.stderr
+
+    assert rv.leaf_map(src, moved) == [0, 1, 2, 3]
+    assert rv.leaf_map(src, dropped) == [0, 2, 3]
+    other = split_topic_tree()
+    other["categories"][1]["children"] = copy.deepcopy(other["categories"][0]["children"])
+    with pytest.raises(ValueError):
+        rv.leaf_map(src, other)
+
+    qs = json.loads((run / "routing" / "jev_split__flash-choice.json").read_text())["per_question"]
+    own = json.loads((run / "routing" / "jev_split_single__flash-choice.json").read_text())["per_question"]
+    got = rv.rescore(qs, rv.leaf_map(src, moved), leaves(moved))
+    want = dict(zip((q["id"] for q in own), gold_positions(np.array([q["scores"] for q in own]),
+                                                          [q["gold_categories"] for q in own], leaves(moved))))
+    assert got == pytest.approx(want)
+    assert got != rv.rescore(qs, [0, 1, 2, 3], leaves(src))          # the move changes something
+
+    out = subprocess.run([sys.executable, "scripts/rescore_variants.py", "--run", "t", "--source", "split",
+                          "--baseline", "jev"], cwd=ROOT, env=env, capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert "jev_split~single" in out.stdout and "jev_split~hub" in out.stdout and "1 empty leaves dropped" in out.stdout
+    assert "jev_split~single" in out.stdout.split("McNemar p")[1]
+    assert (tmp_path / "results" / "t" / "rescore_split.txt").exists()
+
+
 def test_relabel_more_exemplars_and_pairings():
     import importlib
     from jev_rag.build import Page

@@ -1,8 +1,12 @@
 #!/bin/bash
-# jev_rag (PILOT_V3.md, "Final membership fixes"): rebuild a jev split's memberships from its logged calls (merged /
-# hub / sample; scripts/resplit_sim.py), then route every rebuilt tree with e5. CPU only. Submit from jev_rag/:
-#   sbatch slurm/resim.sub pilot30k-pp split2r
-# Writes results/RUN/resim_NAME.txt and the routing table (results/RUN/routing.txt).
+# jev_rag (PILOT_V3.md, "Final membership fixes"; "... with Flash"): rebuild a jev split's memberships from its logged
+# calls (single / merged / hub / sample; scripts/resplit_sim.py), route every rebuilt tree with e5 (reference), then
+# score them with Flash by reusing the source tree's Flash routing (scripts/rescore_variants.py; same nodes and labels,
+# so no model calls). CPU only. Submit from jev_rag/, after the source tree and its k-means trees are routed with Flash:
+#   sbatch slurm/resim.sub pilot30k-pp splitf6
+# Writes results/RUN/resim_NAME.txt, the routing table (results/RUN/routing.txt) and results/RUN/rescore_NAME.txt
+# (rescore_NAME_e15.txt too when jev_NAME_e15 is routed). Flash rescoring is skipped, with a message, for a source
+# without Flash routing. Extra arguments go to resplit_sim.py.
 #SBATCH --job-name=jev-resim
 #SBATCH --partition=lil-interns
 #SBATCH --cpus-per-task=8
@@ -15,9 +19,25 @@ source ../decision_rag/env.sh          # $DRAG_DIR, $HF_HOME (e5 is cached there
 export JEV_DIR="${JEV_DIR:-$HOME/scratch/jev_rag}"
 mkdir -p logs "results/$1"
 run=$1; name=$2; shift 2
-"$DRAG_DIR/.venv/bin/python" scripts/resplit_sim.py --run "$run" --name "$name" "$@" 2>&1 | tee "results/$run/resim_$name.txt"
+py="$DRAG_DIR/.venv/bin/python"
+rdir="$JEV_DIR/runs/$run/routing"
+"$py" scripts/resplit_sim.py --run "$run" --name "$name" "$@" 2>&1 | tee "results/$run/resim_$name.txt"
 for f in "$JEV_DIR/runs/$run"/tree_"${name}"_{single,merged,hub,sample*}.json; do
   [ -e "$f" ] || continue
   t=$(basename "$f" .json); t=jev_${t#tree_}
-  "$DRAG_DIR/.venv/bin/python" scripts/route.py --run "$run" --router e5 --tree "$t" || echo "routing $t failed"
+  "$py" scripts/route.py --run "$run" --router e5 --tree "$t" || echo "routing $t failed"
+done
+
+# Flash, reusing the source's scores: 5 exemplars (jev_NAME) and 15 (jev_NAME_e15), each with the matching k-means trees
+for e in "" _e15; do
+  src=jev_${name}$e
+  if [ ! -e "$rdir/${src}__flash-choice.json" ]; then
+    echo "no Flash routing of $src: skipping its rescoring"; continue
+  fi
+  base=()
+  for b in embedding_${name}_matched$e embedding_${name}_matched_root100$e; do
+    [ -e "$rdir/${b}__flash-choice.json" ] && base+=("$b")
+  done
+  "$py" scripts/rescore_variants.py --run "$run" --source "$name" --scores "$src" ${base[@]:+--baseline "${base[@]}"} \
+    || echo "rescoring $src failed"
 done

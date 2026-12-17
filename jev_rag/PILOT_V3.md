@@ -472,7 +472,7 @@ e5-centroid: matched k-means better than jev_split2r at 1–2% in both runs (58.
 
 **k-means++ root vs random (jev_split2r, Flash):** +6.0 / +4.5 / +1.2 / −0.3 at 1 / 2 / 5 / 10%. These are different trees, so no McNemar test. The unpaired standard error of a difference is ~1.6 points (conservative: the questions are the same), so +6.0 and +4.5 are beyond question sampling, while 5–10% is a tie. Caveat: one build each, so seeding cannot be separated from build noise. The two matched k-means trees differ by 1.5 points at 1% (48.4 vs 46.9), with different leaf counts. **Note (2026-12-15):** on this comparison alone, `pilot30k-pp` became the root for every later 30k experiment (k-means shapes, split2rc, split2t/t2, J5h, J5m). It was chosen by its dev results, and the gap has not been checked against a second build: k-means++ vs random stays unverified until a second random-root build (or seed) is run, and later 30k results inherit the choice.
 
-**Reading.** At a realistic gold share, the jev hierarchy is at best **on par** with the k-means hierarchy of equal leaf count (k-means++ root) and otherwise behind (random root), under the router that favours it. pilot10k's 5–10% advantage did not carry over. Two problems remain, both fixable in the split rather than the root: (1) leaves up to max_leaf = 702 pages, too big for a 1% budget; (2) child routing among ~29 children loses questions at 10%. Next, if any: continue from split2r with a lower max_leaf (`--from split2r --max-leaf 300`, about 1% of the pages), with its own matched k-means; and a coarser fan-out (`--pages-per-pivot 50`) to ease child routing.
+**Reading.** At a realistic gold share, the jev hierarchy is at best **on par** with the k-means hierarchy of equal leaf count (k-means++ root) and otherwise behind (random root), under the router that favours it. pilot10k's 5–10% advantage did not carry over. Two problems remain, both fixable in the split rather than the root: (1) leaves up to max_leaf = 702 pages, too big for a 1% budget; (2) child routing among ~29 children loses questions at 10%. Next, if any: continue from split2r with a lower max_leaf (`--from split2r --max-leaf 300`, about 1% of the pages), with its own matched k-means; and a coarser fan-out (`--pages-per-pivot 50`) to ease child routing. **Note (2026-12-15):** read at 5 exemplars on both trees: k-means is under-described (e15 on pilot10k: +2–5 points for k-means, ~0 for jev), so the k-means rows are likely understated; superseded by J5m, read at 15 (with the fan-out and max_leaf there).
 
 ## k-means baselines of other shapes (agreed 2026-12-14, ran 2026-12-14 on `pilot30k-pp`)
 
@@ -498,7 +498,7 @@ Flash on a split k-means tree reuses its own root's scores (`embedding_root25`, 
 Flash at the root alone (recall@1): k-means 25 categories 50.1, 100: 42.4, 145: 36.9; the jev root (145) 55.4. At equal category count the jev root routes far better (55.4 vs 36.9), but this does not carry through the split.
 
 **Reading.**
-- **Under Flash, the best k-means shape (100 × ~6) beats the jev tree by 4–5 points at every budget.** "On par" (finding 10) held only against the k-means tree shaped after the jev root. Caveat: picking the best of three shapes on the same dev questions favours k-means a little, and the jev tree's shape was not tuned at all (its ~29 children per split came from our settings).
+- **Under Flash, the best k-means shape (100 × ~6) beats the jev tree by 4–5 points at every budget.** "On par" (finding 10) held only against the k-means tree shaped after the jev root. Caveat: picking the best of three shapes on the same dev questions favours k-means a little, and the jev tree's shape was not tuned at all (its ~29 children per split came from our settings). **Note (2026-12-15):** read at 5 exemplars on both trees: k-means is under-described (e15 on pilot10k: +2–5 points for k-means, ~0 for jev), so the k-means rows are likely understated; superseded by J5m, read at 15.
 - **Under e5, flat k-means beats every hierarchy**, as expected: an embedding router needs no tree, and every level only adds errors. The hierarchy question matters only for a router with an option limit (Flash).
 - Shape matters for Flash, and mid-width wins: 25 roots make an easy root (recall@1 50.1) but ~24 children per split lose questions at the child level; 145 roots make a hard root. Same lesson for the jev tree: its splits have ~29 children.
 
@@ -564,7 +564,7 @@ sbatch --dependency=afterany:$f:$e:$fk:$ek:$dg slurm/collect.sub $R split2r spli
 - **The core forms at the final membership, not at assign.** After assign the largest group holds ~10% of the category on 30k (no magnet among random pivots); merging doubles it (~20%); the final membership, where every page picks again among the finished labels, takes it to 31–36%, and the overlap rule (second memberships within a factor 2 of the top) to 37–42%. Most of the final core's pages were *not* in the largest assign group (13–18%), so the core is a new pile-up at the last step: pages re-choosing among labels converge on one.
 - Examples: Actor (1,408 pages): 18% after merge → 84% at the final membership → 93% in the tree; Fiction (1,797): 9% → 58% → 68%.
 
-**Contrastive labels (split2rc) did not help.** Flash moved most pivots to more distinctive pages, but the final pile-up is the same (36% vs 33% top choice, 42% vs 42% in the tree), and recall is unchanged: Flash at equal pages read 44.7 / 58.1 / 72.5 / 79.6 vs split2r's 45.6 / 59.5 / 72.7 / 80.0 (p = 0.16, 0.06, 0.76, 0.59). Against k-means with the 100-category root and as many leaves (657 vs 659): k-means 50.0 / 63.1 / 76.6 / 84.9, better at every budget (p ≤ 0.001). So which page labels a group is not what draws the pages: the act of re-choosing among all labels is.
+**Contrastive labels (split2rc) did not help.** Flash moved most pivots to more distinctive pages, but the final pile-up is the same (36% vs 33% top choice, 42% vs 42% in the tree), and recall is unchanged: Flash at equal pages read 44.7 / 58.1 / 72.5 / 79.6 vs split2r's 45.6 / 59.5 / 72.7 / 80.0 (p = 0.16, 0.06, 0.76, 0.59). Against k-means with the 100-category root and as many leaves (657 vs 659): k-means 50.0 / 63.1 / 76.6 / 84.9, better at every budget (p ≤ 0.001). So which page labels a group is not what draws the pages: the act of re-choosing among all labels is. **Note (2026-12-15):** the recall comparisons here are read at 5 exemplars on both trees: k-means is under-described (e15 on pilot10k: +2–5 points for k-means, ~0 for jev), so the k-means rows are likely understated; superseded by J5m, read at 15; the build-side finding (the core is unchanged) does not depend on routing labels.
 
 **LLM-proposed subcategories (split2t) did not run as intended:** a parser bug. Qwen copied the prompt's template line literally ("Name: Songs from specific films or musicals", description on the next line), every name parsed as "Name", each category kept one subcategory, and categories with fewer than 2 are not split, so split2t and split2t2 equal the root (145 leaves; their routing rows are the root's). Fixed: the parser accepts labelled fields over two lines (tests with the observed formats), `propose_topics.py --reparse` re-parses the saved raw outputs without the LLM, split_tree refuses proposals with no usable category, the prompt gives a concrete example line, and `proposals.txt` shows the raw output when parsing finds fewer than 2.
 
@@ -581,16 +581,18 @@ sbatch --dependency=afterany:$f:$e:$fk:$ek:$dg slurm/collect.sub $R split2r spli
 - **sample** (not deterministic): the main child is drawn from the page's distribution, seeds 0, 1, 2; overlap as built. Checks whether the core comes from argmax amplifying mild preferences or from confident choices, and how much one draw varies.
 - Checks: a replay of the logged rule must reproduce the source tree exactly (the job stops otherwise). Pages a node never logged (a parent's change brought them in) join the child with the nearest e5 centroid (count printed).
 
-**Comparison:** each rebuilt tree vs split2r, e5-centroid and e5-label at equal pages read (same leaves and labels, so only the memberships differ), plus the largest-child share. Flash routing only for a variant that wins on e5. Caveat: e5-label's labels are unchanged, so it moves only through which leaf holds the gold page.
+**Comparison:** each rebuilt tree vs split2r, e5-centroid and e5-label at equal pages read (same leaves and labels, so only the memberships differ), plus the largest-child share. ~~Flash routing only for a variant that wins on e5.~~ (Dropped 2026-12-15: Flash is the router under test and e5 is reference only, so e5 cannot gate it; the variants are scored with Flash in "Final membership fixes with Flash", TODO J5o.) Caveat: e5-label's labels are unchanged, so it moves only through which leaf holds the gold page.
 
 ```bash
 source ../decision_rag/env.sh; export JEV_DIR=$HOME/scratch/jev_rag
 sbatch slurm/resim.sub pilot30k-pp split2r
 ```
 
-**Result** (RESULTS.md, "Final membership fixes"): the replay reproduced split2r exactly; no variant changes e5 recall at equal pages read (single, merged and hub tie; sampling ~1 point worse). single cuts the largest child from 40% to 32% with no gain.
+**Result** (RESULTS.md, "Final membership fixes"): the replay reproduced split2r exactly; no variant changes e5 recall at equal pages read (single, merged and hub tie; sampling ~1 point worse). single cuts the largest child from 40% to 32% with no gain. **Not a verdict (2026-12-15):** e5 only, and the fixes target a Flash failure (questions routed to the broad core child) that e5-centroid routing does not share; open until the Flash scoring (J5o).
 
-## Qwen labels, no re-choice: option B simulated (agreed 2026-12-15, not run)
+## Qwen labels, no re-choice: option B simulated (agreed 2026-12-15, not run, on hold)
+
+**On hold (2026-12-15), do not submit:** waits for the fixed fan-out runs (J5m); see TODO J5j–J5l for what to change first.
 
 **Why:** in split2t, Qwen's subcategories only seed the first grouping. The groups then get exemplar-page labels and every page re-chooses among them at the final membership, where the core forms again (split2t2: 23% after cleanup, 65% at the final membership). The exemplar labels also hurt the next level: Qwen is shown the child's pivot page as "the category" and anchors on it ([114, 9], a general music leaf labelled "List of cover versions of Led Zeppelin songs", got 17 Led Zeppelin cover subcategories; Flash said None for 99% of its pages and the split kept one child). Keeping Qwen's text as the labels and the first step as the placement removes both the re-choice and the anchoring.
 
@@ -621,7 +623,9 @@ ek=$(sbatch --parsable --dependency=afterok:$ks slurm/route-e5.sub --run $R --tr
 sbatch --dependency=afterany:$ts:$f0:$e0:$f1:$f2:$f3:$f4:$fk:$ek slurm/collect.sub $R split2t -- --since 2026-12-15
 ```
 
-## Qwen labels, two channels: the full build (agreed 2026-12-15, not run)
+## Qwen labels, two channels: the full build (agreed 2026-12-15, not run, on hold)
+
+**On hold (2026-12-15), do not submit:** waits for the fixed fan-out runs (J5m); see TODO J5j–J5l for what to change first.
 
 **Why:** the simulation above can only test level 1, and with proposals Qwen made from pivot pages. The full version gives every category two labels, each read by one model:
 - **Qwen label** (read only by Qwen, to propose the next level): a text description. For a root category, one sentence Qwen writes from its 300 most typical titles (decision_rag's describe prompt, as v2d-0); for every child, the subcategory text that made it. Qwen never sees an exemplar page, so it cannot anchor on one (split2t's "List of cover versions of Led Zeppelin songs").
@@ -657,7 +661,9 @@ ek=$(sbatch --parsable --dependency=afterok:$ks slurm/route-e5.sub --run $R --tr
 sbatch --dependency=afterany:$f1:$e1:$f2:$e2:$fk:$ek slurm/collect.sub $R split2q split2q2 -- --since 2026-12-15
 ```
 
-## Other: keep the pages that fit no subcategory together (agreed 2026-12-15, not run)
+## Other: keep the pages that fit no subcategory together (agreed 2026-12-15, not run, on hold)
+
+**On hold (2026-12-15), do not submit:** waits for the fixed fan-out runs (J5m); see TODO J5j–J5l for what to change first.
 
 **Why:** in option B, a page that answers "None" is sent to its best subcategory anyway, even when it fits none of them. That adds noise to children it doesn't belong to. Two ideas behind the ablation: (1) build the hierarchy the way it will be routed. A question about a page that fits no subcategory is easier to route to "the rest" than to a subcategory the page was forced into. (2) The leftovers may be easier to split among themselves at the next level than mixed in with everything that clusters easily.
 
@@ -690,7 +696,9 @@ eko=$(sbatch --parsable --dependency=afterok:$kso slurm/route-e5.sub --run $R --
 sbatch --dependency=afterany:$f1o:$e1o:$f2o:$e2o:$fko:$eko slurm/collect.sub $R split2qo split2qo2 -- --since 2026-12-15
 ```
 
-## All of J5j, J5k and J5l in one submission (2026-12-15)
+## All of J5j, J5k and J5l in one submission (2026-12-15; on hold)
+
+**On hold (2026-12-15), do not submit:** waits for the fixed fan-out runs (J5m); see TODO J5j–J5l for what to change first.
 
 The three blocks above, with distinct variable names, pasted once in one shell. The simulation has its own collect (results in about an hour). J5k and J5l share the first propose job, then run as two parallel chains (about 2 hours). If the first propose job fails, everything after it stays pending (`afterok`): `scancel` those before resubmitting.
 
@@ -875,3 +883,38 @@ $PY scripts/compare_runs.py --baseline embedding --out seeding_root \
 ```
 
 Results: `results/compare/seeding_splitf6.txt`, `results/compare/seeding_root.txt`.
+
+## Final membership fixes with Flash (TODO J5o; agreed 2026-12-15, not run)
+
+**Why:** J5h judged the membership variants (single, merged, hub, sample) with e5 only and called them not worth building, with Flash pending behind a rule that a variant must first win on e5. Flash is the router under test, and the fixes target a Flash failure (uncertain pages and questions falling to the broadest child), so e5 ties say little. J5h also ran on split2r, whose shape J5m replaces.
+
+**No GPU needed** (`scripts/rescore_variants.py`, CPU, seconds): the variants keep the source tree's nodes, labels and root and change only which leaves hold which pages. Flash's score for a leaf depends on the question and the labels on its path, never on the leaf's members, so the source tree's Flash routing already holds every variant's scores. Per variant: the gold leaves from the variant's members, then the gold position at equal pages read with the source's scores (route.py's `gold_positions`). Checked in `tests/test_split.py` against routing a variant directly (same positions).
+- Leaves are matched to the source's by label within each parent; `resplit_sim` drops children left empty, and an empty leaf changes no position. The one approximation: real routing would renormalize Flash's distribution over the remaining options at that node (count printed per variant).
+- Pages a node never logged (moved there by a change above it) are placed by e5 centroid in `resplit_sim` (a simulation stand-in; count printed). single only removes pages, so it never needs it; with J5m's deeper trees, merged / hub / sample may need it more than on split2r: read the count before the recall.
+- 15 exemplars: the J5m rule reads comparisons at 15 exemplars, and `jev_<s>_e15` has the same leaves and members as `jev_<s>`, so its Flash routing is reused the same way (variant memberships with the e15 labels), against the e15 k-means trees.
+
+**Trees:** the J5m splits, `splitf6` and `splitf10` on pilot30k-pp (their calls are logged in `calls_splitf<N>.jsonl`). Each variant vs its source tree and vs k-means matched from the 145 and 100 roots, Flash at 1 / 2 / 5 / 10% pages read, McNemar on the same questions; at 5 exemplars and at 15. e5 routing of the variants still runs, as reference.
+
+**Reading:** a variant that beats its source under Flash is the first membership change worth building into the split (merged and hub are one-line changes to the final membership); if all tie under Flash too, the membership step is not where the gap to k-means 100 × ~6 comes from. sample's spread over seeds 0–2 bounds what counts as a difference.
+
+Submit after J5m's split block **and** its 15-exemplar block have finished (`jev_splitf<N>`, `jev_splitf<N>_e15` and their k-means trees routed with Flash; a missing routing is skipped with a message and can be rescored later):
+
+```bash
+cd ~/repos/jev_retrieval/jev_rag
+source ../decision_rag/env.sh; export JEV_DIR=$HOME/scratch/jev_rag
+R=pilot30k-pp; deps=""
+for N in 6 10; do
+  j=$(sbatch --parsable slurm/resim.sub $R splitf$N)
+  deps="$deps:$j"
+done
+sbatch --dependency=afterany$deps slurm/collect.sub $R splitf6 splitf10 -- --since 2026-12-15
+```
+
+Results: `results/pilot30k-pp/resim_splitf<N>.txt` (replay check, shapes, fallback counts), `rescore_splitf<N>.txt` (Flash, 5 exemplars) and `rescore_splitf<N>_e15.txt` (Flash, 15). If the replay check fails the job stops before writing variants (see `resim_splitf<N>.txt`). To rescore again without rebuilding (e.g. after a late routing):
+
+```bash
+$DRAG_DIR/.venv/bin/python scripts/rescore_variants.py --run pilot30k-pp --source splitf6 --scores jev_splitf6_e15 \
+  --baseline embedding_splitf6_matched_e15 embedding_splitf6_matched_root100_e15
+```
+
+The same works today for J5h's split2r variants (Flash routing of `jev_split2r` exists), as an early read on the old shape: `scripts/rescore_variants.py --run pilot30k-pp --source split2r --baseline embedding_split2r_matched embedding_split2r_matched_root100`.

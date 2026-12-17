@@ -9,6 +9,9 @@ One place for all routing results of milestone 2 (decision-model-built hierarchi
 - **Routers:**
   - **Flash:** pplx-decider-flash (4B), one multiple choice per node, level by level. A leaf's score is the product of probabilities down its path, asking children only for each question's top 10 categories. This is the main router; the claim is about trees routed by the model that built them.
   - **e5-centroid:** cosine between the question and each leaf's mean page embedding, flat over the leaves. Reference only: an embedding router needs no tree.
+- **Labels (rule from J5m on, agreed 2026-12-15):** jev vs k-means comparisons are read at **15 exemplars on both trees** (`relabel.sub --e 15`, then re-routed); 5-exemplar rows are reported alongside. Every earlier 30k comparison used 5, which under-describes k-means categories (e15 on pilot10k: +2–5 points for k-means under Flash, ~0 for jev): those rows are marked and their k-means numbers are likely understated. The seeding check (J5n) compares jev roots with each other and stays at 5.
+- **Budgets for verdicts (rule, 2026-12-15; restores the original exit check):** verdicts are read at **2% and 5%** of pages read; 1% and 10% are reported but don't decide. The check was defined at 2–5% because 1% mostly measures category size (PILOT_V2.md), and later verdicts drifted to 1–2% (e.g. k-means++ adopted on +6.0 / +4.5 at 1–2%). Even with J5m's 160-page leaves, 1% of 30k (300 pages) is about two leaves.
+- **Baselines and leaf counts (rule, 2026-12-15):** the k-means shape (root25 / root100 / the jev root's size) was picked as the best of three on dev, which favours k-means: a jev loss to "k-means 100 × ~6" is slightly overstated, a jev win slightly understated. No held-out questions yet (decided 2026-12-07). **Two jev trees are compared only at matched leaf counts**, or by each one's gap to its own matched k-means: at different leaf counts, a tree that is better at 5–10% and worse at 1–2% mostly has bigger leaves.
 - **Significance:** McNemar paired tests (same questions, same router), given in PILOT_V2/V3. As a rule of thumb, differences under ~2 points between trees of the same run are usually not significant. Trees from different builds can't be paired, and build-to-build noise has never been measured (one build per setting).
 - **Runs:**
   - `pilot10k`: 10k pages, 80% gold pages.
@@ -21,12 +24,12 @@ One place for all routing results of milestone 2 (decision-model-built hierarchi
 
 ## Headline
 
-1. **On 30k pages, the best jev tree is on par with the k-means tree shaped like it, and 4–5 points behind the best k-means shape, under Flash.** pilot30k-pp, Flash: jev_split2r 45.6 / 59.5 / 72.7 / 80.0. k-means matched (145 × ~4): 46.9 / 59.2 / 71.8 / 79.3 (tie). k-means 100 × ~6: **49.4 / 63.6 / 77.5 / 84.9** (better at every budget, p ≤ 0.01).
+1. **On 30k pages, the best jev tree is on par with the k-means tree shaped like it, and 4–5 points behind the best k-means shape, under Flash.** pilot30k-pp, Flash: jev_split2r 45.6 / 59.5 / 72.7 / 80.0. k-means matched (145 × ~4): 46.9 / 59.2 / 71.8 / 79.3 (tie). k-means 100 × ~6: **49.4 / 63.6 / 77.5 / 84.9** (better at every budget, p ≤ 0.01). (5 exemplars on both trees: k-means is under-described (e15 on pilot10k: +2–5 points for k-means, ~0 for jev), so the k-means rows are likely understated; superseded by J5m, read at 15; the tie would likely become a loss. Also max_leaf 702 (copied from pilot30k) is bigger than the whole 1% budget (300 pages), so the 1% column penalises jev's leaves by construction; J5m caps leaves at L = 160.)
 2. **Splitting large categories is the only change that moved results at equal pages read.** Flash at 1%: jev 25.3 → jev_split2 40.1 → jev_split2r 42.4 (pilot10k).
-3. **Every label- and prompt-side change failed:** refinement, mini-batch growth, LM descriptions, parent-aware prompts, k-means++ seeding, contrastive labels.
+3. **Every label- and prompt-side change failed:** refinement, mini-batch growth, LM descriptions, parent-aware prompts, k-means++ seeding, contrastive labels. (NOTE 2026-12-15: parent-aware prompts were tested on pilot10k only (5–15 pivots per split, 60% cores) and never on 30k; retry on splitf6 only if J5m's cores are large. k-means++ is re-checked with seed noise in J5n.)
 4. **Under e5, k-means beats jev on every tree, and flat k-means beats every hierarchy** (pilot30k-pp, e5-centroid: flat 610 clusters 64.8 / 75.6 / 86.9 / 92.8).
-5. **The jev tree's remaining problem is a "core" child that takes most of a split's pages.** The diagnostic shows it forms at the final membership step, where every page re-chooses among the finished labels. It doesn't form at the first assignment. **Simulated fixes to that step (merged groups, hub correction, sampling, no overlap) change nothing at equal pages read** (e5-centroid).
-6. **LLM-proposed subcategories (split2t2, 264 leaves, ~7 children per split) tie their matched k-means under Flash** and keep the root's 10% recall (85.3 vs 84.9) while gaining at 1–2% over the root. split2r loses 5 points at 10% to the root.
+5. **The jev tree's remaining problem is a "core" child that takes most of a split's pages.** The diagnostic shows it forms at the final membership step, where every page re-chooses among the finished labels. It doesn't form at the first assignment. **Simulated fixes to that step (merged groups, hub correction, sampling, no overlap) change nothing at equal pages read** (e5-centroid). (NOTE 2026-12-15: e5 only, not a verdict; Flash scoring on the J5m trees is J5o.)
+6. **LLM-proposed subcategories (split2t2, 264 leaves, ~7 children per split) tie their matched k-means under Flash** and keep the root's 10% recall (85.3 vs 84.9) while gaining at 1–2% over the root. split2r loses 5 points at 10% to the root. (5 exemplars on both trees: k-means is under-described (e15 on pilot10k: +2–5 points for k-means, ~0 for jev), so the k-means rows are likely understated; superseded by J5m, read at 15. Also split2t2 vs split2r is 264 vs 610 leaves: the 10% gain and the 1–2% trade-off are mostly leaf size, not option B; and root100 matched is not the best k-means shape at 264 leaves (never searched there).)
 7. **Most misses are at the root, not inside a split.** For jev_split2r under Flash at k = 10, 61% of the misses have no top-10 leaf under the gold page's root category. More sibling overlap would fix few of them, at a high cost in memberships.
 8. **Recall at equal pages read is a faithful stand-in for page retrieval.** Ranking the pages read by e5 keeps the tree ordering (hit@10 ≈ 0.92 × read for every tree). Dense e5 over all pages (hit@10 88.6 on 30k) beats every tree + e5 at every budget.
 
@@ -67,7 +70,7 @@ Flash and e5-centroid, recall at 1 / 2 / 5 / 10% of pages read.
 | jev_split2r | 560 | 39.6 / 55.0 / 71.5 / 80.3 | 47.6 / 62.8 / 82.2 / **91.8** |
 | k-means matched | 560 | **48.4 / 60.5 / 74.9** / 83.1 | **58.2 / 70.7 / 83.5** / 90.7 |
 
-**pilot30k under Flash:** k-means matched is better than jev_split2r at every budget (p ≤ 0.015).
+**pilot30k under Flash:** k-means matched is better than jev_split2r at every budget (p ≤ 0.015). (5 exemplars on both trees: k-means is under-described (e15 on pilot10k: +2–5 points for k-means, ~0 for jev), so the k-means rows are likely understated; superseded by J5m, read at 15.)
 
 ## pilot30k-pp (30k pages, k-means++-seeded root)
 
@@ -77,7 +80,7 @@ Flash and e5-centroid, recall at 1 / 2 / 5 / 10% of pages read.
 | k-means (root) | 145 | 38.4 / 51.0 / 70.1 / 79.6 | 46.2 / 59.7 / 77.2 / 87.2 | |
 | k-means root 100 | 100 | 32.8 / 47.0 / 70.3 / 83.7 | | root only |
 | k-means root 25 | 25 | 0.0 / 10.2 / 48.2 / 66.6 | | root only (a category is ~4% of the pages) |
-| **jev_split2r** | 610 | 45.6 / 59.5 / 72.7 / 80.0 | 52.0 / 67.0 / 82.2 / 91.5 | recursive split, max_leaf 702 |
+| **jev_split2r** | 610 | 45.6 / 59.5 / 72.7 / 80.0 | 52.0 / 67.0 / 82.2 / 91.5 | recursive split, max_leaf 702 (copied from pilot30k; > the 1% budget of 300 pages) |
 | jev_split2rc | 659 | 44.7 / 58.1 / 72.5 / 79.6 | 49.9 / 65.5 / 82.4 / 92.0 | + contrastive labels; no difference from split2r |
 | jev_split2t2 | 264 | 40.8 / 56.8 / 76.4 / **85.3** | 40.2 / 57.3 / 78.6 / 89.2 | LLM-proposed subcategories (Qwen3-8B), Flash places pages; two levels, ~7–8 children per split |
 | k-means root 100, matched to split2t2 | 264 | 41.2 / 56.6 / 74.8 / 84.0 | 47.8 / 62.4 / 79.7 / 88.4 | tie with jev_split2t2 under Flash (p ≥ 0.19) |
@@ -89,6 +92,7 @@ Flash and e5-centroid, recall at 1 / 2 / 5 / 10% of pages read.
 | k-means flat, 610 | 610 | (over Flash's 255 options) | **64.8 / 75.6 / 86.9 / 92.8** | best of all under e5 |
 
 **Notes on pilot30k-pp:**
+- **Labels:** every Flash row in this table is read at 5 exemplars on both trees: k-means is under-described (e15 on pilot10k: +2–5 points for k-means, ~0 for jev), so the k-means rows are likely understated; superseded by J5m, read at 15. e5-centroid does not read labels and is unaffected.
 - The k-means++ root helps the jev tree at 1–2% (jev_split2r +6.0 / +4.5 over pilot30k's), but that's one build each, so it can't be separated from build noise. It was nevertheless used as the root for every later 30k experiment, so their results inherit this unverified choice (and the selection on dev).
 - At equal k, the jev leaves route far better (Flash recall@1 41.6 vs 27.0). They're bigger, though, so this disappears at equal pages read.
 - Splitting costs 3–5 points at 10% under Flash (root 84.9 vs split 80.0): routing among ~29 children loses questions that the root had sent to the right category.
@@ -148,6 +152,7 @@ Rebuilt from split2r's logged calls on CPU (the replay reproduces the built tree
 - **The sibling overlap pays exactly for itself.** Its copies raise recall@k (e5-label @10: 49.1 with overlap vs 45.3 single), but they make leaves bigger by the same amount. At equal pages read it's a tie.
 - **Shrinking the core doesn't help on its own.** single cuts the largest child from 40% to 32% with no change in recall.
 - **Caveat:** e5 routing only. Flash, the main router, hasn't routed these trees.
+- **NOTE (2026-12-15): not a verdict.** The fixes target a Flash failure (questions falling to the broad core child) that e5-centroid routing doesn't share, so an e5 tie doesn't predict a Flash tie. Superseded by J5o: the same variants on the J5m trees, scored with Flash (CPU, reusing the source tree's Flash scores).
 
 ## Page-level check (2026-12-15)
 

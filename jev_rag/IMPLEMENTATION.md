@@ -64,9 +64,9 @@ build:
   represent_sample: 255   # members shown when picking a cluster's representative
   merge:                  # see "Merge rule"
     candidates: mutual    # mutual top picks propose pairs
-    test: separability    # every candidate pair must fail to separate before it merges (none: proposal's rule, ablation)
+    test: members         # since 2026-12-03 (was separability): sampled pages pick among other members (none: proposal's rule, ablation)
     n_sep: 10             # sampled pages per cluster in the test (open)
-    tau: 0.7              # OPEN, placeholder: merge only if fewer than tau of the sampled pages pick their own group
+    tau: 0.75             # OPEN, placeholder, as in config.yaml (was 0.7 here): merge only if the mean probability on own-cluster members is below tau; never fitted (J6)
     min_clusters: 50      # stop when this many clusters remain (a floor; b above is the proposal's target)
     max_rounds: 20        # also stop when a round merges nothing
   cleanup_min_size: 5     # clusters smaller than this are dropped as categories; their pages are placed one by one by membership
