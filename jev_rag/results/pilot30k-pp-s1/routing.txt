@@ -1,0 +1,17 @@
+# scripts/route.py --run pilot30k-pp-s1 --table (2026-12-15 21:47)
+
+recall@k (share of pages kept by the top k categories), pilot30k-pp-s1, routing:
+router         tree                       n  cats            @1            @3            @5           @10  med rank
+flash-choice   embedding               2000   130  40.2 ( 1.2%)  62.8 ( 3.3%)  73.2 ( 5.2%)  82.5 ( 9.7%)       2.0
+flash-choice   jev                     2000   130  58.2 ( 3.2%)  80.6 ( 7.0%)  86.8 (10.3%)  92.7 (17.1%)       1.0
+
+paired (same questions, same router): first tree only / second tree only, McNemar p
+  flash-choice   jev          vs embedding            n=2000  @1: 634/273 p=0.000  @3: 526/170 p=0.000  @5: 404/133 p=0.000  @10: 287/82 p=0.000
+
+recall at an equal share of pages read (categories read in score order; the gold page's category counts half its new pages):
+router         tree                      1% pages    2% pages    5% pages   10% pages  median gold position
+flash-choice   embedding                     38.3        52.5        71.3        82.7                 1.81%
+flash-choice   jev                           22.6        43.6        67.0        86.0                 2.73%
+
+paired at equal pages read: first tree only / second tree only, McNemar p
+  flash-choice   jev          vs embedding            n=2000  1%: 220/534 p=0.000  2%: 335/513 p=0.000  5%: 297/383 p=0.001  10%: 239/173 p=0.001

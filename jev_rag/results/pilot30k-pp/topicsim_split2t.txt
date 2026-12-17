@@ -1,0 +1,39 @@
+pilot30k-pp split2t: 14 split categories, 14 with logged calls, 14 with proposals
+
+split2t                  leaves  249, sizes 6/124/2299, memberships per page 1.62; largest child keeps 53% of its parent (median 50%, over half in 6/14)
+split2t_topics           leaves  291, sizes 6/95/2560, memberships per page 1.57; largest child keeps 43% of its parent (median 41%, over half in 4/14)
+  per split: proposed -> kept children, None share at the first step, largest child
+    [11]        15 ->  13, None   8%, largest  56%
+    [14]        11 ->  11, None  82%, largest  39%
+    [33]         9 ->   9, None  14%, largest  25%
+    [40]         8 ->   8, None  18%, largest  41%
+    [61]        11 ->  11, None  28%, largest  26%
+    [65]        13 ->  13, None   8%, largest  39%
+    [84]         8 ->   8, None   7%, largest  58%
+    [96]        18 ->  17, None  24%, largest  37%
+    [100]        8 ->   7, None   8%, largest  61%
+    [114]       29 ->  18, None  24%, largest  63%
+    [117]       16 ->  14, None  66%, largest  35%
+    [121]        7 ->   7, None  29%, largest  48%
+    [128]        8 ->   8, None  12%, largest  43%
+    [139]       16 ->  16, None  14%, largest  28%
+split2t_topics_single    leaves  291, sizes 5/79/2280, memberships per page 1.37; largest child keeps 36% of its parent (median 36%, over half in 3/14)
+split2t_topics_exemplars leaves  291, sizes 6/95/2560, memberships per page 1.57; largest child keeps 43% of its parent (median 41%, over half in 4/14)
+split2t_topics_other     leaves  295, sizes 6/91/1843, memberships per page 1.54; largest child keeps 46% of its parent (median 39%, over half in 5/14)
+  per split: proposed -> kept children, None share at the first step, largest child, Other's share (own pages)
+    [11]        15 ->  13, None   8%, largest  55%, Other   8%
+    [14]        11 ->  10, None  82%, largest  84%, Other  82%
+    [33]         9 ->  10, None  14%, largest  22%, Other  14%
+    [40]         8 ->   9, None  18%, largest  37%, Other  18%
+    [61]        11 ->  12, None  28%, largest  39%, Other  28%
+    [65]        13 ->  14, None   8%, largest  38%, Other   8%
+    [84]         8 ->   8, None   7%, largest  54%, Other   8%
+    [96]        18 ->  17, None  24%, largest  32%, Other  25%
+    [100]        8 ->   8, None   8%, largest  59%, Other   8%
+    [114]       29 ->  17, None  24%, largest  45%, Other  25%
+    [117]       16 ->  13, None  66%, largest  75%, Other  66%
+    [121]        7 ->   8, None  29%, largest  38%, Other  29%
+    [128]        8 ->   9, None  12%, largest  39%, Other  12%
+    [139]       16 ->  16, None  14%, largest  26%, Other  14%
+
+route each with: sbatch slurm/route-flash.sub --run pilot30k-pp --tree jev_<name> (and route-e5.sub)

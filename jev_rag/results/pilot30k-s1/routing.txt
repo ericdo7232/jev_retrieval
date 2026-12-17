@@ -1,0 +1,25 @@
+# scripts/route.py --run pilot30k-s1 --table (2026-12-15 23:14)
+
+recall@k (share of pages kept by the top k categories), pilot30k-s1, routing:
+router         tree                       n  cats            @1            @3            @5           @10  med rank
+flash-choice   embedding               2000   125  38.1 ( 1.3%)  62.4 ( 3.5%)  72.2 ( 5.5%)  82.2 (10.4%)       2.0
+flash-choice   embedding_splitf6_matched  2000  1628  28.8 ( 0.2%)  44.4 ( 0.5%)  52.8 ( 0.8%)  62.0 ( 1.4%)       5.0
+flash-choice   jev                     2000   125  55.5 ( 3.3%)  78.7 ( 7.3%)  86.4 (10.7%)  92.0 (18.3%)       1.0
+flash-choice   jev_splitf6             2000  1633  33.4 ( 0.3%)  50.9 ( 0.8%)  58.9 ( 1.2%)  69.3 ( 2.1%)       3.0
+
+paired (same questions, same router): first tree only / second tree only, McNemar p
+  flash-choice   jev          vs embedding            n=2000  @1: 603/254 p=0.000  @3: 485/159 p=0.000  @5: 395/112 p=0.000  @10: 285/89 p=0.000
+  flash-choice   jev_splitf6  vs embedding_splitf6_matched n=2000  @1: 409/317 p=0.001  @3: 458/327 p=0.000  @5: 451/330 p=0.000  @10: 427/280 p=0.000
+  flash-choice   jev_splitf6  vs jev                  n=2000  @1: 32/475 p=0.000  @3: 20/576 p=0.000  @5: 9/559 p=0.000  @10: 3/458 p=0.000
+
+recall at an equal share of pages read (categories read in score order; the gold page's category counts half its new pages):
+router         tree                      1% pages    2% pages    5% pages   10% pages  median gold position
+flash-choice   embedding                     34.7        49.6        70.0        81.2                 2.03%
+flash-choice   embedding_splitf6_matched        56.1        67.2        77.7        83.0                 0.68%
+flash-choice   jev                           22.6        38.9        70.6        82.8                 2.99%
+flash-choice   jev_splitf6                   54.9        68.0        78.7        84.0                 0.74%
+
+paired at equal pages read: first tree only / second tree only, McNemar p
+  flash-choice   jev          vs embedding            n=2000  1%: 226/469 p=0.000  2%: 294/508 p=0.000  5%: 330/317 p=0.637  10%: 237/206 p=0.154
+  flash-choice   jev_splitf6  vs embedding_splitf6_matched n=2000  1%: 377/403 p=0.371  2%: 345/331 p=0.617  5%: 282/262 p=0.415  10%: 226/207 p=0.387
+  flash-choice   jev_splitf6  vs jev                  n=2000  1%: 672/26 p=0.000  2%: 616/35 p=0.000  5%: 276/114 p=0.000  10%: 129/105 p=0.133
