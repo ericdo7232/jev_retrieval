@@ -1,2 +1,3 @@
 splitf6: 226 splits, 7.1 children each; largest child keeps 62% of its parent on average (median 63%), over half in 161; largest child keeps the parent's pivot in 134
 splitf10: 206 splits, 9.7 children each; largest child keeps 58% of its parent on average (median 57%), over half in 122; largest child keeps the parent's pivot in 118
+splitf6pc: 151 splits, 4.1 children each; largest child keeps 84% of its parent on average (median 89%), over half in 146; largest child keeps the parent's pivot in 118

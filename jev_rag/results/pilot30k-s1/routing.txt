@@ -1,4 +1,4 @@
-# scripts/route.py --run pilot30k-s1 --table (2026-12-15 23:14)
+# scripts/route.py --run pilot30k-s1 --table (2026-12-21 13:50)
 
 recall@k (share of pages kept by the top k categories), pilot30k-s1, routing:
 router         tree                       n  cats            @1            @3            @5           @10  med rank

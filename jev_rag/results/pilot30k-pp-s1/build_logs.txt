@@ -1,0 +1,41 @@
+== logs/jev-build-flash-25064.out
+  seed round 4: 100 pivots; P(None) mean 0.081, median 0.026, p90 0.257, None on top 11.3%; picked pages' P(None) 0.354; corr with 1 - top 0.69
+  seed round 5: 120 pivots; P(None) mean 0.072, median 0.016, p90 0.224, None on top 10.7%; picked pages' P(None) 0.334; corr with 1 - top 0.65
+  seed round 6: 140 pivots; P(None) mean 0.058, median 0.011, p90 0.198, None on top 8.8%; picked pages' P(None) 0.181; corr with 1 - top 0.65
+  seed round 7: 160 pivots; P(None) mean 0.055, median 0.011, p90 0.174, None on top 10.0%; picked pages' P(None) 0.252; corr with 1 - top 0.60
+  seed round 8: 180 pivots; P(None) mean 0.044, median 0.008, p90 0.125, None on top 6.3%; picked pages' P(None) 0.195; corr with 1 - top 0.55
+  seed round 9: 200 pivots; P(None) mean 0.029, median 0.005, p90 0.073, None on top 5.0%; picked pages' P(None) 0.171; corr with 1 - top 0.48
+  refine round 0: 131 categories, moved None, dropped 0, pivots changed 0, sizes 4/133/3231, 10 largest hold 39.5% of memberships
+  final cleanup pass 1: dropped 1 categories under 5 pages, 130 left, 0 still under
+
+done in 389.8 min: 103414 questions, 117.2M tokens
+clusters after assign 197, after merge 137, categories 130 (dropped 6 small)
+category sizes min/median/max 7/132/3132, memberships per page 1.32, flagged 765
+  merge round 1: 197 clusters, 34 candidate pairs, 23 merged
+  merge round 2: 174 clusters, 26 candidate pairs, 13 merged
+  merge round 3: 161 clusters, 12 candidate pairs, 4 merged
+  merge round 4: 157 clusters, 7 candidate pairs, 4 merged
+  merge round 5: 153 clusters, 7 candidate pairs, 5 merged
+  merge round 6: 148 clusters, 7 candidate pairs, 3 merged
+  merge round 7: 145 clusters, 6 candidate pairs, 1 merged
+  merge round 8: 144 clusters, 2 candidate pairs, 2 merged
+  merge round 9: 142 clusters, 5 candidate pairs, 1 merged
+  merge round 10: 141 clusters, 1 candidate pairs, 1 merged
+  merge round 11: 140 clusters, 2 candidate pairs, 2 merged
+  merge round 12: 138 clusters, 2 candidate pairs, 1 merged
+  merge round 13: 137 clusters, 1 candidate pairs, 0 merged
+  refine round 0: 131 categories, moved None, pivots changed 0, sizes 4/133/3231, 10 largest hold 39.5%
+
+sample categories:
+  [3132] Category:Songs written by Michael Jackson. The following 110 pages are in this category, out of 110 total. Also: Janet Jackson; At Last...The Duets Al
+  [1946] Category:Films based on the Odyssey. The following 9 pages are in this category, out of 9 total. Also: Film; Film noir; List of Pixar films; Dad's Arm
+  [1750] Superhero. A superhero (sometimes rendered super-hero or super hero) is a type of heroic stock character who possesses supernatural or superhuman powe
+  [1235] Ice hockey. Ice hockey is a contact team sport played on ice, usually in a rink, in which two teams of skaters use their sticks to shoot a vulcanized 
+  [1199] History of the United States. The history of the United States began with the settlement of Indigenous people before 10,000 BC. Also: History of the A
+  [1194] Chemistry. Chemistry is the scientific discipline involved with compounds composed of atoms, i.e. elements, and molecules, i.e. combinations of atoms:
+  [1168] Moby-Dick. Moby-Dick; or, The Whale is a 1851 novel by American writer Herman Melville, sailor Ishmael's account of the obsessive quest for vengeance 
+  [1134] List of Supernatural characters. Supernatural is an American television drama series created by writer and producer Eric Kripke, and was initially bro
+  [1068] List of board games. This is a list of board games. Also: History of games; Craps; Lottery; Super High Roller Bowl
+  [1027] Popular music. Popular music is music with wide appeal that is typically distributed to large audiences through the music industry. Also: Elements of 
+
+wrote /home/ed547/scratch/jev_rag/runs/pilot30k-pp-s1

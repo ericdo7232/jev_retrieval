@@ -1,1 +1,1 @@
-split2r: 16 splits, 28.8 children each; largest child keeps 36% of its parent on average (median 26%), over half in 4; largest child keeps the parent's pivot in 6
+splitf6: 242 splits, 7.0 children each; largest child keeps 64% of its parent on average (median 65%), over half in 175; largest child keeps the parent's pivot in 130

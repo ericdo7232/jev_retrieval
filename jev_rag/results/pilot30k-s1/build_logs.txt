@@ -1,0 +1,39 @@
+== logs/jev-build-flash-24883.out
+Node lil-compute-04.tech.cornell.edu
+NVIDIA RTX A6000, 49140 MiB, 580.159.03
+Triton tools: /home/ed547/scratch/decision_models/pplx/.venv/lib/python3.12/site-packages/triton/backends/nvidia/bin not executable here (-rw-r--r--, mount: exec)
+Triton tools: using copies in /tmp/triton-bin-24883
+Loading weights:   0%|          | 0/723 [00:00<?, ?it/s]Loading weights:  88%|████████▊ | 635/723 [00:00<00:00, 6292.34it/s]Loading weights: 100%|██████████| 723/723 [00:00<00:00, 6024.10it/s]
+loaded decider in 227 s: {'name': 'pplx-decider-flash-v1.3', 'mode': 'fast', 'fp8': False, 'readout': 'fp32', 'fp8_kernel': None, 'devices': ['cuda:0']}
+run pilot30k-s1: 30000 pages, r = 200, merge test members, tau 0.75
+  refine round 0: 126 categories, moved None, dropped 0, pivots changed 0, sizes 3/194/2644, 10 largest hold 36.5% of memberships
+  final cleanup pass 1: dropped 1 categories under 5 pages, 125 left, 0 still under
+
+done in 331.1 min: 93896 questions, 107.7M tokens
+clusters after assign 198, after merge 134, categories 125 (dropped 8 small)
+category sizes min/median/max 6/189/2882, memberships per page 1.37, flagged 435
+  merge round 1: 198 clusters, 28 candidate pairs, 17 merged
+  merge round 2: 181 clusters, 18 candidate pairs, 10 merged
+  merge round 3: 171 clusters, 16 candidate pairs, 9 merged
+  merge round 4: 162 clusters, 9 candidate pairs, 8 merged
+  merge round 5: 154 clusters, 6 candidate pairs, 6 merged
+  merge round 6: 148 clusters, 10 candidate pairs, 5 merged
+  merge round 7: 143 clusters, 5 candidate pairs, 3 merged
+  merge round 8: 140 clusters, 6 candidate pairs, 3 merged
+  merge round 9: 137 clusters, 4 candidate pairs, 3 merged
+  merge round 10: 134 clusters, 3 candidate pairs, 0 merged
+  refine round 0: 126 categories, moved None, pivots changed 0, sizes 3/194/2644, 10 largest hold 36.5%
+
+sample categories:
+  [2882] Actor. An actor (often actress for females; see terminology) is a person who portrays a character in a performance. Also: Leading actor; Christopher L
+  [2880] Category:Songs written by Michael Jackson. The following 110 pages are in this category, out of 110 total. Also: Hound Dog (song); Sing (disambiguatio
+  [1945] List of films about Anne Frank. This is a list of biographical films of Anne Frank, and film adaptations of her diaries. Also: List of Tamil films of 
+  [1470] Earth science. Earth science or geoscience is a widely embraced term for the fields of science related to the planet Earth. Also: Viaduct; Pentagonal 
+  [1370] Football. Football is a family of team sports that involve, to varying degrees, kicking a ball with a foot to score a goal. Also: San Francisco 49ers;
+  [1208] Grey's Anatomy. Grey's Anatomy is an American medical drama television series that premiered on March 27, 2005, on American Broadcasting Company (ABC)
+  [1200] Mode of transport. Mode of transport is a term used to distinguish substantially different means of conveyance. Also: Projectile; Dogleg; List of equi
+  [1181] The arts. The arts refers to the theory and physical expression of creativity found in human societies and cultures. Also: Work of art; Art museum; Th
+  [1172] Chemistry. Chemistry is the scientific discipline involved with compounds composed of atoms, i.e. elements, and molecules, i.e. combinations of atoms:
+  [1085] Timeline of United States history. This is a timeline of United States history, comprising important legal and territorial changes as well as politica
+
+wrote /home/ed547/scratch/jev_rag/runs/pilot30k-s1

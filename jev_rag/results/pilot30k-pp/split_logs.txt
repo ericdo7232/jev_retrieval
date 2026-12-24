@@ -1,3 +1,44 @@
+== logs/jev-split-flash-342483.out
+  not split: [133, 2] (318 pages, did not shrink)
+  not split: [116, 5, 5, 4] (300 pages, did not shrink)
+  not split: [30, 1] (301 pages, did not shrink)
+  not split: [121, 4, 4, 7] (287 pages, did not shrink)
+  not split: [123, 0] (309 pages, did not shrink)
+  not split: [33, 7, 0] (302 pages, did not shrink)
+  not split: [68, 0] (288 pages, did not shrink)
+  not split: [54, 0, 0] (294 pages, did not shrink)
+  not split: [97, 1] (288 pages, did not shrink)
+  not split: [131, 0, 2, 0, 4, 3] (273 pages, did not shrink)
+  not split: [33, 0, 1] (274 pages, did not shrink)
+  not split: [28, 3, 0] (289 pages, did not shrink)
+  not split: [18, 2, 0] (253 pages, did not shrink)
+  not split: [8, 2, 0] (247 pages, did not shrink)
+  not split: [128, 3, 1, 2] (247 pages, did not shrink)
+  not split: [29, 4, 1] (261 pages, did not shrink)
+  not split: [15, 0] (247 pages, did not shrink)
+  not split: [138, 3, 1, 2] (252 pages, did not shrink)
+  not split: [61, 5, 1] (255 pages, did not shrink)
+  not split: [84, 3, 3, 0, 2] (239 pages, did not shrink)
+  not split: [79, 5, 1] (249 pages, did not shrink)
+  not split: [126, 0] (246 pages, did not shrink)
+  not split: [90, 1] (211 pages, did not shrink)
+  not split: [61, 8, 4, 1] (221 pages, did not shrink)
+  not split: [114, 2, 0, 0] (203 pages, did not shrink)
+  not split: [84, 2, 0, 1] (210 pages, did not shrink)
+  not split: [128, 3, 5, 3, 5, 0] (199 pages, did not shrink)
+  not split: [87, 3] (191 pages, did not shrink)
+  not split: [138, 2, 0] (199 pages, did not shrink)
+  not split: [137, 0] (195 pages, did not shrink)
+  not split: [138, 0, 1] (183 pages, did not shrink)
+  not split: [37, 0] (190 pages, did not shrink)
+  not split: [61, 8, 2, 1, 1, 0] (167 pages, did not shrink)
+  not split: [11, 3, 2] (164 pages, did not shrink)
+  not split: [53, 3, 4, 3, 0] (172 pages, did not shrink)
+  not split: [141, 1] (162 pages, did not shrink)
+
+jev split: split 151 categories (> 160 pages) -> 619 leaves, depth 6, sizes 5/35/2270 (mean 91.1)
+splitf6pc: 151 splits, 4.1 children each; largest child keeps 84% of its parent on average (median 89%), over half in 146; largest child keeps the parent's pivot in 118
+done in 79.6 min; wrote /home/ed547/scratch/jev_rag/runs/pilot30k-pp/tree_splitf6pc.json
 == logs/jev-split-flash-23499.out
   final cleanup pass 1: dropped 4 categories under 5 pages, 9 left, 1 still under
   final cleanup pass 2: dropped 1 categories under 5 pages, 8 left, 0 still under
@@ -80,35 +121,3 @@ done in 191.9 min; wrote /home/ed547/scratch/jev_rag/runs/pilot30k-pp/tree_split
 jev split: split 226 categories (> 160 pages) -> 1522 leaves, depth 6, sizes 3/27/1803 (mean 47.6)
 splitf6: 226 splits, 7.1 children each; largest child keeps 62% of its parent on average (median 63%), over half in 161; largest child keeps the parent's pivot in 134
 done in 139.2 min; wrote /home/ed547/scratch/jev_rag/runs/pilot30k-pp/tree_splitf6.json
-== logs/jev-split-flash-990469.out
-Node lil-compute-04.tech.cornell.edu
-NVIDIA RTX A6000, 49140 MiB, 580.159.03
-Triton tools: /home/ed547/scratch/decision_models/pplx/.venv/lib/python3.12/site-packages/triton/backends/nvidia/bin not executable here (-rw-r--r--, mount: exec)
-Triton tools: using copies in /tmp/triton-bin-990469
-proposals_split2t2.json: subcategories for 5 of 6 leaves
-Loading weights:   0%|          | 0/723 [00:00<?, ?it/s]Loading weights: 100%|██████████| 723/723 [00:00<00:00, 8577.07it/s]
-loaded decider in 148 s: {'name': 'pplx-decider-flash-v1.3', 'mode': 'fast', 'fp8': False, 'readout': 'fp32', 'fp8_kernel': None, 'devices': ['cuda:0']}
-from tree_split2t.json; max_leaf 702, max depth 6; child r = members / 50, merge floor = r * 0.5
-6 leaves larger than 702 pages; splitting down to 6 levels
-  assign to 17 proposed subcategories: 3 used, None for 99% of pages, sizes [1, 1, 9]
-  refine round 0: 1 categories, moved None, dropped 0, pivots changed 0, sizes 1683/1683/1683, 10 largest hold 100.0% of memberships
-  [1] depth 2 [114, 9]: 1683 pages, 17 proposed subcategories -> 1 children, sizes 1683/1683/1683 (largest child 100% of the parent): List of cover versions of Led Zeppelin songs. Led Zeppelin were an English rock 
-  assign to 9 proposed subcategories: 9 used, None for 45% of pages, sizes [16, 16, 35, 39, 47, 51, 57, 74, 168]
-  refine round 0: 6 categories, moved None, dropped 0, pivots changed 0, sizes 41/118/684, 10 largest hold 100.0% of memberships
-  [2] depth 2 [117, 4]: 910 pages, 9 proposed subcategories -> 6 children, sizes 41/139/684 (largest child 75% of the parent): The Little Mermaid (1989 film). The Little Mermaid is a 1989 American animated m
-  assign to 9 proposed subcategories: 9 used, None for 53% of pages, sizes [1, 15, 20, 28, 42, 42, 63, 76, 131]
-  refine round 0: 3 categories, moved None, dropped 0, pivots changed 0, sizes 198/365/760, 10 largest hold 100.0% of memberships
-  [3] depth 2 [117, 7]: 896 pages, 9 proposed subcategories -> 3 children, sizes 198/365/760 (largest child 85% of the parent): List of animated feature films of 2017. A list of animated feature films that wi
-  assign to 8 proposed subcategories: 7 used, None for 68% of pages, sizes [3, 9, 26, 31, 31, 35, 104]
-  refine round 0: 5 categories, moved None, dropped 0, pivots changed 0, sizes 49/195/419, 10 largest hold 100.0% of memberships
-  [4] depth 2 [33, 5]: 755 pages, 8 proposed subcategories -> 5 children, sizes 49/195/419 (largest child 55% of the parent): Writer. A writer is a person who uses written words in various styles and techni
-  assign to 7 proposed subcategories: 7 used, None for 25% of pages, sizes [4, 16, 24, 32, 46, 108, 312]
-  refine round 0: 5 categories, moved None, dropped 0, pivots changed 0, sizes 14/98/393, 10 largest hold 100.0% of memberships
-  [5] depth 2 [11, 7]: 723 pages, 7 proposed subcategories -> 5 children, sizes 14/98/393 (largest child 54% of the parent): Performing arts. Performing arts are a form of art in which artists use their vo
-  not split: [114, 13] (2299 pages, no proposal)
-  not split: [114, 9, 0] (1683 pages, did not shrink)
-  not split: [117, 7, 2] (760 pages, no proposal)
-
-jev split: split 19 categories (> 702 pages) -> 264 leaves, depth 3, sizes 6/125/2299 (mean 188.9)
-split2t2: 19 splits, 7.3 children each; largest child keeps 59% of its parent on average (median 54%), over half in 11; largest child keeps the parent's pivot in 3
-done in 4.5 min; wrote /home/ed547/scratch/jev_rag/runs/pilot30k-pp/tree_split2t2.json

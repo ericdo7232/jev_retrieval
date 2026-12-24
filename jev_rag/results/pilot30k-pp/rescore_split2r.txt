@@ -1,0 +1,37 @@
+# rescore_variants.py --run pilot30k-pp --source split2r --scores jev_split2r --router flash-choice --baseline embedding_split2r_matched embedding_split2r_matched_root100
+# variants reuse jev_split2r__flash-choice.json's leaf scores (same nodes and labels); gold leaves from each variant's members
+
+recall at an equal share of pages read, 2000 questions common to all
+
+tree                               leaves mem/page largest       1%       2%       5%      10%  note
+jev_split2r                           610     1.66     702     45.6     59.5     72.7     80.0  as routed
+jev_split2r~hub                       610     1.78     696     46.6     60.7     74.0     81.2  
+jev_split2r~merged                    610     1.96     839     45.6     59.4     73.6     81.2  
+jev_split2r~sample0                   610     1.91     745     45.7     59.3     73.2     80.6  
+jev_split2r~sample1                   610     1.90     750     45.6     59.2     73.0     80.5  
+jev_split2r~sample2                   610     1.90     740     45.6     59.0     73.1     80.3  
+jev_split2r~single                    610     1.37     696     44.9     58.4     70.9     78.1  
+embedding_split2r_matched             610     1.66     187     46.9     59.2     71.8     79.3  own routing
+embedding_split2r_matched_root100     608     1.66     201     49.4     63.6     77.5     84.9  own routing
+
+paired at equal pages read: first only / second only, McNemar p
+  jev_split2r~hub                vs jev_split2r                        1%: 46/28 p=0.047  2%: 52/28 p=0.010  5%: 49/23 p=0.003  10%: 45/20 p=0.003
+  jev_split2r~merged             vs jev_split2r                        1%: 13/15 p=0.851  2%: 20/22 p=0.878  5%: 29/12 p=0.012  10%: 34/9 p=0.000
+  jev_split2r~sample0            vs jev_split2r                        1%: 12/11 p=1.000  2%: 11/15 p=0.557  5%: 15/6 p=0.078  10%: 20/8 p=0.036
+  jev_split2r~sample1            vs jev_split2r                        1%: 5/6 p=1.000  2%: 9/14 p=0.405  5%: 14/9 p=0.405  10%: 17/8 p=0.108
+  jev_split2r~sample2            vs jev_split2r                        1%: 9/9 p=1.000  2%: 7/17 p=0.064  5%: 15/7 p=0.134  10%: 14/7 p=0.189
+  jev_split2r~single             vs jev_split2r                        1%: 21/36 p=0.063  2%: 20/42 p=0.007  5%: 10/47 p=0.000  10%: 8/45 p=0.000
+  jev_split2r                    vs embedding_split2r_matched          1%: 383/408 p=0.393  2%: 372/366 p=0.854  5%: 322/303 p=0.472  10%: 266/252 p=0.568
+  jev_split2r                    vs embedding_split2r_matched_root100  1%: 374/449 p=0.010  2%: 337/419 p=0.003  5%: 254/350 p=0.000  10%: 189/287 p=0.000
+  jev_split2r~hub                vs embedding_split2r_matched          1%: 393/400 p=0.831  2%: 377/347 p=0.281  5%: 332/287 p=0.077  10%: 272/233 p=0.091
+  jev_split2r~hub                vs embedding_split2r_matched_root100  1%: 386/443 p=0.052  2%: 342/400 p=0.036  5%: 262/332 p=0.005  10%: 194/267 p=0.001
+  jev_split2r~merged             vs embedding_split2r_matched          1%: 381/408 p=0.355  2%: 369/365 p=0.912  5%: 328/292 p=0.160  10%: 274/235 p=0.092
+  jev_split2r~merged             vs embedding_split2r_matched_root100  1%: 370/447 p=0.008  2%: 330/414 p=0.002  5%: 258/337 p=0.001  10%: 191/264 p=0.001
+  jev_split2r~sample0            vs embedding_split2r_matched          1%: 389/413 p=0.417  2%: 367/365 p=0.971  5%: 322/294 p=0.277  10%: 266/240 p=0.266
+  jev_split2r~sample0            vs embedding_split2r_matched_root100  1%: 375/449 p=0.011  2%: 334/420 p=0.002  5%: 261/348 p=0.000  10%: 193/279 p=0.000
+  jev_split2r~sample1            vs embedding_split2r_matched          1%: 384/410 p=0.375  2%: 366/365 p=1.000  5%: 320/296 p=0.354  10%: 266/243 p=0.329
+  jev_split2r~sample1            vs embedding_split2r_matched_root100  1%: 374/450 p=0.009  2%: 331/418 p=0.002  5%: 255/346 p=0.000  10%: 191/280 p=0.000
+  jev_split2r~sample2            vs embedding_split2r_matched          1%: 384/409 p=0.394  2%: 364/368 p=0.912  5%: 325/298 p=0.298  10%: 267/246 p=0.377
+  jev_split2r~sample2            vs embedding_split2r_matched_root100  1%: 375/450 p=0.010  2%: 330/422 p=0.001  5%: 258/346 p=0.000  10%: 191/282 p=0.000
+  jev_split2r~single             vs embedding_split2r_matched          1%: 381/421 p=0.168  2%: 367/383 p=0.584  5%: 317/335 p=0.506  10%: 263/286 p=0.348
+  jev_split2r~single             vs embedding_split2r_matched_root100  1%: 373/463 p=0.002  2%: 329/433 p=0.000  5%: 250/383 p=0.000  10%: 185/320 p=0.000

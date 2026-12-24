@@ -1,0 +1,1 @@
+splitf6: 214 splits, 7.1 children each; largest child keeps 62% of its parent on average (median 62%), over half in 150; largest child keeps the parent's pivot in 106
