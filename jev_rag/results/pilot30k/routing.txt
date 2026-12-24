@@ -1,4 +1,4 @@
-# scripts/route.py --run pilot30k --table (2026-12-21 13:49)
+# scripts/route.py --run pilot30k --table (2026-12-23 22:45)
 
 recall@k (share of pages kept by the top k categories), pilot30k, routing:
 router         tree                       n  cats            @1            @3            @5           @10  med rank
@@ -11,8 +11,10 @@ e5-label       embedding_split2r_matched  2000   560  30.2 ( 0.3%)  48.9 ( 0.8%)
 e5-label       jev                     2000   115  18.4 ( 0.8%)  34.4 ( 2.5%)  43.2 ( 4.1%)  60.2 ( 8.2%)       7.0
 e5-label       jev_split2r             2000   560  18.1 ( 0.3%)  30.4 ( 0.8%)  38.1 ( 1.2%)  49.5 ( 2.3%)      11.0
 flash-choice   embedding               2000   115  40.6 ( 1.3%)  64.5 ( 3.7%)  73.6 ( 5.9%)  83.7 (11.2%)       2.0
+flash-choice   embedding_root100       2000   100  42.1 ( 1.6%)  65.8 ( 4.2%)  76.5 ( 6.7%)  86.7 (12.7%)       2.0
 flash-choice   embedding_split2r_matched  2000   560  27.0 ( 0.3%)  46.1 ( 0.9%)  54.3 ( 1.4%)  66.0 ( 2.7%)       4.0
 flash-choice   embedding_splitf6_matched  2000  1552  29.1 ( 0.2%)  45.8 ( 0.6%)  53.6 ( 0.9%)  62.7 ( 1.5%)       4.0
+flash-choice   embedding_splitf6_matched_root100  2000  1567  30.3 ( 0.2%)  46.7 ( 0.6%)  54.8 ( 0.9%)  64.9 ( 1.6%)       4.0
 flash-choice   jev                     2000   115  53.1 ( 3.0%)  77.8 ( 6.9%)  85.4 (10.0%)  91.6 (16.7%)       1.0
 flash-choice   jev_split2r             2000   560  39.1 ( 1.0%)  60.0 ( 2.4%)  66.8 ( 3.6%)  74.6 ( 6.5%)       2.0
 flash-choice   jev_splitf6             2000  1563  32.8 ( 0.4%)  51.3 ( 1.0%)  58.4 ( 1.5%)  65.8 ( 2.5%)       3.0
@@ -28,6 +30,7 @@ paired (same questions, same router): first tree only / second tree only, McNema
   e5-label       jev_split2r  vs jev                  n=2000  @1: 181/189 p=0.716  @3: 252/332 p=0.001  @5: 271/374 p=0.000  @10: 234/448 p=0.000
   flash-choice   jev_split2r  vs jev                  n=2000  @1: 13/294 p=0.000  @3: 15/371 p=0.000  @5: 15/386 p=0.000  @10: 5/345 p=0.000
   flash-choice   jev_splitf6  vs embedding_splitf6_matched n=2000  @1: 393/321 p=0.008  @3: 458/346 p=0.000  @5: 438/342 p=0.001  @10: 392/332 p=0.028
+  flash-choice   jev_splitf6  vs embedding_splitf6_matched_root100 n=2000  @1: 398/349 p=0.079  @3: 461/368 p=0.001  @5: 429/357 p=0.011  @10: 360/343 p=0.546
   flash-choice   jev_splitf6  vs jev                  n=2000  @1: 41/449 p=0.000  @3: 18/547 p=0.000  @5: 8/547 p=0.000  @10: 2/519 p=0.000
   flash-choice   jev_splitf6  vs jev_split2r          n=2000  @1: 84/211 p=0.000  @3: 87/260 p=0.000  @5: 83/251 p=0.000  @10: 85/262 p=0.000
 
@@ -42,8 +45,10 @@ e5-label       embedding_split2r_matched        52.3        64.0        79.3    
 e5-label       jev                           15.3        26.1        45.8        64.6                 5.68%
 e5-label       jev_split2r                   32.0        46.9        65.0        77.0                 2.31%
 flash-choice   embedding                     34.5        52.3        69.4        82.1                 1.88%
+flash-choice   embedding_root100             32.6        47.6        70.2        83.4                 2.06%
 flash-choice   embedding_split2r_matched        48.4        60.5        74.9        83.1                 1.10%
 flash-choice   embedding_splitf6_matched        56.6        67.2        78.0        84.2                 0.70%
+flash-choice   embedding_splitf6_matched_root100        56.7        69.0        79.8        86.2                 0.67%
 flash-choice   jev                           21.4        37.2        68.1        83.5                 2.89%
 flash-choice   jev_split2r                   39.6        55.0        71.5        80.3                 1.33%
 flash-choice   jev_splitf6                   51.8        62.1        73.6        80.0                 0.90%
@@ -59,5 +64,6 @@ paired at equal pages read: first tree only / second tree only, McNemar p
   e5-label       jev_split2r  vs jev                  n=2000  1%: 420/86 p=0.000  2%: 501/84 p=0.000  5%: 497/113 p=0.000  10%: 398/152 p=0.000
   flash-choice   jev_split2r  vs jev                  n=2000  1%: 363/0 p=0.000  2%: 370/14 p=0.000  5%: 217/150 p=0.001  10%: 124/188 p=0.000
   flash-choice   jev_splitf6  vs embedding_splitf6_matched n=2000  1%: 344/440 p=0.001  2%: 306/410 p=0.000  5%: 260/348 p=0.000  10%: 205/288 p=0.000
+  flash-choice   jev_splitf6  vs embedding_splitf6_matched_root100 n=2000  1%: 344/442 p=0.001  2%: 293/431 p=0.000  5%: 232/355 p=0.000  10%: 175/300 p=0.000
   flash-choice   jev_splitf6  vs jev                  n=2000  1%: 621/14 p=0.000  2%: 515/19 p=0.000  5%: 251/141 p=0.000  10%: 102/173 p=0.000
   flash-choice   jev_splitf6  vs jev_split2r          n=2000  1%: 360/116 p=0.000  2%: 250/110 p=0.000  5%: 174/131 p=0.016  10%: 140/147 p=0.723

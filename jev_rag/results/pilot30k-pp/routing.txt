@@ -1,4 +1,4 @@
-# scripts/route.py --run pilot30k-pp --table (2026-12-21 21:12)
+# scripts/route.py --run pilot30k-pp --table (2026-12-23 23:07)
 
 recall@k (share of pages kept by the top k categories), pilot30k-pp, routing:
 router         tree                       n  cats            @1            @3            @5           @10  med rank
@@ -25,7 +25,19 @@ e5-centroid    jev_split2rc            2000   659  38.0 ( 0.5%)  60.1 ( 1.5%)  6
 e5-centroid    jev_split2t             2000   249  42.1 ( 1.2%)  68.0 ( 3.1%)  77.0 ( 4.7%)  86.9 ( 8.2%)       2.0
 e5-centroid    jev_split2t2            2000   264  41.9 ( 1.1%)  67.5 ( 2.9%)  75.6 ( 4.4%)  85.9 ( 7.5%)       2.0
 e5-centroid    jev_splitf10            2000  1942  37.3 ( 0.2%)  56.5 ( 0.5%)  64.5 ( 0.8%)  73.0 ( 1.5%)       2.0
+e5-centroid    jev_splitf10_hub        2000  1913  37.7 ( 0.2%)  55.9 ( 0.5%)  63.9 ( 0.9%)  72.3 ( 1.6%)       3.0
+e5-centroid    jev_splitf10_merged     2000  1942  37.0 ( 0.2%)  56.9 ( 0.6%)  65.0 ( 0.9%)  74.0 ( 1.6%)       2.0
+e5-centroid    jev_splitf10_sample0    2000  1942  36.8 ( 0.2%)  55.9 ( 0.6%)  63.3 ( 0.9%)  72.5 ( 1.6%)       2.0
+e5-centroid    jev_splitf10_sample1    2000  1942  38.2 ( 0.2%)  56.0 ( 0.6%)  63.7 ( 0.9%)  72.9 ( 1.6%)       2.5
+e5-centroid    jev_splitf10_sample2    2000  1942  37.6 ( 0.2%)  55.8 ( 0.6%)  63.7 ( 0.9%)  72.5 ( 1.6%)       3.0
+e5-centroid    jev_splitf10_single     2000  1897  37.0 ( 0.2%)  55.3 ( 0.4%)  63.9 ( 0.7%)  73.4 ( 1.4%)       3.0
 e5-centroid    jev_splitf6             2000  1522  38.9 ( 0.3%)  56.5 ( 0.8%)  65.3 ( 1.3%)  75.3 ( 2.4%)       2.0
+e5-centroid    jev_splitf6_hub         2000  1506  37.4 ( 0.3%)  56.6 ( 0.8%)  64.8 ( 1.2%)  74.4 ( 2.1%)       2.0
+e5-centroid    jev_splitf6_merged      2000  1522  38.6 ( 0.3%)  57.1 ( 0.9%)  65.0 ( 1.3%)  74.9 ( 2.4%)       3.0
+e5-centroid    jev_splitf6_sample0     2000  1522  39.0 ( 0.3%)  57.0 ( 0.9%)  64.5 ( 1.3%)  74.7 ( 2.3%)       2.0
+e5-centroid    jev_splitf6_sample1     2000  1522  39.4 ( 0.3%)  57.0 ( 0.8%)  65.5 ( 1.3%)  74.7 ( 2.3%)       2.0
+e5-centroid    jev_splitf6_sample2     2000  1522  38.0 ( 0.3%)  56.6 ( 0.8%)  64.8 ( 1.3%)  74.1 ( 2.3%)       2.0
+e5-centroid    jev_splitf6_single      2000  1499  36.0 ( 0.3%)  56.4 ( 0.8%)  65.2 ( 1.2%)  75.4 ( 2.2%)       3.0
 e5-label       embedding               2000   145  35.2 ( 1.0%)  60.4 ( 2.9%)  70.5 ( 4.7%)  81.2 ( 9.0%)       2.0
 e5-label       embedding_flat_split2r  2000   610  34.7 ( 0.3%)  55.9 ( 0.9%)  64.0 ( 1.4%)  74.2 ( 2.7%)       3.0
 e5-label       embedding_split2r_matched  2000   610  31.2 ( 0.3%)  52.8 ( 0.8%)  60.2 ( 1.3%)  71.1 ( 2.6%)       3.0
@@ -49,9 +61,23 @@ e5-label       jev_split2rc            2000   659  17.8 ( 0.2%)  30.9 ( 0.6%)  3
 e5-label       jev_split2t             2000   249  22.2 ( 0.7%)  41.1 ( 1.9%)  50.4 ( 3.1%)  64.2 ( 5.8%)       5.0
 e5-label       jev_split2t2            2000   264  21.8 ( 0.7%)  40.1 ( 1.9%)  50.4 ( 3.1%)  64.6 ( 6.0%)       5.0
 e5-label       jev_splitf10            2000  1942  22.6 ( 0.1%)  35.7 ( 0.3%)  43.9 ( 0.5%)  53.2 ( 1.0%)       8.0
+e5-label       jev_splitf10_hub        2000  1913  19.8 ( 0.1%)  34.1 ( 0.4%)  42.4 ( 0.6%)  52.9 ( 1.2%)       9.0
+e5-label       jev_splitf10_merged     2000  1942  23.7 ( 0.2%)  37.8 ( 0.4%)  46.5 ( 0.7%)  56.0 ( 1.3%)       7.0
+e5-label       jev_splitf10_sample0    2000  1942  22.9 ( 0.1%)  36.8 ( 0.4%)  45.3 ( 0.7%)  55.0 ( 1.3%)       7.0
+e5-label       jev_splitf10_sample1    2000  1942  23.1 ( 0.1%)  36.9 ( 0.4%)  45.0 ( 0.7%)  55.2 ( 1.3%)       7.0
+e5-label       jev_splitf10_sample2    2000  1942  22.9 ( 0.1%)  36.4 ( 0.4%)  45.0 ( 0.7%)  55.1 ( 1.3%)       7.0
+e5-label       jev_splitf10_single     2000  1897  18.1 ( 0.1%)  29.7 ( 0.2%)  37.2 ( 0.3%)  45.2 ( 0.6%)      15.0
 e5-label       jev_splitf6             2000  1522  21.2 ( 0.1%)  34.3 ( 0.4%)  42.1 ( 0.7%)  52.7 ( 1.3%)       9.0
+e5-label       jev_splitf6_hub         2000  1506  18.4 ( 0.2%)  33.0 ( 0.5%)  40.3 ( 0.8%)  52.1 ( 1.6%)       9.0
+e5-label       jev_splitf6_merged      2000  1522  22.8 ( 0.2%)  37.5 ( 0.6%)  45.6 ( 1.0%)  57.0 ( 1.9%)       7.0
+e5-label       jev_splitf6_sample0     2000  1522  21.6 ( 0.2%)  35.3 ( 0.5%)  43.4 ( 0.9%)  54.9 ( 1.7%)       8.0
+e5-label       jev_splitf6_sample1     2000  1522  22.0 ( 0.2%)  36.0 ( 0.5%)  44.2 ( 0.9%)  55.2 ( 1.7%)       8.0
+e5-label       jev_splitf6_sample2     2000  1522  21.8 ( 0.2%)  35.9 ( 0.5%)  44.1 ( 0.9%)  55.5 ( 1.7%)       8.0
+e5-label       jev_splitf6_single      2000  1499  16.2 ( 0.1%)  27.4 ( 0.2%)  33.8 ( 0.4%)  43.6 ( 0.7%)      18.0
 flash-choice   embedding               2000   145  36.9 ( 1.0%)  58.6 ( 2.8%)  68.3 ( 4.6%)  78.1 ( 9.0%)       2.0
+flash-choice   embedding_e15           2000   145  37.5 ( 1.0%)  57.2 ( 2.9%)  67.2 ( 4.6%)  77.2 ( 9.1%)       2.0
 flash-choice   embedding_root100       2000   100  42.4 ( 1.6%)  66.1 ( 4.3%)  77.0 ( 6.8%)  86.9 (12.8%)       2.0
+flash-choice   embedding_root100_e15   2000   100  42.8 ( 1.6%)  65.7 ( 4.3%)  76.5 ( 6.9%)  85.6 (13.0%)       2.0
 flash-choice   embedding_root25        2000    25  50.1 ( 5.5%)  77.4 (15.2%)  85.8 (23.8%)  94.9 (45.1%)       1.0
 flash-choice   embedding_split2r_matched  2000   610  27.0 ( 0.3%)  43.8 ( 0.8%)  51.9 ( 1.3%)  62.8 ( 2.5%)       5.0
 flash-choice   embedding_split2r_matched_root100  2000   608  29.0 ( 0.3%)  46.6 ( 0.8%)  55.4 ( 1.4%)  67.5 ( 2.6%)       4.0
@@ -59,25 +85,40 @@ flash-choice   embedding_split2r_matched_root25  2000   610  24.7 ( 0.3%)  41.9 
 flash-choice   embedding_split2rc_matched_root100  2000   657  28.1 ( 0.3%)  44.9 ( 0.8%)  54.4 ( 1.2%)  65.8 ( 2.4%)       4.0
 flash-choice   embedding_split2t2_matched_root100  2000   264  33.3 ( 0.7%)  54.6 ( 1.8%)  64.2 ( 2.9%)  76.4 ( 5.5%)       3.0
 flash-choice   embedding_splitf10_matched  2000  1938  29.3 ( 0.2%)  45.2 ( 0.4%)  51.4 ( 0.6%)  59.5 ( 1.2%)       5.0
+flash-choice   embedding_splitf10_matched_e15  2000  1938  33.7 ( 0.2%)  48.8 ( 0.4%)  55.1 ( 0.7%)  63.3 ( 1.2%)       4.0
 flash-choice   embedding_splitf10_matched_root100  2000  1935  30.3 ( 0.2%)  45.9 ( 0.5%)  54.1 ( 0.7%)  63.6 ( 1.3%)       4.0
+flash-choice   embedding_splitf10_matched_root100_e15  2000  1935  37.1 ( 0.2%)  53.1 ( 0.4%)  60.0 ( 0.7%)  68.5 ( 1.3%)       3.0
 flash-choice   embedding_splitf6_matched  2000  1528  28.0 ( 0.2%)  42.7 ( 0.5%)  50.3 ( 0.8%)  58.8 ( 1.4%)       5.0
+flash-choice   embedding_splitf6_matched_e15  2000  1528  32.0 ( 0.2%)  47.1 ( 0.5%)  54.1 ( 0.8%)  63.4 ( 1.4%)       4.0
 flash-choice   embedding_splitf6_matched_root100  2000  1518  28.9 ( 0.2%)  46.5 ( 0.5%)  54.1 ( 0.8%)  63.8 ( 1.5%)       4.0
+flash-choice   embedding_splitf6_matched_root100_e15  2000  1518  35.4 ( 0.2%)  51.9 ( 0.5%)  59.8 ( 0.8%)  68.8 ( 1.5%)       3.0
 flash-choice   embedding_splitf6pc_matched  2000   619  28.1 ( 0.3%)  44.9 ( 0.9%)  52.9 ( 1.4%)  63.7 ( 2.7%)       5.0
 flash-choice   embedding_splitf6pc_matched_root100  2000   619  29.9 ( 0.3%)  48.2 ( 0.9%)  57.1 ( 1.5%)  68.8 ( 2.7%)       4.0
 flash-choice   jev                     2000   145  55.4 ( 3.2%)  77.8 ( 6.8%)  85.7 (10.3%)  91.8 (18.2%)       1.0
+flash-choice   jev_e15                 2000   145  53.6 ( 3.2%)  76.4 ( 6.7%)  82.8 (10.3%)  90.8 (18.2%)       1.0
 flash-choice   jev_split2r             2000   610  41.6 ( 0.8%)  62.5 ( 2.2%)  69.5 ( 3.6%)  75.9 ( 6.7%)       2.0
 flash-choice   jev_split2r_hub         2000   610  41.4 ( 0.8%)  62.5 ( 2.1%)  69.5 ( 3.5%)  76.7 ( 6.6%)       2.0
 flash-choice   jev_split2r_single      2000   610  40.2 ( 0.8%)  60.1 ( 2.1%)  67.0 ( 3.4%)  73.2 ( 6.5%)       2.0
 flash-choice   jev_split2rc            2000   659  40.6 ( 0.8%)  61.2 ( 2.2%)  68.1 ( 3.6%)  75.6 ( 6.7%)       2.0
 flash-choice   jev_split2t2            2000   264  45.2 ( 1.2%)  67.5 ( 3.1%)  76.0 ( 4.7%)  83.7 ( 8.3%)       2.0
 flash-choice   jev_splitf10            2000  1942  33.8 ( 0.3%)  52.6 ( 0.7%)  60.1 ( 1.1%)  67.8 ( 2.0%)       3.0
+flash-choice   jev_splitf10_e15        2000  1942  33.9 ( 0.2%)  53.1 ( 0.6%)  59.8 ( 1.0%)  67.5 ( 1.9%)       3.0
 flash-choice   jev_splitf6             2000  1522  37.6 ( 0.8%)  57.0 ( 1.6%)  64.0 ( 2.2%)  73.2 ( 3.5%)       2.0
+flash-choice   jev_splitf6_e15         2000  1522  35.9 ( 0.7%)  55.0 ( 1.4%)  63.2 ( 2.0%)  72.0 ( 3.3%)       3.0
 flash-choice   jev_splitf6pc           2000   619  38.1 ( 1.3%)  60.0 ( 3.0%)  68.0 ( 4.2%)  76.8 ( 6.8%)       2.0
 
 paired (same questions, same router): first tree only / second tree only, McNemar p
+  flash-choice   embedding_e15 vs embedding            n=2000  @1: 118/107 p=0.505  @3: 100/127 p=0.084  @5: 93/116 p=0.128  @10: 69/87 p=0.173
+  flash-choice   embedding_root100_e15 vs embedding_root100    n=2000  @1: 128/121 p=0.704  @3: 102/110 p=0.631  @5: 82/91 p=0.543  @10: 48/73 p=0.029
+  flash-choice   embedding_splitf10_matched_e15 vs embedding_splitf10_matched n=2000  @1: 176/88 p=0.000  @3: 181/110 p=0.000  @5: 176/101 p=0.000  @10: 176/99 p=0.000
+  flash-choice   embedding_splitf10_matched_root100_e15 vs embedding_splitf10_matched_root100 n=2000  @1: 221/86 p=0.000  @3: 222/77 p=0.000  @5: 211/94 p=0.000  @10: 190/92 p=0.000
+  flash-choice   embedding_splitf6_matched_e15 vs embedding_splitf6_matched n=2000  @1: 173/92 p=0.000  @3: 189/100 p=0.000  @5: 185/109 p=0.000  @10: 175/81 p=0.000
+  flash-choice   embedding_splitf6_matched_root100_e15 vs embedding_splitf6_matched_root100 n=2000  @1: 227/98 p=0.000  @3: 204/96 p=0.000  @5: 201/89 p=0.000  @10: 179/79 p=0.000
   e5-centroid    jev          vs embedding            n=2000  @1: 426/339 p=0.002  @3: 379/233 p=0.000  @5: 328/160 p=0.000  @10: 221/72 p=0.000
   e5-label       jev          vs embedding            n=2000  @1: 213/513 p=0.000  @3: 246/705 p=0.000  @5: 224/713 p=0.000  @10: 187/594 p=0.000
   flash-choice   jev          vs embedding            n=2000  @1: 622/253 p=0.000  @3: 565/182 p=0.000  @5: 478/132 p=0.000  @10: 357/82 p=0.000
+  flash-choice   jev_e15      vs jev                  n=2000  @1: 115/149 p=0.042  @3: 72/98 p=0.055  @5: 37/95 p=0.000  @10: 24/46 p=0.012
+  flash-choice   jev_e15      vs embedding_e15        n=2000  @1: 599/275 p=0.000  @3: 583/199 p=0.000  @5: 465/154 p=0.000  @10: 365/94 p=0.000
   e5-centroid    jev_split2r  vs embedding_split2r_matched n=2000  @1: 343/336 p=0.818  @3: 365/285 p=0.002  @5: 333/228 p=0.000  @10: 267/178 p=0.000
   e5-label       jev_split2r  vs embedding_split2r_matched n=2000  @1: 227/441 p=0.000  @3: 229/626 p=0.000  @5: 221/638 p=0.000  @10: 209/648 p=0.000
   flash-choice   jev_split2r  vs embedding_split2r_matched n=2000  @1: 553/259 p=0.000  @3: 602/228 p=0.000  @5: 561/211 p=0.000  @10: 465/203 p=0.000
@@ -156,6 +197,46 @@ paired (same questions, same router): first tree only / second tree only, McNema
   e5-centroid    jev_splitf10 vs jev_split2r          n=2000  @1: 267/303 p=0.143  @3: 213/298 p=0.000  @5: 155/267 p=0.000  @10: 99/225 p=0.000
   e5-label       jev_splitf10 vs jev_split2r          n=2000  @1: 291/251 p=0.094  @3: 340/286 p=0.034  @5: 381/292 p=0.001  @10: 389/307 p=0.002
   flash-choice   jev_splitf10 vs jev_split2r          n=2000  @1: 97/254 p=0.000  @3: 83/281 p=0.000  @5: 80/268 p=0.000  @10: 68/231 p=0.000
+  flash-choice   jev_splitf10_e15 vs jev_splitf10         n=2000  @1: 141/140 p=1.000  @3: 117/107 p=0.548  @5: 99/104 p=0.779  @10: 90/97 p=0.661
+  flash-choice   jev_splitf10_e15 vs embedding_splitf10_matched_e15 n=2000  @1: 392/389 p=0.943  @3: 453/366 p=0.003  @5: 441/348 p=0.001  @10: 396/314 p=0.002
+  flash-choice   jev_splitf10_e15 vs embedding_splitf10_matched_root100_e15 n=2000  @1: 367/432 p=0.024  @3: 396/397 p=1.000  @5: 373/376 p=0.942  @10: 331/352 p=0.444
+  flash-choice   jev_splitf10_e15 vs jev                  n=2000  @1: 82/512 p=0.000  @3: 55/548 p=0.000  @5: 22/539 p=0.000  @10: 8/496 p=0.000
+  e5-centroid    jev_splitf10_hub vs jev                  n=2000  @1: 265/496 p=0.000  @3: 138/510 p=0.000  @5: 71/481 p=0.000  @10: 35/461 p=0.000
+  e5-label       jev_splitf10_hub vs jev                  n=2000  @1: 265/275 p=0.699  @3: 331/397 p=0.016  @5: 348/423 p=0.008  @10: 315/474 p=0.000
+  e5-centroid    jev_splitf10_hub vs jev_splitf10         n=2000  @1: 172/164 p=0.703  @3: 155/167 p=0.540  @5: 133/146 p=0.473  @10: 102/117 p=0.344
+  e5-label       jev_splitf10_hub vs jev_splitf10         n=2000  @1: 40/96 p=0.000  @3: 92/124 p=0.035  @5: 99/129 p=0.055  @10: 126/133 p=0.709
+  e5-centroid    jev_splitf10_hub vs jev_split2r          n=2000  @1: 276/304 p=0.262  @3: 230/327 p=0.000  @5: 153/278 p=0.000  @10: 103/244 p=0.000
+  e5-label       jev_splitf10_hub vs jev_split2r          n=2000  @1: 253/269 p=0.512  @3: 317/295 p=0.396  @5: 352/293 p=0.022  @10: 384/309 p=0.005
+  e5-centroid    jev_splitf10_merged vs jev                  n=2000  @1: 251/495 p=0.000  @3: 139/492 p=0.000  @5: 69/457 p=0.000  @10: 25/417 p=0.000
+  e5-label       jev_splitf10_merged vs jev                  n=2000  @1: 323/254 p=0.005  @3: 374/366 p=0.797  @5: 382/375 p=0.827  @10: 328/424 p=0.001
+  e5-centroid    jev_splitf10_merged vs jev_splitf10         n=2000  @1: 116/121 p=0.795  @3: 116/109 p=0.689  @5: 100/91 p=0.563  @10: 74/55 p=0.113
+  e5-label       jev_splitf10_merged vs jev_splitf10         n=2000  @1: 34/11 p=0.001  @3: 55/13 p=0.000  @5: 65/13 p=0.000  @10: 70/14 p=0.000
+  e5-centroid    jev_splitf10_merged vs jev_split2r          n=2000  @1: 271/312 p=0.098  @3: 235/313 p=0.001  @5: 168/271 p=0.000  @10: 99/206 p=0.000
+  e5-label       jev_splitf10_merged vs jev_split2r          n=2000  @1: 310/247 p=0.009  @3: 362/266 p=0.000  @5: 404/263 p=0.000  @10: 417/279 p=0.000
+  e5-centroid    jev_splitf10_sample0 vs jev                  n=2000  @1: 245/495 p=0.000  @3: 120/492 p=0.000  @5: 65/486 p=0.000  @10: 26/447 p=0.000
+  e5-label       jev_splitf10_sample0 vs jev                  n=2000  @1: 313/261 p=0.033  @3: 360/373 p=0.658  @5: 374/390 p=0.587  @10: 323/439 p=0.000
+  e5-centroid    jev_splitf10_sample0 vs jev_splitf10         n=2000  @1: 91/102 p=0.472  @3: 81/93 p=0.404  @5: 68/92 p=0.069  @10: 58/68 p=0.423
+  e5-label       jev_splitf10_sample0 vs jev_splitf10         n=2000  @1: 13/7 p=0.263  @3: 33/12 p=0.002  @5: 42/13 p=0.000  @10: 48/12 p=0.000
+  e5-centroid    jev_splitf10_sample0 vs jev_split2r          n=2000  @1: 255/302 p=0.051  @3: 199/296 p=0.000  @5: 143/279 p=0.000  @10: 101/237 p=0.000
+  e5-label       jev_splitf10_sample0 vs jev_split2r          n=2000  @1: 297/251 p=0.054  @3: 352/277 p=0.003  @5: 393/275 p=0.000  @10: 402/284 p=0.000
+  e5-centroid    jev_splitf10_sample1 vs jev                  n=2000  @1: 263/483 p=0.000  @3: 122/491 p=0.000  @5: 63/476 p=0.000  @10: 26/440 p=0.000
+  e5-label       jev_splitf10_sample1 vs jev                  n=2000  @1: 314/258 p=0.021  @3: 362/372 p=0.740  @5: 366/388 p=0.444  @10: 318/431 p=0.000
+  e5-centroid    jev_splitf10_sample1 vs jev_splitf10         n=2000  @1: 103/84 p=0.188  @3: 86/95 p=0.552  @5: 67/83 p=0.221  @10: 55/58 p=0.851
+  e5-label       jev_splitf10_sample1 vs jev_splitf10         n=2000  @1: 13/3 p=0.021  @3: 36/12 p=0.001  @5: 35/12 p=0.001  @10: 50/11 p=0.000
+  e5-centroid    jev_splitf10_sample1 vs jev_split2r          n=2000  @1: 275/292 p=0.502  @3: 212/306 p=0.000  @5: 152/280 p=0.000  @10: 97/226 p=0.000
+  e5-label       jev_splitf10_sample1 vs jev_split2r          n=2000  @1: 299/249 p=0.036  @3: 351/273 p=0.002  @5: 388/276 p=0.000  @10: 397/276 p=0.000
+  e5-centroid    jev_splitf10_sample2 vs jev                  n=2000  @1: 266/498 p=0.000  @3: 122/497 p=0.000  @5: 67/480 p=0.000  @10: 23/445 p=0.000
+  e5-label       jev_splitf10_sample2 vs jev                  n=2000  @1: 313/260 p=0.030  @3: 360/381 p=0.463  @5: 374/397 p=0.428  @10: 320/434 p=0.000
+  e5-centroid    jev_splitf10_sample2 vs jev_splitf10         n=2000  @1: 91/84 p=0.650  @3: 77/92 p=0.281  @5: 65/81 p=0.214  @10: 61/72 p=0.386
+  e5-label       jev_splitf10_sample2 vs jev_splitf10         n=2000  @1: 13/6 p=0.167  @3: 25/12 p=0.047  @5: 35/13 p=0.002  @10: 50/12 p=0.000
+  e5-centroid    jev_splitf10_sample2 vs jev_split2r          n=2000  @1: 277/306 p=0.246  @3: 205/305 p=0.000  @5: 146/274 p=0.000  @10: 91/228 p=0.000
+  e5-label       jev_splitf10_sample2 vs jev_split2r          n=2000  @1: 295/248 p=0.048  @3: 344/277 p=0.008  @5: 389/278 p=0.000  @10: 408/288 p=0.000
+  e5-centroid    jev_splitf10_single vs jev                  n=2000  @1: 254/499 p=0.000  @3: 134/518 p=0.000  @5: 77/487 p=0.000  @10: 29/434 p=0.000
+  e5-label       jev_splitf10_single vs jev                  n=2000  @1: 233/276 p=0.063  @3: 271/425 p=0.000  @5: 282/460 p=0.000  @10: 235/548 p=0.000
+  e5-centroid    jev_splitf10_single vs jev_splitf10         n=2000  @1: 131/137 p=0.760  @3: 118/142 p=0.154  @5: 111/124 p=0.434  @10: 105/99 p=0.726
+  e5-label       jev_splitf10_single vs jev_splitf10         n=2000  @1: 3/92 p=0.000  @3: 2/122 p=0.000  @5: 4/137 p=0.000  @10: 2/163 p=0.000
+  e5-centroid    jev_splitf10_single vs jev_split2r          n=2000  @1: 270/312 p=0.089  @3: 212/321 p=0.000  @5: 152/277 p=0.000  @10: 116/236 p=0.000
+  e5-label       jev_splitf10_single vs jev_split2r          n=2000  @1: 227/276 p=0.032  @3: 260/326 p=0.007  @5: 297/341 p=0.089  @10: 301/380 p=0.003
   e5-centroid    jev_splitf6  vs embedding_splitf6_matched n=2000  @1: 339/346 p=0.819  @3: 329/297 p=0.215  @5: 315/243 p=0.003  @10: 282/197 p=0.000
   e5-label       jev_splitf6  vs embedding_splitf6_matched n=2000  @1: 218/479 p=0.000  @3: 233/605 p=0.000  @5: 222/613 p=0.000  @10: 209/602 p=0.000
   flash-choice   jev_splitf6  vs embedding_splitf6_matched n=2000  @1: 463/270 p=0.000  @3: 548/263 p=0.000  @5: 536/262 p=0.000  @10: 506/218 p=0.000
@@ -168,6 +249,46 @@ paired (same questions, same router): first tree only / second tree only, McNema
   e5-centroid    jev_splitf6  vs jev_split2r          n=2000  @1: 287/291 p=0.901  @3: 218/302 p=0.000  @5: 160/256 p=0.000  @10: 110/191 p=0.000
   e5-label       jev_splitf6  vs jev_split2r          n=2000  @1: 261/248 p=0.595  @3: 328/302 p=0.319  @5: 359/304 p=0.036  @10: 378/307 p=0.007
   flash-choice   jev_splitf6  vs jev_split2r          n=2000  @1: 133/213 p=0.000  @3: 156/267 p=0.000  @5: 146/255 p=0.000  @10: 135/191 p=0.002
+  flash-choice   jev_splitf6_e15 vs jev_splitf6          n=2000  @1: 114/150 p=0.031  @3: 96/134 p=0.015  @5: 103/118 p=0.346  @10: 77/100 p=0.098
+  flash-choice   jev_splitf6_e15 vs embedding_splitf6_matched_e15 n=2000  @1: 422/346 p=0.007  @3: 477/319 p=0.000  @5: 472/289 p=0.000  @10: 418/247 p=0.000
+  flash-choice   jev_splitf6_e15 vs embedding_splitf6_matched_root100_e15 n=2000  @1: 399/389 p=0.749  @3: 434/371 p=0.029  @5: 405/335 p=0.011  @10: 357/293 p=0.013
+  flash-choice   jev_splitf6_e15 vs jev                  n=2000  @1: 82/472 p=0.000  @3: 50/504 p=0.000  @5: 27/475 p=0.000  @10: 7/404 p=0.000
+  e5-centroid    jev_splitf6_hub vs jev                  n=2000  @1: 241/478 p=0.000  @3: 122/479 p=0.000  @5: 64/455 p=0.000  @10: 26/411 p=0.000
+  e5-label       jev_splitf6_hub vs jev                  n=2000  @1: 241/278 p=0.114  @3: 310/399 p=0.001  @5: 303/419 p=0.000  @10: 300/475 p=0.000
+  e5-centroid    jev_splitf6_hub vs jev_splitf6          n=2000  @1: 177/207 p=0.139  @3: 158/156 p=0.955  @5: 126/136 p=0.578  @10: 91/110 p=0.204
+  e5-label       jev_splitf6_hub vs jev_splitf6          n=2000  @1: 48/104 p=0.000  @3: 96/123 p=0.079  @5: 102/139 p=0.020  @10: 136/148 p=0.514
+  e5-centroid    jev_splitf6_hub vs jev_split2r          n=2000  @1: 281/315 p=0.176  @3: 219/301 p=0.000  @5: 147/253 p=0.000  @10: 101/201 p=0.000
+  e5-label       jev_splitf6_hub vs jev_split2r          n=2000  @1: 219/262 p=0.055  @3: 298/299 p=1.000  @5: 319/301 p=0.495  @10: 362/303 p=0.024
+  e5-centroid    jev_splitf6_merged vs jev                  n=2000  @1: 246/460 p=0.000  @3: 118/465 p=0.000  @5: 72/460 p=0.000  @10: 30/404 p=0.000
+  e5-label       jev_splitf6_merged vs jev                  n=2000  @1: 311/260 p=0.036  @3: 363/362 p=1.000  @5: 362/372 p=0.740  @10: 342/418 p=0.006
+  e5-centroid    jev_splitf6_merged vs jev_splitf6          n=2000  @1: 129/136 p=0.713  @3: 119/107 p=0.464  @5: 103/110 p=0.681  @10: 81/89 p=0.591
+  e5-label       jev_splitf6_merged vs jev_splitf6          n=2000  @1: 35/3 p=0.000  @3: 65/2 p=0.000  @5: 73/4 p=0.000  @10: 92/5 p=0.000
+  e5-centroid    jev_splitf6_merged vs jev_split2r          n=2000  @1: 295/306 p=0.683  @3: 223/295 p=0.002  @5: 156/259 p=0.000  @10: 113/202 p=0.000
+  e5-label       jev_splitf6_merged vs jev_split2r          n=2000  @1: 281/236 p=0.053  @3: 365/276 p=0.000  @5: 396/272 p=0.000  @10: 423/265 p=0.000
+  e5-centroid    jev_splitf6_sample0 vs jev                  n=2000  @1: 235/440 p=0.000  @3: 118/469 p=0.000  @5: 66/465 p=0.000  @10: 27/405 p=0.000
+  e5-label       jev_splitf6_sample0 vs jev                  n=2000  @1: 293/265 p=0.253  @3: 335/377 p=0.124  @5: 346/401 p=0.048  @10: 328/447 p=0.000
+  e5-centroid    jev_splitf6_sample0 vs jev_splitf6          n=2000  @1: 87/85 p=0.939  @3: 86/78 p=0.585  @5: 63/81 p=0.156  @10: 53/65 p=0.311
+  e5-label       jev_splitf6_sample0 vs jev_splitf6          n=2000  @1: 15/6 p=0.078  @3: 25/5 p=0.000  @5: 31/7 p=0.000  @10: 49/5 p=0.000
+  e5-centroid    jev_splitf6_sample0 vs jev_split2r          n=2000  @1: 289/291 p=0.967  @3: 219/295 p=0.001  @5: 151/265 p=0.000  @10: 104/197 p=0.000
+  e5-label       jev_splitf6_sample0 vs jev_split2r          n=2000  @1: 268/246 p=0.354  @3: 341/295 p=0.074  @5: 373/294 p=0.003  @10: 400/285 p=0.000
+  e5-centroid    jev_splitf6_sample1 vs jev                  n=2000  @1: 240/438 p=0.000  @3: 116/465 p=0.000  @5: 65/442 p=0.000  @10: 26/405 p=0.000
+  e5-label       jev_splitf6_sample1 vs jev                  n=2000  @1: 299/264 p=0.152  @3: 352/379 p=0.336  @5: 358/396 p=0.178  @10: 329/442 p=0.000
+  e5-centroid    jev_splitf6_sample1 vs jev_splitf6          n=2000  @1: 96/87 p=0.554  @3: 82/72 p=0.468  @5: 75/71 p=0.804  @10: 51/64 p=0.263
+  e5-label       jev_splitf6_sample1 vs jev_splitf6          n=2000  @1: 21/5 p=0.002  @3: 40/5 p=0.000  @5: 46/5 p=0.000  @10: 54/4 p=0.000
+  e5-centroid    jev_splitf6_sample1 vs jev_split2r          n=2000  @1: 294/289 p=0.868  @3: 218/292 p=0.001  @5: 154/246 p=0.000  @10: 102/196 p=0.000
+  e5-label       jev_splitf6_sample1 vs jev_split2r          n=2000  @1: 273/244 p=0.218  @3: 354/293 p=0.018  @5: 387/291 p=0.000  @10: 410/289 p=0.000
+  e5-centroid    jev_splitf6_sample2 vs jev                  n=2000  @1: 218/442 p=0.000  @3: 109/467 p=0.000  @5: 61/454 p=0.000  @10: 24/415 p=0.000
+  e5-label       jev_splitf6_sample2 vs jev                  n=2000  @1: 296/265 p=0.205  @3: 347/376 p=0.298  @5: 350/389 p=0.162  @10: 334/441 p=0.000
+  e5-centroid    jev_splitf6_sample2 vs jev_splitf6          n=2000  @1: 87/104 p=0.247  @3: 87/86 p=1.000  @5: 71/83 p=0.375  @10: 48/73 p=0.029
+  e5-label       jev_splitf6_sample2 vs jev_splitf6          n=2000  @1: 18/6 p=0.023  @3: 41/8 p=0.000  @5: 48/8 p=0.000  @10: 62/6 p=0.000
+  e5-centroid    jev_splitf6_sample2 vs jev_split2r          n=2000  @1: 278/299 p=0.405  @3: 220/303 p=0.000  @5: 150/258 p=0.000  @10: 101/207 p=0.000
+  e5-label       jev_splitf6_sample2 vs jev_split2r          n=2000  @1: 270/245 p=0.290  @3: 347/288 p=0.021  @5: 378/283 p=0.000  @10: 402/275 p=0.000
+  e5-centroid    jev_splitf6_single vs jev                  n=2000  @1: 236/500 p=0.000  @3: 131/493 p=0.000  @5: 85/468 p=0.000  @10: 41/404 p=0.000
+  e5-label       jev_splitf6_single vs jev                  n=2000  @1: 202/283 p=0.000  @3: 234/435 p=0.000  @5: 233/480 p=0.000  @10: 222/566 p=0.000
+  e5-centroid    jev_splitf6_single vs jev_splitf6          n=2000  @1: 105/162 p=0.001  @3: 140/143 p=0.905  @5: 134/136 p=0.951  @10: 105/102 p=0.889
+  e5-label       jev_splitf6_single vs jev_splitf6          n=2000  @1: 0/100 p=0.000  @3: 1/140 p=0.000  @5: 0/168 p=0.000  @10: 3/184 p=0.000
+  e5-centroid    jev_splitf6_single vs jev_split2r          n=2000  @1: 269/330 p=0.014  @3: 228/315 p=0.000  @5: 179/277 p=0.000  @10: 134/212 p=0.000
+  e5-label       jev_splitf6_single vs jev_split2r          n=2000  @1: 187/274 p=0.000  @3: 233/346 p=0.000  @5: 248/361 p=0.000  @10: 282/392 p=0.000
   flash-choice   jev_splitf6pc vs embedding_splitf6pc_matched n=2000  @1: 488/288 p=0.000  @3: 573/270 p=0.000  @5: 545/242 p=0.000  @10: 471/211 p=0.000
   flash-choice   jev_splitf6pc vs embedding_splitf6pc_matched_root100 n=2000  @1: 475/312 p=0.000  @3: 531/295 p=0.000  @5: 476/257 p=0.000  @10: 384/224 p=0.000
   flash-choice   jev_splitf6pc vs jev                  n=2000  @1: 42/387 p=0.000  @3: 34/389 p=0.000  @5: 19/371 p=0.000  @10: 2/304 p=0.000
@@ -199,7 +320,19 @@ e5-centroid    jev_split2rc                  49.9        65.5        82.4       
 e5-centroid    jev_split2t                   39.2        57.2        78.3        88.8                 1.49%
 e5-centroid    jev_split2t2                  40.2        57.3        78.6        89.2                 1.41%
 e5-centroid    jev_splitf10                  66.8        75.8        88.3        94.5                 0.34%
+e5-centroid    jev_splitf10_hub              66.0        75.6        88.3        94.5                 0.38%
+e5-centroid    jev_splitf10_merged           65.8        75.8        88.6        94.7                 0.37%
+e5-centroid    jev_splitf10_sample0          65.0        75.6        88.3        94.0                 0.38%
+e5-centroid    jev_splitf10_sample1          65.5        76.0        87.8        93.9                 0.37%
+e5-centroid    jev_splitf10_sample2          65.2        75.0        87.7        94.3                 0.40%
+e5-centroid    jev_splitf10_single           68.7        78.1        88.9        95.3                 0.34%
 e5-centroid    jev_splitf6                   61.5        71.1        86.7        92.9                 0.46%
+e5-centroid    jev_splitf6_hub               61.9        73.4        87.2        93.5                 0.47%
+e5-centroid    jev_splitf6_merged            60.2        71.2        86.0        93.5                 0.55%
+e5-centroid    jev_splitf6_sample0           60.8        70.7        86.0        93.0                 0.49%
+e5-centroid    jev_splitf6_sample1           60.7        70.9        85.9        92.8                 0.49%
+e5-centroid    jev_splitf6_sample2           60.0        70.5        85.9        92.8                 0.50%
+e5-centroid    jev_splitf6_single            63.3        72.0        86.6        93.0                 0.43%
 e5-label       embedding                     37.1        51.1        71.2        82.8                 1.89%
 e5-label       embedding_flat_split2r        57.9        69.0        84.2        91.8                 0.66%
 e5-label       embedding_split2r_matched        55.9        66.8        80.1        89.3                 0.74%
@@ -223,9 +356,23 @@ e5-label       jev_split2rc                  36.6        48.0        64.9       
 e5-label       jev_split2t                   29.0        41.1        60.8        73.8                 3.02%
 e5-label       jev_split2t2                  29.1        41.5        60.1        72.9                 3.11%
 e5-label       jev_splitf10                  53.3        63.4        76.6        84.6                 0.80%
+e5-label       jev_splitf10_hub              50.1        60.4        76.3        85.4                 0.99%
+e5-label       jev_splitf10_merged           52.9        62.6        77.5        86.0                 0.85%
+e5-label       jev_splitf10_sample0          51.8        61.9        76.2        85.0                 0.90%
+e5-label       jev_splitf10_sample1          51.8        61.7        76.5        84.8                 0.91%
+e5-label       jev_splitf10_sample2          51.5        61.9        77.0        84.5                 0.90%
+e5-label       jev_splitf10_single           52.6        63.3        75.1        83.9                 0.78%
 e5-label       jev_splitf6                   48.4        58.4        72.4        80.9                 1.09%
+e5-label       jev_splitf6_hub               44.8        55.6        71.4        81.9                 1.41%
+e5-label       jev_splitf6_merged            46.7        57.9        72.5        82.2                 1.25%
+e5-label       jev_splitf6_sample0           46.5        57.2        71.2        80.8                 1.29%
+e5-label       jev_splitf6_sample1           46.8        57.4        71.7        81.0                 1.26%
+e5-label       jev_splitf6_sample2           46.7        58.1        72.2        80.8                 1.23%
+e5-label       jev_splitf6_single            47.6        57.2        71.5        81.5                 1.18%
 flash-choice   embedding                     38.4        51.0        70.1        79.6                 1.90%
+flash-choice   embedding_e15                 38.9        49.3        68.4        78.5                 2.07%
 flash-choice   embedding_root100             32.8        47.0        70.3        83.7                 2.08%
+flash-choice   embedding_root100_e15         33.0        47.0        69.7        82.8                 2.08%
 flash-choice   embedding_root25               0.0        10.2        48.2        66.6                 5.13%
 flash-choice   embedding_split2r_matched        46.9        59.2        71.8        79.3                 1.21%
 flash-choice   embedding_split2r_matched_root100        49.4        63.6        77.5        84.9                 1.03%
@@ -233,25 +380,40 @@ flash-choice   embedding_split2r_matched_root25        44.7        57.6        7
 flash-choice   embedding_split2rc_matched_root100        50.0        63.1        76.6        84.9                 1.00%
 flash-choice   embedding_split2t2_matched_root100        41.2        56.6        74.8        84.0                 1.51%
 flash-choice   embedding_splitf10_matched        57.7        65.8        75.2        81.0                 0.60%
+flash-choice   embedding_splitf10_matched_e15        61.0        69.0        75.3        80.0                 0.47%
 flash-choice   embedding_splitf10_matched_root100        59.7        70.2        80.3        86.1                 0.60%
+flash-choice   embedding_splitf10_matched_root100_e15        64.8        74.5        81.3        85.8                 0.39%
 flash-choice   embedding_splitf6_matched        54.1        62.8        74.1        80.5                 0.76%
+flash-choice   embedding_splitf6_matched_e15        58.2        67.2        74.9        79.8                 0.60%
 flash-choice   embedding_splitf6_matched_root100        56.6        68.1        80.2        86.1                 0.66%
+flash-choice   embedding_splitf6_matched_root100_e15        62.1        73.0        81.0        85.9                 0.49%
 flash-choice   embedding_splitf6pc_matched        46.4        58.7        71.6        79.3                 1.23%
 flash-choice   embedding_splitf6pc_matched_root100        49.7        63.4        77.8        84.9                 1.03%
 flash-choice   jev                           24.4        43.7        65.8        84.9                 2.66%
+flash-choice   jev_e15                       22.6        42.6        63.4        82.2                 2.60%
 flash-choice   jev_split2r                   45.6        59.5        72.7        80.0                 1.14%
 flash-choice   jev_split2r_hub               46.6        60.7        74.0        81.2                 1.10%
 flash-choice   jev_split2r_single            44.9        58.4        70.9        78.1                 1.22%
 flash-choice   jev_split2rc                  44.7        58.1        72.5        79.6                 1.17%
 flash-choice   jev_split2t2                  40.8        56.8        76.4        85.3                 1.37%
 flash-choice   jev_splitf10                  59.0        67.3        76.2        80.5                 0.60%
+flash-choice   jev_splitf10_e15              59.6        67.7        75.2        79.1                 0.59%
 flash-choice   jev_splitf6                   52.7        61.6        75.2        82.6                 0.82%
+flash-choice   jev_splitf6_e15               53.2        61.5        73.9        80.8                 0.78%
 flash-choice   jev_splitf6pc                 38.5        49.3        69.7        80.3                 2.13%
 
 paired at equal pages read: first tree only / second tree only, McNemar p
+  flash-choice   embedding_e15 vs embedding            n=2000  1%: 113/102 p=0.495  2%: 108/142 p=0.037  5%: 82/116 p=0.019  10%: 60/83 p=0.065
+  flash-choice   embedding_root100_e15 vs embedding_root100    n=2000  1%: 100/96 p=0.830  2%: 124/123 p=1.000  5%: 102/114 p=0.454  10%: 56/73 p=0.159
+  flash-choice   embedding_splitf10_matched_e15 vs embedding_splitf10_matched n=2000  1%: 168/103 p=0.000  2%: 150/88 p=0.000  5%: 85/82 p=0.877  10%: 57/77 p=0.100
+  flash-choice   embedding_splitf10_matched_root100_e15 vs embedding_splitf10_matched_root100 n=2000  1%: 201/97 p=0.000  2%: 165/80 p=0.000  5%: 99/78 p=0.133  10%: 59/64 p=0.719
+  flash-choice   embedding_splitf6_matched_e15 vs embedding_splitf6_matched n=2000  1%: 175/94 p=0.000  2%: 163/75 p=0.000  5%: 101/85 p=0.271  10%: 67/80 p=0.322
+  flash-choice   embedding_splitf6_matched_root100_e15 vs embedding_splitf6_matched_root100 n=2000  1%: 201/91 p=0.000  2%: 173/74 p=0.000  5%: 103/88 p=0.311  10%: 62/66 p=0.791
   e5-centroid    jev          vs embedding            n=2000  1%: 184/614 p=0.000  2%: 215/567 p=0.000  5%: 181/435 p=0.000  10%: 155/191 p=0.060
   e5-label       jev          vs embedding            n=2000  1%: 204/571 p=0.000  2%: 232/649 p=0.000  5%: 227/689 p=0.000  10%: 182/530 p=0.000
   flash-choice   jev          vs embedding            n=2000  1%: 255/534 p=0.000  2%: 345/491 p=0.000  5%: 305/391 p=0.001  10%: 292/187 p=0.000
+  flash-choice   jev_e15      vs jev                  n=2000  1%: 49/85 p=0.002  2%: 78/100 p=0.115  5%: 57/104 p=0.000  10%: 48/101 p=0.000
+  flash-choice   jev_e15      vs embedding_e15        n=2000  1%: 229/555 p=0.000  2%: 360/494 p=0.000  5%: 306/405 p=0.000  10%: 294/219 p=0.001
   e5-centroid    jev_split2r  vs embedding_split2r_matched n=2000  1%: 265/441 p=0.000  2%: 211/309 p=0.000  5%: 149/205 p=0.003  10%: 112/105 p=0.684
   e5-label       jev_split2r  vs embedding_split2r_matched n=2000  1%: 251/591 p=0.000  2%: 257/605 p=0.000  5%: 199/486 p=0.000  10%: 120/361 p=0.000
   flash-choice   jev_split2r  vs embedding_split2r_matched n=2000  1%: 383/408 p=0.393  2%: 372/366 p=0.854  5%: 322/303 p=0.472  10%: 266/252 p=0.568
@@ -330,6 +492,46 @@ paired at equal pages read: first tree only / second tree only, McNemar p
   e5-centroid    jev_splitf10 vs jev_split2r          n=2000  1%: 427/132 p=0.000  2%: 276/99 p=0.000  5%: 181/58 p=0.000  10%: 93/33 p=0.000
   e5-label       jev_splitf10 vs jev_split2r          n=2000  1%: 500/212 p=0.000  2%: 489/209 p=0.000  5%: 388/170 p=0.000  10%: 288/142 p=0.000
   flash-choice   jev_splitf10 vs jev_split2r          n=2000  1%: 373/107 p=0.000  2%: 277/120 p=0.000  5%: 176/105 p=0.000  10%: 122/113 p=0.602
+  flash-choice   jev_splitf10_e15 vs jev_splitf10         n=2000  1%: 110/97 p=0.404  2%: 94/87 p=0.656  5%: 64/85 p=0.101  10%: 50/76 p=0.026
+  flash-choice   jev_splitf10_e15 vs embedding_splitf10_matched_e15 n=2000  1%: 368/395 p=0.347  2%: 330/355 p=0.359  5%: 293/296 p=0.934  10%: 254/271 p=0.485
+  flash-choice   jev_splitf10_e15 vs embedding_splitf10_matched_root100_e15 n=2000  1%: 317/422 p=0.000  2%: 259/394 p=0.000  5%: 219/342 p=0.000  10%: 176/309 p=0.000
+  flash-choice   jev_splitf10_e15 vs jev                  n=2000  1%: 735/31 p=0.000  2%: 529/49 p=0.000  5%: 302/114 p=0.000  10%: 90/204 p=0.000
+  e5-centroid    jev_splitf10_hub vs jev                  n=2000  1%: 862/38 p=0.000  2%: 696/25 p=0.000  5%: 504/29 p=0.000  10%: 202/22 p=0.000
+  e5-label       jev_splitf10_hub vs jev                  n=2000  1%: 724/98 p=0.000  2%: 728/125 p=0.000  5%: 689/124 p=0.000  10%: 521/120 p=0.000
+  e5-centroid    jev_splitf10_hub vs jev_splitf10         n=2000  1%: 123/139 p=0.354  2%: 100/105 p=0.780  5%: 59/60 p=1.000  10%: 35/36 p=1.000
+  e5-label       jev_splitf10_hub vs jev_splitf10         n=2000  1%: 117/181 p=0.000  2%: 132/192 p=0.001  5%: 122/128 p=0.752  10%: 110/94 p=0.294
+  e5-centroid    jev_splitf10_hub vs jev_split2r          n=2000  1%: 429/150 p=0.000  2%: 281/109 p=0.000  5%: 178/56 p=0.000  10%: 91/32 p=0.000
+  e5-label       jev_splitf10_hub vs jev_split2r          n=2000  1%: 454/230 p=0.000  2%: 462/242 p=0.000  5%: 389/177 p=0.000  10%: 307/145 p=0.000
+  e5-centroid    jev_splitf10_merged vs jev                  n=2000  1%: 857/37 p=0.000  2%: 704/28 p=0.000  5%: 505/23 p=0.000  10%: 207/23 p=0.000
+  e5-label       jev_splitf10_merged vs jev                  n=2000  1%: 791/108 p=0.000  2%: 770/123 p=0.000  5%: 701/114 p=0.000  10%: 518/106 p=0.000
+  e5-centroid    jev_splitf10_merged vs jev_splitf10         n=2000  1%: 87/107 p=0.172  2%: 62/62 p=1.000  5%: 49/43 p=0.602  10%: 32/29 p=0.798
+  e5-label       jev_splitf10_merged vs jev_splitf10         n=2000  1%: 64/71 p=0.606  2%: 73/89 p=0.239  5%: 71/55 p=0.181  10%: 67/40 p=0.012
+  e5-centroid    jev_splitf10_merged vs jev_split2r          n=2000  1%: 416/141 p=0.000  2%: 276/99 p=0.000  5%: 185/56 p=0.000  10%: 87/24 p=0.000
+  e5-label       jev_splitf10_merged vs jev_split2r          n=2000  1%: 493/212 p=0.000  2%: 484/220 p=0.000  5%: 400/166 p=0.000  10%: 296/123 p=0.000
+  e5-centroid    jev_splitf10_sample0 vs jev                  n=2000  1%: 845/40 p=0.000  2%: 695/24 p=0.000  5%: 500/25 p=0.000  10%: 192/22 p=0.000
+  e5-label       jev_splitf10_sample0 vs jev                  n=2000  1%: 766/106 p=0.000  2%: 757/125 p=0.000  5%: 695/133 p=0.000  10%: 510/117 p=0.000
+  e5-centroid    jev_splitf10_sample0 vs jev_splitf10         n=2000  1%: 60/95 p=0.006  2%: 62/67 p=0.725  5%: 40/41 p=1.000  10%: 21/32 p=0.169
+  e5-label       jev_splitf10_sample0 vs jev_splitf10         n=2000  1%: 41/71 p=0.006  2%: 49/80 p=0.008  5%: 46/55 p=0.426  10%: 52/44 p=0.475
+  e5-centroid    jev_splitf10_sample0 vs jev_split2r          n=2000  1%: 395/135 p=0.000  2%: 271/99 p=0.000  5%: 181/59 p=0.000  10%: 81/32 p=0.000
+  e5-label       jev_splitf10_sample0 vs jev_split2r          n=2000  1%: 477/219 p=0.000  2%: 474/225 p=0.000  5%: 390/181 p=0.000  10%: 294/140 p=0.000
+  e5-centroid    jev_splitf10_sample1 vs jev                  n=2000  1%: 849/35 p=0.000  2%: 707/27 p=0.000  5%: 487/23 p=0.000  10%: 195/26 p=0.000
+  e5-label       jev_splitf10_sample1 vs jev                  n=2000  1%: 764/103 p=0.000  2%: 754/126 p=0.000  5%: 692/123 p=0.000  10%: 503/115 p=0.000
+  e5-centroid    jev_splitf10_sample1 vs jev_splitf10         n=2000  1%: 60/86 p=0.038  2%: 57/53 p=0.775  5%: 32/44 p=0.207  10%: 22/34 p=0.141
+  e5-label       jev_splitf10_sample1 vs jev_splitf10         n=2000  1%: 43/72 p=0.009  2%: 51/86 p=0.004  5%: 51/53 p=0.922  10%: 46/43 p=0.832
+  e5-centroid    jev_splitf10_sample1 vs jev_split2r          n=2000  1%: 407/138 p=0.000  2%: 283/102 p=0.000  5%: 173/62 p=0.000  10%: 80/32 p=0.000
+  e5-label       jev_splitf10_sample1 vs jev_split2r          n=2000  1%: 472/213 p=0.000  2%: 463/218 p=0.000  5%: 392/176 p=0.000  10%: 291/142 p=0.000
+  e5-centroid    jev_splitf10_sample2 vs jev                  n=2000  1%: 850/41 p=0.000  2%: 687/28 p=0.000  5%: 489/26 p=0.000  10%: 199/22 p=0.000
+  e5-label       jev_splitf10_sample2 vs jev                  n=2000  1%: 762/108 p=0.000  2%: 758/125 p=0.000  5%: 703/126 p=0.000  10%: 500/117 p=0.000
+  e5-centroid    jev_splitf10_sample2 vs jev_splitf10         n=2000  1%: 66/97 p=0.019  2%: 54/71 p=0.152  5%: 39/52 p=0.208  10%: 25/29 p=0.683
+  e5-label       jev_splitf10_sample2 vs jev_splitf10         n=2000  1%: 43/79 p=0.001  2%: 53/83 p=0.013  5%: 58/52 p=0.634  10%: 41/43 p=0.913
+  e5-centroid    jev_splitf10_sample2 vs jev_split2r          n=2000  1%: 402/138 p=0.000  2%: 267/107 p=0.000  5%: 174/64 p=0.000  10%: 87/31 p=0.000
+  e5-label       jev_splitf10_sample2 vs jev_split2r          n=2000  1%: 475/223 p=0.000  2%: 475/225 p=0.000  5%: 393/169 p=0.000  10%: 284/140 p=0.000
+  e5-centroid    jev_splitf10_single vs jev                  n=2000  1%: 901/22 p=0.000  2%: 749/27 p=0.000  5%: 524/36 p=0.000  10%: 224/27 p=0.000
+  e5-label       jev_splitf10_single vs jev                  n=2000  1%: 760/84 p=0.000  2%: 745/83 p=0.000  5%: 645/104 p=0.000  10%: 464/93 p=0.000
+  e5-centroid    jev_splitf10_single vs jev_splitf10         n=2000  1%: 140/101 p=0.014  2%: 130/84 p=0.002  5%: 66/54 p=0.315  10%: 41/25 p=0.064
+  e5-label       jev_splitf10_single vs jev_splitf10         n=2000  1%: 107/121 p=0.389  2%: 135/136 p=1.000  5%: 88/118 p=0.043  10%: 80/94 p=0.324
+  e5-centroid    jev_splitf10_single vs jev_split2r          n=2000  1%: 454/120 p=0.000  2%: 326/103 p=0.000  5%: 199/64 p=0.000  10%: 111/35 p=0.000
+  e5-label       jev_splitf10_single vs jev_split2r          n=2000  1%: 480/206 p=0.000  2%: 478/199 p=0.000  5%: 375/187 p=0.000  10%: 277/145 p=0.000
   e5-centroid    jev_splitf6  vs embedding_splitf6_matched n=2000  1%: 230/337 p=0.000  2%: 185/298 p=0.000  5%: 129/146 p=0.335  10%: 83/90 p=0.648
   e5-label       jev_splitf6  vs embedding_splitf6_matched n=2000  1%: 225/581 p=0.000  2%: 193/571 p=0.000  5%: 126/433 p=0.000  10%: 72/321 p=0.000
   flash-choice   jev_splitf6  vs embedding_splitf6_matched n=2000  1%: 383/412 p=0.321  2%: 366/391 p=0.383  5%: 302/278 p=0.340  10%: 257/215 p=0.059
@@ -342,6 +544,46 @@ paired at equal pages read: first tree only / second tree only, McNemar p
   e5-centroid    jev_splitf6  vs jev_split2r          n=2000  1%: 366/177 p=0.000  2%: 247/165 p=0.000  5%: 167/77 p=0.000  10%: 80/52 p=0.018
   e5-label       jev_splitf6  vs jev_split2r          n=2000  1%: 438/248 p=0.000  2%: 436/256 p=0.000  5%: 371/239 p=0.000  10%: 267/195 p=0.001
   flash-choice   jev_splitf6  vs jev_split2r          n=2000  1%: 295/154 p=0.000  2%: 245/204 p=0.059  5%: 195/144 p=0.007  10%: 160/108 p=0.002
+  flash-choice   jev_splitf6_e15 vs jev_splitf6          n=2000  1%: 103/92 p=0.474  2%: 90/92 p=0.941  5%: 64/92 p=0.030  10%: 44/81 p=0.001
+  flash-choice   jev_splitf6_e15 vs embedding_splitf6_matched_e15 n=2000  1%: 347/446 p=0.000  2%: 311/426 p=0.000  5%: 288/308 p=0.436  10%: 268/250 p=0.455
+  flash-choice   jev_splitf6_e15 vs embedding_splitf6_matched_root100_e15 n=2000  1%: 307/484 p=0.000  2%: 245/477 p=0.000  5%: 213/355 p=0.000  10%: 177/279 p=0.000
+  flash-choice   jev_splitf6_e15 vs jev                  n=2000  1%: 612/35 p=0.000  2%: 425/70 p=0.000  5%: 276/115 p=0.000  10%: 95/177 p=0.000
+  e5-centroid    jev_splitf6_hub vs jev                  n=2000  1%: 777/35 p=0.000  2%: 664/38 p=0.000  5%: 482/30 p=0.000  10%: 192/30 p=0.000
+  e5-label       jev_splitf6_hub vs jev                  n=2000  1%: 636/117 p=0.000  2%: 638/131 p=0.000  5%: 619/153 p=0.000  10%: 475/144 p=0.000
+  e5-centroid    jev_splitf6_hub vs jev_splitf6          n=2000  1%: 137/129 p=0.668  2%: 140/95 p=0.004  5%: 72/63 p=0.491  10%: 44/31 p=0.165
+  e5-label       jev_splitf6_hub vs jev_splitf6          n=2000  1%: 111/184 p=0.000  2%: 132/188 p=0.002  5%: 143/162 p=0.303  10%: 122/102 p=0.204
+  e5-centroid    jev_splitf6_hub vs jev_split2r          n=2000  1%: 366/169 p=0.000  2%: 258/131 p=0.000  5%: 163/64 p=0.000  10%: 78/37 p=0.000
+  e5-label       jev_splitf6_hub vs jev_split2r          n=2000  1%: 392/275 p=0.000  2%: 399/275 p=0.000  5%: 351/238 p=0.000  10%: 275/183 p=0.000
+  e5-centroid    jev_splitf6_merged vs jev                  n=2000  1%: 749/40 p=0.000  2%: 627/44 p=0.000  5%: 462/34 p=0.000  10%: 188/26 p=0.000
+  e5-label       jev_splitf6_merged vs jev                  n=2000  1%: 672/114 p=0.000  2%: 675/123 p=0.000  5%: 647/158 p=0.000  10%: 493/155 p=0.000
+  e5-centroid    jev_splitf6_merged vs jev_splitf6          n=2000  1%: 100/125 p=0.109  2%: 92/90 p=0.941  5%: 54/69 p=0.207  10%: 28/15 p=0.066
+  e5-label       jev_splitf6_merged vs jev_splitf6          n=2000  1%: 60/94 p=0.008  2%: 77/88 p=0.436  5%: 91/87 p=0.822  10%: 83/56 p=0.027
+  e5-centroid    jev_splitf6_merged vs jev_split2r          n=2000  1%: 358/194 p=0.000  2%: 251/167 p=0.000  5%: 155/80 p=0.000  10%: 83/42 p=0.000
+  e5-label       jev_splitf6_merged vs jev_split2r          n=2000  1%: 431/275 p=0.000  2%: 430/261 p=0.000  5%: 380/244 p=0.000  10%: 280/181 p=0.000
+  e5-centroid    jev_splitf6_sample0 vs jev                  n=2000  1%: 754/34 p=0.000  2%: 603/30 p=0.000  5%: 454/26 p=0.000  10%: 169/19 p=0.000
+  e5-label       jev_splitf6_sample0 vs jev                  n=2000  1%: 666/112 p=0.000  2%: 667/127 p=0.000  5%: 621/160 p=0.000  10%: 476/166 p=0.000
+  e5-centroid    jev_splitf6_sample0 vs jev_splitf6          n=2000  1%: 69/83 p=0.292  2%: 57/65 p=0.526  5%: 31/46 p=0.110  10%: 19/18 p=1.000
+  e5-label       jev_splitf6_sample0 vs jev_splitf6          n=2000  1%: 34/72 p=0.000  2%: 41/64 p=0.031  5%: 41/65 p=0.025  10%: 46/47 p=1.000
+  e5-centroid    jev_splitf6_sample0 vs jev_split2r          n=2000  1%: 360/185 p=0.000  2%: 244/170 p=0.000  5%: 155/80 p=0.000  10%: 82/53 p=0.016
+  e5-label       jev_splitf6_sample0 vs jev_split2r          n=2000  1%: 421/269 p=0.000  2%: 428/271 p=0.000  5%: 360/252 p=0.000  10%: 264/193 p=0.001
+  e5-centroid    jev_splitf6_sample1 vs jev                  n=2000  1%: 752/34 p=0.000  2%: 604/28 p=0.000  5%: 455/28 p=0.000  10%: 169/22 p=0.000
+  e5-label       jev_splitf6_sample1 vs jev                  n=2000  1%: 672/113 p=0.000  2%: 665/123 p=0.000  5%: 627/156 p=0.000  10%: 476/163 p=0.000
+  e5-centroid    jev_splitf6_sample1 vs jev_splitf6          n=2000  1%: 71/87 p=0.233  2%: 56/61 p=0.712  5%: 30/46 p=0.085  10%: 20/22 p=0.878
+  e5-label       jev_splitf6_sample1 vs jev_splitf6          n=2000  1%: 35/68 p=0.001  2%: 40/61 p=0.046  5%: 51/65 p=0.227  10%: 45/43 p=0.915
+  e5-centroid    jev_splitf6_sample1 vs jev_split2r          n=2000  1%: 352/179 p=0.000  2%: 245/168 p=0.000  5%: 151/77 p=0.000  10%: 78/52 p=0.028
+  e5-label       jev_splitf6_sample1 vs jev_split2r          n=2000  1%: 429/272 p=0.000  2%: 430/271 p=0.000  5%: 367/249 p=0.000  10%: 273/199 p=0.001
+  e5-centroid    jev_splitf6_sample2 vs jev                  n=2000  1%: 744/39 p=0.000  2%: 601/31 p=0.000  5%: 450/24 p=0.000  10%: 166/18 p=0.000
+  e5-label       jev_splitf6_sample2 vs jev                  n=2000  1%: 666/108 p=0.000  2%: 677/121 p=0.000  5%: 642/159 p=0.000  10%: 473/163 p=0.000
+  e5-centroid    jev_splitf6_sample2 vs jev_splitf6          n=2000  1%: 61/90 p=0.022  2%: 51/62 p=0.347  5%: 33/50 p=0.078  10%: 20/21 p=1.000
+  e5-label       jev_splitf6_sample2 vs jev_splitf6          n=2000  1%: 42/76 p=0.002  2%: 61/68 p=0.597  5%: 58/60 p=0.927  10%: 47/48 p=1.000
+  e5-centroid    jev_splitf6_sample2 vs jev_split2r          n=2000  1%: 357/197 p=0.000  2%: 242/171 p=0.001  5%: 151/78 p=0.000  10%: 77/50 p=0.021
+  e5-label       jev_splitf6_sample2 vs jev_split2r          n=2000  1%: 418/262 p=0.000  2%: 431/258 p=0.000  5%: 370/240 p=0.000  10%: 264/193 p=0.001
+  e5-centroid    jev_splitf6_single vs jev                  n=2000  1%: 800/29 p=0.000  2%: 638/38 p=0.000  5%: 472/32 p=0.000  10%: 182/32 p=0.000
+  e5-label       jev_splitf6_single vs jev                  n=2000  1%: 672/95 p=0.000  2%: 644/104 p=0.000  5%: 591/124 p=0.000  10%: 456/133 p=0.000
+  e5-centroid    jev_splitf6_single vs jev_splitf6          n=2000  1%: 152/115 p=0.027  2%: 103/84 p=0.188  5%: 59/62 p=0.856  10%: 39/38 p=1.000
+  e5-label       jev_splitf6_single vs jev_splitf6          n=2000  1%: 126/141 p=0.392  2%: 124/147 p=0.181  5%: 114/132 p=0.278  10%: 110/98 p=0.446
+  e5-centroid    jev_splitf6_single vs jev_split2r          n=2000  1%: 402/176 p=0.000  2%: 275/174 p=0.000  5%: 172/85 p=0.000  10%: 79/50 p=0.013
+  e5-label       jev_splitf6_single vs jev_split2r          n=2000  1%: 434/259 p=0.000  2%: 420/263 p=0.000  5%: 354/240 p=0.000  10%: 267/183 p=0.000
   flash-choice   jev_splitf6pc vs embedding_splitf6pc_matched n=2000  1%: 334/491 p=0.000  2%: 315/503 p=0.000  5%: 306/344 p=0.147  10%: 269/249 p=0.404
   flash-choice   jev_splitf6pc vs embedding_splitf6pc_matched_root100 n=2000  1%: 308/532 p=0.000  2%: 266/548 p=0.000  5%: 226/389 p=0.000  10%: 195/285 p=0.000
   flash-choice   jev_splitf6pc vs jev                  n=2000  1%: 330/48 p=0.000  2%: 215/103 p=0.000  5%: 215/137 p=0.000  10%: 82/172 p=0.000

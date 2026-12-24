@@ -1,0 +1,29 @@
+# compare_runs.py --router flash-choice --baseline embedding_splitf6_matched_root100
+recall at an equal share of pages read, 2000 questions common to all
+
+ #  run:tree                                       1%       2%       5%      10%
+ 0  pilot30k:jev_splitf6                         51.8     62.1     73.6     80.0
+ 1  pilot30k-s1:jev_splitf6                      54.9     68.0     78.7     84.0
+ 2  pilot30k-pp:jev_splitf6                      52.7     61.6     75.2     82.6
+ 3  pilot30k-pp-s1:jev_splitf6                   51.7     61.4     76.7     84.2
+
+gap to the baseline in the same run (tree minus baseline, points)
+ #  run:tree                                       1%       2%       5%      10%
+ 0  pilot30k:jev_splitf6                         -4.9     -6.9     -6.2     -6.2
+ 1  pilot30k-s1:jev_splitf6                      -2.3     -0.5     -1.9     -1.9
+ 2  pilot30k-pp:jev_splitf6                      -3.9     -6.6     -5.0     -3.5
+ 3  pilot30k-pp-s1:jev_splitf6                   -4.9     -7.0     -3.1     -1.5
+
+groups: mean (spread = max - min across its builds)
+group        builds               1%              2%              5%             10%
+random            2     53.3 ( 3.0)    65.0 ( 5.9)    76.2 ( 5.1)    82.0 ( 4.0)
+pp                2     52.2 ( 1.0)    61.5 ( 0.2)    76.0 ( 1.5)    83.4 ( 1.7)
+random - pp                     +1.1            +3.5            +0.2            -1.4
+
+paired at equal pages read: first only / second only, McNemar p
+  0 vs 1  1%: 291/352 p=0.018  2%: 230/348 p=0.000  5%: 193/295 p=0.000  10%: 181/261 p=0.000
+  0 vs 2  1%: 263/281 p=0.466  2%: 257/247 p=0.689  5%: 222/255 p=0.143  10%: 172/224 p=0.010
+  0 vs 3  1%: 290/288 p=0.967  2%: 271/258 p=0.602  5%: 202/264 p=0.005  10%: 156/241 p=0.000
+  1 vs 2  1%: 335/292 p=0.093  2%: 349/221 p=0.000  5%: 284/215 p=0.002  10%: 220/192 p=0.183
+  1 vs 3  1%: 358/295 p=0.015  2%: 370/239 p=0.000  5%: 244/204 p=0.065  10%: 181/186 p=0.835
+  2 vs 3  1%: 285/265 p=0.418  2%: 250/247 p=0.929  5%: 218/247 p=0.194  10%: 161/194 p=0.089

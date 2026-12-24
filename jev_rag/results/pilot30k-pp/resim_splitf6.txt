@@ -1,0 +1,12 @@
+pilot30k-pp splitf6: 226 split categories, 226 with logged calls
+replay check: 0 pages placed differently from the source tree (must be 0)
+
+splitf6                leaves 1522, sizes 3/27/1803, memberships per page 2.41; largest child keeps 62% of its parent (median 63%, over half in 161/226)
+splitf6_single         leaves 1499, sizes 1/12/1655, memberships per page 1.37; largest child keeps 55% of its parent (median 53%, over half in 124/226); main child moved for 0.0% of placements, 0 e5 fallbacks, 0 kept as built
+splitf6_merged         leaves 1522, sizes 4/45/1804, memberships per page 3.46; largest child keeps 64% of its parent (median 64%, over half in 168/226); main child moved for 41.6% of placements, 10264 e5 fallbacks, 0 kept as built
+splitf6_hub            leaves 1506, sizes 1/37/1026, memberships per page 2.68; largest child keeps 49% of its parent (median 46%, over half in 86/226); main child moved for 25.7% of placements, 5158 e5 fallbacks, 0 kept as built
+splitf6_sample0        leaves 1522, sizes 5/39/1835, memberships per page 3.09; largest child keeps 63% of its parent (median 64%, over half in 161/226); main child moved for 31.0% of placements, 7838 e5 fallbacks, 0 kept as built
+splitf6_sample1        leaves 1522, sizes 4/39/1832, memberships per page 3.08; largest child keeps 63% of its parent (median 62%, over half in 161/226); main child moved for 31.0% of placements, 7645 e5 fallbacks, 0 kept as built
+splitf6_sample2        leaves 1522, sizes 5/39/1829, memberships per page 3.08; largest child keeps 63% of its parent (median 64%, over half in 160/226); main child moved for 31.0% of placements, 7995 e5 fallbacks, 0 kept as built
+
+route each with: scripts/route.py --run pilot30k-pp --router e5 --tree jev_<name>

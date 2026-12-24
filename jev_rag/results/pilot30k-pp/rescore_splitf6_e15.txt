@@ -1,0 +1,37 @@
+# rescore_variants.py --run pilot30k-pp --source splitf6 --scores jev_splitf6_e15 --router flash-choice --baseline embedding_splitf6_matched_e15 embedding_splitf6_matched_root100_e15
+# variants reuse jev_splitf6_e15__flash-choice.json's leaf scores (same nodes and labels); gold leaves from each variant's members
+
+recall at an equal share of pages read, 2000 questions common to all
+
+tree                               leaves mem/page largest       1%       2%       5%      10%  note
+jev_splitf6_e15                      1522     2.41    1803     53.2     61.5     73.9     80.8  as routed
+jev_splitf6_e15~hub                  1506     2.68    1026     53.5     65.8     76.8     83.5  16 empty leaves dropped
+jev_splitf6_e15~merged               1522     3.46    1804     52.5     61.0     75.2     82.4  
+jev_splitf6_e15~sample0              1522     3.09    1835     52.8     61.3     75.2     82.1  
+jev_splitf6_e15~sample1              1522     3.08    1832     52.9     61.4     75.2     81.8  
+jev_splitf6_e15~sample2              1522     3.08    1829     52.6     61.3     74.8     81.6  
+jev_splitf6_e15~single               1499     1.37    1655     51.7     59.0     69.4     76.3  23 empty leaves dropped
+embedding_splitf6_matched_e15        1528     2.41     139     58.2     67.2     74.9     79.8  own routing
+embedding_splitf6_matched_root100_e15   1518     2.41     170     62.1     73.0     81.0     85.9  own routing
+
+paired at equal pages read: first only / second only, McNemar p
+  jev_splitf6_e15~hub            vs jev_splitf6_e15                    1%: 79/74 p=0.747  2%: 137/51 p=0.000  5%: 121/61 p=0.000  10%: 104/48 p=0.000
+  jev_splitf6_e15~merged         vs jev_splitf6_e15                    1%: 39/54 p=0.146  2%: 33/42 p=0.356  5%: 40/13 p=0.000  10%: 45/12 p=0.000
+  jev_splitf6_e15~sample0        vs jev_splitf6_e15                    1%: 24/34 p=0.237  2%: 27/30 p=0.791  5%: 34/6 p=0.000  10%: 36/9 p=0.000
+  jev_splitf6_e15~sample1        vs jev_splitf6_e15                    1%: 25/32 p=0.427  2%: 28/29 p=1.000  5%: 32/5 p=0.000  10%: 32/10 p=0.001
+  jev_splitf6_e15~sample2        vs jev_splitf6_e15                    1%: 24/36 p=0.155  2%: 27/30 p=0.791  5%: 24/6 p=0.001  10%: 27/10 p=0.008
+  jev_splitf6_e15~single         vs jev_splitf6_e15                    1%: 42/72 p=0.006  2%: 23/72 p=0.000  5%: 9/98 p=0.000  10%: 14/102 p=0.000
+  jev_splitf6_e15                vs embedding_splitf6_matched_e15      1%: 347/446 p=0.000  2%: 311/426 p=0.000  5%: 288/308 p=0.436  10%: 268/250 p=0.455
+  jev_splitf6_e15                vs embedding_splitf6_matched_root100_e15 1%: 307/484 p=0.000  2%: 245/477 p=0.000  5%: 213/355 p=0.000  10%: 177/279 p=0.000
+  jev_splitf6_e15~hub            vs embedding_splitf6_matched_e15      1%: 342/436 p=0.001  2%: 335/364 p=0.290  5%: 305/265 p=0.102  10%: 275/201 p=0.001
+  jev_splitf6_e15~hub            vs embedding_splitf6_matched_root100_e15 1%: 308/480 p=0.000  2%: 258/404 p=0.000  5%: 223/305 p=0.000  10%: 180/226 p=0.025
+  jev_splitf6_e15~merged         vs embedding_splitf6_matched_e15      1%: 341/455 p=0.000  2%: 309/433 p=0.000  5%: 296/289 p=0.804  10%: 272/221 p=0.024
+  jev_splitf6_e15~merged         vs embedding_splitf6_matched_root100_e15 1%: 302/494 p=0.000  2%: 241/482 p=0.000  5%: 216/331 p=0.000  10%: 183/252 p=0.001
+  jev_splitf6_e15~sample0        vs embedding_splitf6_matched_e15      1%: 345/454 p=0.000  2%: 310/428 p=0.000  5%: 290/282 p=0.770  10%: 269/224 p=0.047
+  jev_splitf6_e15~sample0        vs embedding_splitf6_matched_root100_e15 1%: 303/490 p=0.000  2%: 238/473 p=0.000  5%: 216/330 p=0.000  10%: 180/255 p=0.000
+  jev_splitf6_e15~sample1        vs embedding_splitf6_matched_e15      1%: 339/445 p=0.000  2%: 306/422 p=0.000  5%: 289/282 p=0.802  10%: 269/229 p=0.080
+  jev_splitf6_e15~sample1        vs embedding_splitf6_matched_root100_e15 1%: 301/485 p=0.000  2%: 239/472 p=0.000  5%: 216/331 p=0.000  10%: 178/258 p=0.000
+  jev_splitf6_e15~sample2        vs embedding_splitf6_matched_e15      1%: 336/447 p=0.000  2%: 307/425 p=0.000  5%: 288/290 p=0.967  10%: 268/233 p=0.129
+  jev_splitf6_e15~sample2        vs embedding_splitf6_matched_root100_e15 1%: 304/493 p=0.000  2%: 238/473 p=0.000  5%: 216/340 p=0.000  10%: 179/264 p=0.000
+  jev_splitf6_e15~single         vs embedding_splitf6_matched_e15      1%: 332/461 p=0.000  2%: 299/463 p=0.000  5%: 265/374 p=0.000  10%: 246/316 p=0.004
+  jev_splitf6_e15~single         vs embedding_splitf6_matched_root100_e15 1%: 297/504 p=0.000  2%: 229/510 p=0.000  5%: 195/426 p=0.000  10%: 165/355 p=0.000

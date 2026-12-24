@@ -1,0 +1,12 @@
+pilot30k-pp splitf10: 206 split categories, 206 with logged calls
+replay check: 0 pages placed differently from the source tree (must be 0)
+
+splitf10               leaves 1942, sizes 5/21/708, memberships per page 2.41; largest child keeps 58% of its parent (median 57%, over half in 122/206)
+splitf10_single        leaves 1897, sizes 1/10/539, memberships per page 1.37; largest child keeps 50% of its parent (median 44%, over half in 85/206); main child moved for 0.0% of placements, 0 e5 fallbacks, 0 kept as built
+splitf10_merged        leaves 1942, sizes 2/33/899, memberships per page 3.22; largest child keeps 59% of its parent (median 58%, over half in 127/206); main child moved for 38.6% of placements, 6830 e5 fallbacks, 0 kept as built
+splitf10_hub           leaves 1913, sizes 1/27/628, memberships per page 2.61; largest child keeps 44% of its parent (median 40%, over half in 67/206); main child moved for 26.2% of placements, 2079 e5 fallbacks, 0 kept as built
+splitf10_sample0       leaves 1942, sizes 5/31/733, memberships per page 3.06; largest child keeps 58% of its parent (median 58%, over half in 127/206); main child moved for 33.7% of placements, 5957 e5 fallbacks, 0 kept as built
+splitf10_sample1       leaves 1942, sizes 4/31/741, memberships per page 3.05; largest child keeps 58% of its parent (median 58%, over half in 129/206); main child moved for 33.6% of placements, 6065 e5 fallbacks, 0 kept as built
+splitf10_sample2       leaves 1942, sizes 4/30/741, memberships per page 3.06; largest child keeps 58% of its parent (median 58%, over half in 127/206); main child moved for 33.6% of placements, 6069 e5 fallbacks, 0 kept as built
+
+route each with: scripts/route.py --run pilot30k-pp --router e5 --tree jev_<name>
