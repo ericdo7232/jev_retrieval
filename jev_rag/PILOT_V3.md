@@ -590,9 +590,9 @@ sbatch slurm/resim.sub pilot30k-pp split2r
 
 **Result** (RESULTS.md, "Final membership fixes"): the replay reproduced split2r exactly; no variant changes e5 recall at equal pages read (single, merged and hub tie; sampling ~1 point worse). single cuts the largest child from 40% to 32% with no gain. **Not a verdict (2026-12-15):** e5 only, and the fixes target a Flash failure (questions routed to the broad core child) that e5-centroid routing does not share; open until the Flash scoring (J5o).
 
-## Qwen labels, no re-choice: option B simulated (agreed 2026-12-15, not run, on hold)
+## Qwen labels, no re-choice: option B simulated (agreed 2026-12-15; dropped 2026-12-24, never run)
 
-**On hold (2026-12-15), do not submit:** waits for the fixed fan-out runs (J5m); see TODO J5j–J5l for what to change first.
+**Dropped (2026-12-24):** J5k tests the same idea as a real build, with Qwen labels instead of pivot-page anchored proposals, and `topics_exemplars` picked labels by e5, which was never part of the method. Kept for the record; do not submit.
 
 **Why:** in split2t, Qwen's subcategories only seed the first grouping. The groups then get exemplar-page labels and every page re-chooses among them at the final membership, where the core forms again (split2t2: 23% after cleanup, 65% at the final membership). The exemplar labels also hurt the next level: Qwen is shown the child's pivot page as "the category" and anchors on it ([114, 9], a general music leaf labelled "List of cover versions of Led Zeppelin songs", got 17 Led Zeppelin cover subcategories; Flash said None for 99% of its pages and the split kept one child). Keeping Qwen's text as the labels and the first step as the placement removes both the re-choice and the anchoring.
 
@@ -623,9 +623,9 @@ ek=$(sbatch --parsable --dependency=afterok:$ks slurm/route-e5.sub --run $R --tr
 sbatch --dependency=afterany:$ts:$f0:$e0:$f1:$f2:$f3:$f4:$fk:$ek slurm/collect.sub $R split2t -- --since 2026-12-15
 ```
 
-## Qwen labels, two channels: the full build (agreed 2026-12-15, not run, on hold)
+## Qwen labels, two channels: the full build (TODO J5k; agreed 2026-12-15; ready 2026-12-24)
 
-**On hold (2026-12-15), do not submit:** waits for the fixed fan-out runs (J5m); see TODO J5j–J5l for what to change first.
+**Submit with the block in "J5k and J5l in one submission, with the Qwen change isolated" below** (2026-12-24: adds the 15-exemplar relabel, both k-means shapes and `--seed 1` for level-2 proposals). The per-experiment blocks here are the 2026-12-15 versions, kept for reference.
 
 **Why:** the simulation above can only test level 1, and with proposals Qwen made from pivot pages. The full version gives every category two labels, each read by one model:
 - **Qwen label** (read only by Qwen, to propose the next level): a text description. For a root category, one sentence Qwen writes from its 300 most typical titles (decision_rag's describe prompt, as v2d-0); for every child, the subcategory text that made it. Qwen never sees an exemplar page, so it cannot anchor on one (split2t's "List of cover versions of Led Zeppelin songs").
@@ -640,8 +640,8 @@ sbatch --dependency=afterany:$ts:$f0:$e0:$f1:$f2:$f3:$f4:$fk:$ek slurm/collect.s
 **Also fixed:** the parser read " | "-separated items with a dash in the name as one name ([114, 13] in split2t2, left unsplit); a colon now separates the name first.
 
 **Run:** `pilot30k-pp`, max_leaf 702 as split2r and split2t, two levels: `split2q` (the root's 14 large categories), then `split2q2` (children still over 702, plus any rejected split). Compare at equal pages read, Flash and e5:
-- `jev_split2q` vs `jev_split2t_topics_exemplars` (level 1; same idea, better proposals: what the Qwen label and the partition prompt add) and vs `jev_split2t`;
-- `jev_split2q2` vs `jev_split2t2`, `jev_split2r`, and k-means with the 100-category root at as many leaves;
+- `jev_split2q` vs `jev_split2t` (level 1: what the Qwen label, the partition prompt and a final first placement add);
+- `jev_split2q2` vs `jev_split2t2`, `jev_split2r`, and k-means at as many leaves (145 and 100 roots), **read at 15 exemplars on both trees**;
 - the largest-child share (does the core stay gone at level 2?), and per split the None share, kept subcategories and rejections (`proposals.txt`, the split log).
 
 ```bash
@@ -661,9 +661,9 @@ ek=$(sbatch --parsable --dependency=afterok:$ks slurm/route-e5.sub --run $R --tr
 sbatch --dependency=afterany:$f1:$e1:$f2:$e2:$fk:$ek slurm/collect.sub $R split2q split2q2 -- --since 2026-12-15
 ```
 
-## Other: keep the pages that fit no subcategory together (agreed 2026-12-15, not run, on hold)
+## Other: keep the pages that fit no subcategory together (TODO J5l; agreed 2026-12-15; ready 2026-12-24)
 
-**On hold (2026-12-15), do not submit:** waits for the fixed fan-out runs (J5m); see TODO J5j–J5l for what to change first.
+**Submit with the block in "J5k and J5l in one submission, with the Qwen change isolated" below.**
 
 **Why:** in option B, a page that answers "None" is sent to its best subcategory anyway, even when it fits none of them. That adds noise to children it doesn't belong to. Two ideas behind the ablation: (1) build the hierarchy the way it will be routed. A question about a page that fits no subcategory is easier to route to "the rest" than to a subcategory the page was forced into. (2) The leftovers may be easier to split among themselves at the next level than mixed in with everything that clusters easily.
 
@@ -671,11 +671,9 @@ sbatch --dependency=afterany:$f1:$e1:$f2:$e2:$fk:$ek slurm/collect.sub $R split2
 - Placement: the distribution keeps its None slot, so a page whose top choice is None goes to Other. The usual overlap rule runs over all slots, so a borderline page can be in a subcategory and in Other. Cleanup as before (Other too, if under 5 pages).
 - Labels: Other's routing label is exemplar pages from Flash's represent step over its own pages, like any child. Its Qwen label is "<parent's Qwen label>, that fit none of these subcategories: A; B; C", so at the next level Qwen proposes for the leftovers alone.
 - Guard: the None > 50% test is dropped (a large Other is allowed). Other counts toward the largest-child test (> 80%), so Led Zeppelin's 99% None is still rejected.
-- Simulation: `topics_other` in `topic_sim.py` (level 1, from split2t's logged first step), the same as `topics_exemplars` except for Other. Its per-split table prints Other's share.
 
 **Run:** `split2qo` uses the same level-1 proposals as `split2q` (`--proposals split2q`). Only None handling differs, so level 1 is a clean ablation. `split2qo2` gets its own proposals from split2qo's labels, including the Other children over 702 pages. Compare at equal pages read, Flash and e5:
-- `jev_split2t_topics_other` vs `jev_split2t_topics_exemplars` (simulation, level 1);
-- `jev_split2qo` vs `jev_split2q`, and `jev_split2qo2` vs `jev_split2q2` and k-means root100 matched;
+- `jev_split2qo` vs `jev_split2q`, and `jev_split2qo2` vs `jev_split2q2` and k-means matched (145 and 100 roots), at 15 exemplars;
 - per split: Other's share, whether Other children split at level 2 (rejections, None share there), and what share of misses route into or away from an Other child.
 
 **Caveat:** Other's exemplars are a mixed bag by design, so its label is harder for Flash to read than a coherent child's. Flash still sees it beside its siblings, and a question that matches none of them may go there for that reason.
@@ -696,60 +694,100 @@ eko=$(sbatch --parsable --dependency=afterok:$kso slurm/route-e5.sub --run $R --
 sbatch --dependency=afterany:$f1o:$e1o:$f2o:$e2o:$fko:$eko slurm/collect.sub $R split2qo split2qo2 -- --since 2026-12-15
 ```
 
-## All of J5j, J5k and J5l in one submission (2026-12-15; on hold)
+## J5k and J5l in one submission, with the Qwen change isolated (2026-12-24)
 
-**On hold (2026-12-15), do not submit:** waits for the fixed fan-out runs (J5m); see TODO J5j–J5l for what to change first.
+Replaces the 2026-12-15 combined block (J5j dropped). Changes from the per-experiment blocks above: level-2 proposals use `--seed 1` (a split rejected at level 1 is proposed for again with a new title sample, not the same one); both k-means shapes (145 and 100 roots) matched to each level-2 tree; the 15-exemplar relabel and its Flash routes (the relabelled roots `jev_e15`, `embedding_e15`, `embedding_root100_e15` are already routed, from J5m); e5 routes dropped (reference only, never decide). max_leaf stays 702 (`--max-leaf-from pilot30k:split2r`), as split2r and split2t: two levels, two proposal rounds. A 160-page version (J5m's leaf size) needs more levels and proposal rounds; build it only if the core stays gone here.
 
-The three blocks above, with distinct variable names, pasted once in one shell. The simulation has its own collect (results in about an hour). J5k and J5l share the first propose job, then run as two parallel chains (about 2 hours). If the first propose job fails, everything after it stays pending (`afterok`): `scancel` those before resubmitting.
+**Isolating the Qwen change (level 1, 2 × 2).** J5k changes two things at once: the proposals (Qwen label + partition prompt, instead of the pivot page + the old prompt) and what follows placement (final, instead of represent → merge → re-choice). Two extra level-1 splits separate them, on the same root categories over 702 pages:
+
+| | represent → merge → re-choice (split2t's pipeline) | first placement final (J5k's) |
+|---|---|---|
+| old proposals (pivot page, old prompt) | `split2t` (exists) | `split2tf` (new) |
+| new proposals (Qwen label, partition prompt) | `split2tq` (new) | `split2q` (J5k level 1; `split2qo` with Other) |
+
+Rows isolate the proposals (split2tq vs split2t; split2q vs split2tf), columns isolate the final placement. Read first on the build: largest child's share (`cores.txt`), children per split, None share and rejections (split log). Then Flash at 5 exemplars, each level-1 tree by its gap to its own matched k-means (145 root; leaf counts differ). Level 1 only.
+
+**Check the proposals early:** `proposals_split2q.json` is written a few minutes after the start, long before any split ends. Compare it with split2t's (command below); if the new lists still read like facet lists or decade series, cancel the chain and fix the prompt first.
 
 ```bash
 cd ~/repos/jev_retrieval/jev_rag
 source ../decision_rag/env.sh; export JEV_DIR=$HOME/scratch/jev_rag
 R=pilot30k-pp
+sb() {
+  local id
+  id=$(sbatch --parsable "$@") && id=${id%%;*} && [ -n "$id" ] || { echo "ERROR sbatch failed: $*" >&2; return 1; }
+  echo "  $id  $*" >&2
+  echo "$id"
+}
+( set -e
 
-# ---- J5j: level-1 simulation (CPU), 4 variants ----
-ts=$(sbatch --parsable slurm/topicsim.sub $R split2t)
-t0f=$(sbatch --parsable slurm/route-flash.sub --run $R --tree jev_split2t)
-t0e=$(sbatch --parsable slurm/route-e5.sub --run $R --tree jev_split2t)
-t1=$(sbatch --parsable --dependency=afterok:$ts slurm/route-flash.sub --run $R --tree jev_split2t_topics)
-t2=$(sbatch --parsable --dependency=afterok:$ts slurm/route-flash.sub --run $R --tree jev_split2t_topics_single)
-t3=$(sbatch --parsable --dependency=afterok:$ts slurm/route-flash.sub --run $R --tree jev_split2t_topics_exemplars)
-t4=$(sbatch --parsable --dependency=afterok:$ts slurm/route-flash.sub --run $R --tree jev_split2t_topics_other)
-tk=$(sbatch --parsable --dependency=afterok:$ts slurm/split-kmeans.sub --run $R --name split2t_topics --match-leaves --kmeans-root root100)
-tkf=$(sbatch --parsable --dependency=afterok:$tk slurm/route-flash.sub --run $R --tree embedding_split2t_topics_matched_root100)
-tke=$(sbatch --parsable --dependency=afterok:$tk slurm/route-e5.sub --run $R --tree embedding_split2t_topics_matched_root100)
-sbatch --dependency=afterany:$ts:$t0f:$t0e:$t1:$t2:$t3:$t4:$tkf:$tke slurm/collect.sub $R split2t -- --since 2026-12-15
+# level 1: Qwen proposes for the root's categories over 702 pages (shared by J5k, J5l and the isolation)
+p1=$(sb slurm/propose.sub --run $R --name split2q --max-leaf-from pilot30k:split2r --qwen-labels)
 
-# ---- J5k: full build, two levels (split2q, split2q2) ----
-p1=$(sbatch --parsable slurm/propose.sub --run $R --name split2q --max-leaf-from pilot30k:split2r --qwen-labels)
-s1=$(sbatch --parsable --dependency=afterok:$p1 slurm/split-flash.sub --run $R --name split2q --proposals split2q --topics-final)
-p2=$(sbatch --parsable --dependency=afterok:$s1 slurm/propose.sub --run $R --name split2q2 --from split2q --qwen-labels)
-s2=$(sbatch --parsable --dependency=afterok:$p2 slurm/split-flash.sub --run $R --name split2q2 --from split2q --proposals split2q2 --topics-final)
-f1=$(sbatch --parsable --dependency=afterok:$s1 slurm/route-flash.sub --run $R --tree jev_split2q)
-e1=$(sbatch --parsable --dependency=afterok:$s1 slurm/route-e5.sub --run $R --tree jev_split2q)
-f2=$(sbatch --parsable --dependency=afterok:$s2 slurm/route-flash.sub --run $R --tree jev_split2q2)
-e2=$(sbatch --parsable --dependency=afterok:$s2 slurm/route-e5.sub --run $R --tree jev_split2q2)
-ks=$(sbatch --parsable --dependency=afterok:$s2 slurm/split-kmeans.sub --run $R --name split2q2 --match-leaves --kmeans-root root100)
-fk=$(sbatch --parsable --dependency=afterok:$ks slurm/route-flash.sub --run $R --tree embedding_split2q2_matched_root100)
-ek=$(sbatch --parsable --dependency=afterok:$ks slurm/route-e5.sub --run $R --tree embedding_split2q2_matched_root100)
+# level-1 splits: J5k (split2q), J5l (split2qo), and the two isolation cells (split2tq, split2tf)
+s1=$(sb --dependency=afterok:$p1 slurm/split-flash.sub --run $R --name split2q --proposals split2q --topics-final)
+s1o=$(sb --dependency=afterok:$p1 slurm/split-flash.sub --run $R --name split2qo --proposals split2q --topics-final --topics-other)
+st=$(sb --dependency=afterok:$p1 slurm/split-flash.sub --run $R --name split2tq --proposals split2q)
+sf=$(sb slurm/split-flash.sub --run $R --name split2tf --proposals split2t --topics-final)
 
-# ---- J5l: with an Other child (split2qo, split2qo2); level 1 reuses split2q's proposals ----
-s1o=$(sbatch --parsable --dependency=afterok:$p1 slurm/split-flash.sub --run $R --name split2qo --proposals split2q --topics-final --topics-other)
-p2o=$(sbatch --parsable --dependency=afterok:$s1o slurm/propose.sub --run $R --name split2qo2 --from split2qo --qwen-labels)
-s2o=$(sbatch --parsable --dependency=afterok:$p2o slurm/split-flash.sub --run $R --name split2qo2 --from split2qo --proposals split2qo2 --topics-final --topics-other)
-f1o=$(sbatch --parsable --dependency=afterok:$s1o slurm/route-flash.sub --run $R --tree jev_split2qo)
-e1o=$(sbatch --parsable --dependency=afterok:$s1o slurm/route-e5.sub --run $R --tree jev_split2qo)
-f2o=$(sbatch --parsable --dependency=afterok:$s2o slurm/route-flash.sub --run $R --tree jev_split2qo2)
-e2o=$(sbatch --parsable --dependency=afterok:$s2o slurm/route-e5.sub --run $R --tree jev_split2qo2)
-kso=$(sbatch --parsable --dependency=afterok:$s2o slurm/split-kmeans.sub --run $R --name split2qo2 --match-leaves --kmeans-root root100)
-fko=$(sbatch --parsable --dependency=afterok:$kso slurm/route-flash.sub --run $R --tree embedding_split2qo2_matched_root100)
-eko=$(sbatch --parsable --dependency=afterok:$kso slurm/route-e5.sub --run $R --tree embedding_split2qo2_matched_root100)
+# level-1 reads: each tree with its own matched k-means (145 root), Flash at 5 exemplars
+deps=""
+for pair in split2t: split2tq:$st split2tf:$sf split2q:$s1 split2qo:$s1o; do
+  n=${pair%%:*}; s=${pair#*:}
+  dep=${s:+--dependency=afterok:$s}
+  k=$(sb $dep slurm/split-kmeans.sub --run $R --name $n --match-leaves)
+  f=$(sb $dep slurm/route-flash.sub --run $R --tree jev_$n)
+  g=$(sb --dependency=afterok:$k slurm/route-flash.sub --run $R --tree embedding_${n}_matched)
+  deps="$deps:$k:$f:$g"
+done
 
-# ---- final collect: everything ----
-sbatch --dependency=afterany:$f1:$e1:$f2:$e2:$fk:$ek:$f1o:$e1o:$f2o:$e2o:$fko:$eko slurm/collect.sub $R split2t split2q split2q2 split2qo split2qo2 -- --since 2026-12-15
+# level 2 (J5k, J5l): new proposals from each level-1 tree's Qwen labels (seed 1), then the split
+p2=$(sb --dependency=afterok:$s1 slurm/propose.sub --run $R --name split2q2 --from split2q --qwen-labels --seed 1)
+p2o=$(sb --dependency=afterok:$s1o slurm/propose.sub --run $R --name split2qo2 --from split2qo --qwen-labels --seed 1)
+s2=$(sb --dependency=afterok:$p2 slurm/split-flash.sub --run $R --name split2q2 --from split2q --proposals split2q2 --topics-final)
+s2o=$(sb --dependency=afterok:$p2o slurm/split-flash.sub --run $R --name split2qo2 --from split2qo --proposals split2qo2 --topics-final --topics-other)
+
+# each level-2 tree: both k-means shapes, Flash at 5 exemplars, then relabel to 15 and route again
+for pair in split2q2:$s2 split2qo2:$s2o; do
+  n=${pair%%:*}; s=${pair#*:}
+  k1=$(sb --dependency=afterok:$s slurm/split-kmeans.sub --run $R --name $n --match-leaves)
+  k2=$(sb --dependency=afterok:$s slurm/split-kmeans.sub --run $R --name $n --match-leaves --kmeans-root root100)
+  f=$(sb --dependency=afterok:$s slurm/route-flash.sub --run $R --tree jev_$n)
+  g1=$(sb --dependency=afterok:$k1 slurm/route-flash.sub --run $R --tree embedding_${n}_matched)
+  g2=$(sb --dependency=afterok:$k2 slurm/route-flash.sub --run $R --tree embedding_${n}_matched_root100)
+  r=$(sb --dependency=afterok:$s:$k1:$k2 slurm/relabel.sub --run $R --e 15 --trees jev_$n embedding_${n}_matched embedding_${n}_matched_root100)
+  x=$(sb --dependency=afterok:$r slurm/route-flash.sub --run $R --tree jev_${n}_e15 --root jev_e15)
+  y=$(sb --dependency=afterok:$r slurm/route-flash.sub --run $R --tree embedding_${n}_matched_e15 --root embedding_e15)
+  z=$(sb --dependency=afterok:$r slurm/route-flash.sub --run $R --tree embedding_${n}_matched_root100_e15 --root embedding_root100_e15)
+  deps="$deps:$f:$g1:$g2:$x:$y:$z"
+done
+sb --dependency=afterany$deps slurm/collect.sub $R split2t split2tq split2tf split2q split2q2 split2qo split2qo2 -- --since 2026-12-15 >/dev/null
+
+echo "== all submitted =="
+)
+squeue -u $USER
 ```
 
-## Fixed fan-out and an absolute leaf size (TODO J5m; agreed 2026-12-15, not run)
+Proposals side by side, old (split2t) vs new (split2q), once the first job has finished (login node is fine, JSON only):
+
+```bash
+python3 - <<'EOF'
+import json, os
+d = os.environ["JEV_DIR"] + "/runs/pilot30k-pp/"
+old = {tuple(r["path"]): r for r in json.load(open(d + "proposals_split2t.json"))["categories"]}
+for r in json.load(open(d + "proposals_split2q.json"))["categories"]:
+    o = old.get(tuple(r["path"]), {})
+    print(f"\n{r['path']} {r['size']} pages, b {r['b']} | Qwen label: {(r.get('qwen_label') or '')[:160]}")
+    print("  NEW:", "; ".join(t.split(":")[0] for t in r["topics"]))
+    print("  OLD:", "; ".join(t.split(":")[0] for t in o.get("topics", [])))
+EOF
+```
+
+If they look wrong: `scancel` every pending `jev-` job (`squeue -u $USER -h -o "%i %j" | awk '$2 ~ /^jev-/ {print $1}' | xargs -r scancel`), edit `build.proposer.prompt_partition`, and resubmit. split2tf does not depend on the new proposals and can be left running.
+
+**Read:** the 2 × 2 first (does the partition prompt fix the lists, and does the final placement keep the core small, each on its own?), then J5k and J5l at level 2: split2q2 and split2qo2 vs their matched k-means (145 and 100 roots) at 15 exemplars, 2% and 5%, and split2qo2 vs split2q2 by each one's gap to its own matched k-means. Build noise is a few points even in gaps (J5n), so only a clear difference counts.
+
+## Fixed fan-out and an absolute leaf size (TODO J5m; agreed 2026-12-15, ran 2026-12-15 to 12-23; results in RESULTS.md, "Fixed fan-out, membership fixes, seeding")
 
 **Why:** two split settings drifted from the proposal's design (fixed fan-out b, absolute leaf size L, more levels for a bigger corpus) without anyone choosing their values:
 - **Fan-out grew with category size.** Child splits use r = members / 25 and merge floor r / 2, and inside a split merging runs down to the floor (the members test finds most pivot pairs within one topic inseparable at τ = 0.75), so children ≈ size / 50: ~8.5 per split on pilot10k, **28.4** on pilot30k(-pp) (11–42). Flash loses questions choosing among ~29 children (jev root → split2r at 10%: 84.9 → 80.0; k-means 25 × ~24 also loses at 10%), while ~6–8 children cost little (pilot10k split2: 85.0 → 84.5; split2t2 85.3; best k-means shape 100 × ~6). So every 30k comparison of split2r (vs matched k-means, vs the best k-means shape, split2rc, split2t2 vs split2r, the 10k → 30k change) mixes grouping with an untuned, wide shape.
@@ -818,7 +856,7 @@ sbatch --dependency=afterany$deps slurm/collect.sub $R splitf6 splitf10 -- --sin
 
 Check the relabel log first: each tree's root context in tokens (a warning prints near Flash's 30,720; 145 categories at ~100 tokens each is ~15k).
 
-## Seeding check: k-means++ vs random root, with seed noise (TODO J5n; agreed 2026-12-15, not run)
+## Seeding check: k-means++ vs random root, with seed noise (TODO J5n; agreed 2026-12-15, ran 2026-12-15 to 12-23; results in RESULTS.md, "Fixed fan-out, membership fixes, seeding")
 
 **Why:** `pilot30k-pp` (k-means++ root) became the root for all later 30k work after it beat pilot30k's random root at 1–2% (+6.0 / +4.5, jev_split2r), with one build per seeding, compared on dev. Build-to-build noise was never measured, so the gap cannot be told from noise.
 
@@ -862,7 +900,8 @@ for spec in "pilot30k-s1:" "pilot30k-pp-s1:--set build.seeding.method=plusplus";
   kb=$(sbatch --parsable --dependency=afterok:$b slurm/baseline.sub --run $R)
   rj=$(sbatch --parsable --dependency=afterok:$b slurm/route-flash.sub --run $R --tree jev)
   rk=$(sbatch --parsable --dependency=afterok:$kb slurm/route-flash.sub --run $R --tree embedding)
-  sr=$(split_and_route $R $rj $rk --set build.seed=1)      # after both roots are routed (their scores are reused)
+  sr=$(split_and_route $R "$rj" "$rk" --set build.seed=1)  # after both roots are routed (their scores are reused).
+  # Quoted: unquoted, an empty job id vanished and shift 3 ate "--set" (pilot30k-pp-s1's split 25122 failed that way)
   deps="$deps:$b:$kb:$rj:$rk$sr"
 done
 # (k-means++, seed 0 = pilot30k-pp: its splitf6 comes from the J5m block)
@@ -884,7 +923,7 @@ $PY scripts/compare_runs.py --baseline embedding --out seeding_root \
 
 Results: `results/compare/seeding_splitf6.txt`, `results/compare/seeding_root.txt`.
 
-## Final membership fixes with Flash (TODO J5o; agreed 2026-12-15, not run)
+## Final membership fixes with Flash (TODO J5o; agreed 2026-12-15, ran 2026-12-23; results in RESULTS.md, "Fixed fan-out, membership fixes, seeding")
 
 **Why:** J5h judged the membership variants (single, merged, hub, sample) with e5 only and called them not worth building, with Flash pending behind a rule that a variant must first win on e5. Flash is the router under test, and the fixes target a Flash failure (uncertain pages and questions falling to the broadest child), so e5 ties say little. J5h also ran on split2r, whose shape J5m replaces.
 
