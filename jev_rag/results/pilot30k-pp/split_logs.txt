@@ -1,123 +1,102 @@
-== logs/jev-split-flash-342483.out
-  not split: [133, 2] (318 pages, did not shrink)
-  not split: [116, 5, 5, 4] (300 pages, did not shrink)
-  not split: [30, 1] (301 pages, did not shrink)
-  not split: [121, 4, 4, 7] (287 pages, did not shrink)
-  not split: [123, 0] (309 pages, did not shrink)
-  not split: [33, 7, 0] (302 pages, did not shrink)
-  not split: [68, 0] (288 pages, did not shrink)
-  not split: [54, 0, 0] (294 pages, did not shrink)
-  not split: [97, 1] (288 pages, did not shrink)
-  not split: [131, 0, 2, 0, 4, 3] (273 pages, did not shrink)
-  not split: [33, 0, 1] (274 pages, did not shrink)
-  not split: [28, 3, 0] (289 pages, did not shrink)
-  not split: [18, 2, 0] (253 pages, did not shrink)
-  not split: [8, 2, 0] (247 pages, did not shrink)
-  not split: [128, 3, 1, 2] (247 pages, did not shrink)
-  not split: [29, 4, 1] (261 pages, did not shrink)
-  not split: [15, 0] (247 pages, did not shrink)
-  not split: [138, 3, 1, 2] (252 pages, did not shrink)
-  not split: [61, 5, 1] (255 pages, did not shrink)
-  not split: [84, 3, 3, 0, 2] (239 pages, did not shrink)
-  not split: [79, 5, 1] (249 pages, did not shrink)
-  not split: [126, 0] (246 pages, did not shrink)
-  not split: [90, 1] (211 pages, did not shrink)
-  not split: [61, 8, 4, 1] (221 pages, did not shrink)
-  not split: [114, 2, 0, 0] (203 pages, did not shrink)
-  not split: [84, 2, 0, 1] (210 pages, did not shrink)
-  not split: [128, 3, 5, 3, 5, 0] (199 pages, did not shrink)
-  not split: [87, 3] (191 pages, did not shrink)
-  not split: [138, 2, 0] (199 pages, did not shrink)
-  not split: [137, 0] (195 pages, did not shrink)
-  not split: [138, 0, 1] (183 pages, did not shrink)
-  not split: [37, 0] (190 pages, did not shrink)
-  not split: [61, 8, 2, 1, 1, 0] (167 pages, did not shrink)
-  not split: [11, 3, 2] (164 pages, did not shrink)
-  not split: [53, 3, 4, 3, 0] (172 pages, did not shrink)
-  not split: [141, 1] (162 pages, did not shrink)
+== logs/jev-split-flash-437225.out
+Node lil-compute-04.tech.cornell.edu
+NVIDIA RTX A6000, 49140 MiB, 580.159.03
+Triton tools: /home/ed547/scratch/decision_models/pplx/.venv/lib/python3.12/site-packages/triton/backends/nvidia/bin not executable here (-rw-r--r--, mount: exec)
+Triton tools: using copies in /tmp/triton-bin-437225
+proposals_split2qo2.json: subcategories for 7 of 7 leaves
+Loading weights:   0%|          | 0/723 [00:00<?, ?it/s]Loading weights:  97%|█████████▋| 700/723 [00:00<00:00, 6971.68it/s]Loading weights: 100%|██████████| 723/723 [00:00<00:00, 6993.81it/s]
+loaded decider in 16 s: {'name': 'pplx-decider-flash-v1.3', 'mode': 'fast', 'fp8': False, 'readout': 'fp32', 'fp8_kernel': None, 'devices': ['cuda:0']}
+from tree_split2qo.json; max_leaf 702, max depth 6; child r = members / 50, merge floor = r * 0.25
+7 leaves larger than 702 pages; splitting down to 6 levels
+  12 proposed subcategories: None for 86% of pages, 7 kept (incl. Other: 1057 pages), largest 86%; FAILED: largest child holds 86% of the pages (over 80%)
+  depth 2 [117, 18]: 1223 pages, proposal failed (largest child holds 86% of the pages (over 80%)); left a leaf: List of American comedy films. This is a list of American comedy films. Also: Li
+  11 proposed subcategories: None for 47% of pages, 12 kept (incl. Other: 530 pages), largest 47%
+  [1] depth 1 [14]: 1122 pages, 11 proposed subcategories -> 12 children, sizes 21/54/653 (largest child 58% of the parent): National Basketball Association. The National Basketball Association (NBA) is a 
+  11 proposed subcategories: None for 1% of pages, 5 kept (incl. Other: 16 pages), largest 80%; FAILED: largest child holds 80% of the pages (over 80%)
+  depth 2 [114, 5]: 1081 pages, proposal failed (largest child holds 80% of the pages (over 80%)); left a leaf: Michael Jackson. Michael Joseph Jackson (August 29, 1958 â€“ June 25, 2009) was 
+  10 proposed subcategories: None for 2% of pages, 5 kept (incl. Other: 20 pages), largest 71%
+  [2] depth 2 [114, 6]: 1047 pages, 10 proposed subcategories -> 5 children, sizes 27/106/743 (largest child 71% of the parent): King of Rock and Roll (disambiguation). Several musicians have been known as the
+  10 proposed subcategories: None for 96% of pages, 4 kept (incl. Other: 916 pages), largest 96%; FAILED: largest child holds 96% of the pages (over 80%)
+  depth 2 [114, 28]: 951 pages, proposal failed (largest child holds 96% of the pages (over 80%)); left a leaf: List of The Hunger Games cast members. This list of cast members contains actors
+  8 proposed subcategories: None for 2% of pages, 8 kept (incl. Other: 18 pages), largest 63%
+  [3] depth 2 [11, 5]: 820 pages, 8 proposed subcategories -> 8 children, sizes 7/34/571 (largest child 70% of the parent): Actor. An actor (often actress for females; see terminology) is a person who por
+  8 proposed subcategories: None for 2% of pages, 8 kept (incl. Other: 17 pages), largest 50%
+  [4] depth 2 [96, 2]: 807 pages, 8 proposed subcategories -> 8 children, sizes 21/80/430 (largest child 53% of the parent): List of Supernatural characters. Supernatural is an American television drama se
+  not split: [117, 18] (1223 pages, proposal failed: largest child holds 86% of the pages (over 80%))
+  not split: [114, 5] (1081 pages, proposal failed: largest child holds 80% of the pages (over 80%))
+  not split: [114, 28] (951 pages, proposal failed: largest child holds 96% of the pages (over 80%))
+  not split: [114, 6, 1] (743 pages, no proposal)
 
-jev split: split 151 categories (> 160 pages) -> 619 leaves, depth 6, sizes 5/35/2270 (mean 91.1)
-splitf6pc: 151 splits, 4.1 children each; largest child keeps 84% of its parent on average (median 89%), over half in 146; largest child keeps the parent's pivot in 118
-done in 79.6 min; wrote /home/ed547/scratch/jev_rag/runs/pilot30k-pp/tree_splitf6pc.json
-== logs/jev-split-flash-23499.out
-  final cleanup pass 1: dropped 4 categories under 5 pages, 9 left, 1 still under
-  final cleanup pass 2: dropped 1 categories under 5 pages, 8 left, 0 still under
-  [201] depth 2 [136, 0]: 167 pages, r 20 -> 8 children, sizes 5/12/113 (largest child 68% of the parent): Secondary school. A secondary school is both an organization that provides secon
-  refine round 0: 6 categories, moved None, dropped 0, pivots changed 0, sizes 7/16/119, 10 largest hold 100.0% of memberships
-  [202] depth 4 [114, 12, 8, 0]: 166 pages, r 20 -> 6 children, sizes 7/33/119 (largest child 72% of the parent): Don't Change. "Don't Change" is a song by Australian rock band INXS. Also: Don't
-  refine round 0: 11 categories, moved None, dropped 0, pivots changed 0, sizes 5/15/66, 10 largest hold 97.4% of memberships
-  [203] depth 1 [107]: 165 pages, r 20 -> 11 children, sizes 5/15/66 (largest child 40% of the parent): List of United States state and local law enforcement agencies. This is a list o
-  refine round 0: 4 categories, moved None, dropped 0, pivots changed 0, sizes 10/19/137, 10 largest hold 100.0% of memberships
-  [204] depth 3 [114, 10, 15]: 164 pages, r 20 -> 4 children, sizes 10/38/137 (largest child 84% of the parent): Can't Stop Won't Stop. Can't Stop Won't Stop may refer to: Also: We Are the Worl
-  refine round 0: 11 categories, moved None, dropped 0, pivots changed 0, sizes 2/11/41, 10 largest hold 99.0% of memberships
-  final cleanup pass 1: dropped 1 categories under 5 pages, 10 left, 0 still under
-  [205] depth 2 [40, 14]: 161 pages, r 20 -> 10 children, sizes 7/21/45 (largest child 28% of the parent): History of American football. â€¢ Origins of American football Also: History of 
-  refine round 0: 7 categories, moved None, dropped 0, pivots changed 0, sizes 15/28/49, 10 largest hold 100.0% of memberships
-  [206] depth 2 [100, 15]: 161 pages, r 20 -> 7 children, sizes 15/28/49 (largest child 30% of the parent): List of One Tree Hill episodes. One Tree Hill is an American television series c
-  not split: [11, 11, 0] (708 pages, did not shrink)
-  not split: [96, 9, 6, 10, 5] (608 pages, did not shrink)
-  not split: [96, 10, 4, 1] (548 pages, did not shrink)
-  not split: [117, 2, 4] (428 pages, did not shrink)
-  not split: [138, 6, 5] (403 pages, did not shrink)
-  not split: [96, 9, 7, 13, 8, 6] (344 pages, max_depth)
-  not split: [136, 9, 5] (250 pages, did not shrink)
-  not split: [114, 14, 9, 5] (244 pages, did not shrink)
-  not split: [33, 0, 8, 5] (226 pages, did not shrink)
-  not split: [114, 2, 11, 9, 7, 9] (234 pages, max_depth)
-  not split: [114, 12, 7, 10, 6, 5] (233 pages, max_depth)
-  not split: [114, 12, 2, 0, 4, 0] (230 pages, did not shrink)
-  not split: [114, 12, 7, 11, 6, 10] (214 pages, max_depth)
-  not split: [65, 10, 12, 11, 4, 4] (211 pages, max_depth)
-  not split: [114, 2, 9, 6, 9, 5] (208 pages, max_depth)
-  not split: [114, 2, 9, 6, 10, 5] (203 pages, max_depth)
-  not split: [11, 0, 5, 0, 0, 2] (187 pages, did not shrink)
-  not split: [114, 12, 7, 10, 9, 5] (190 pages, max_depth)
-  not split: [114, 12, 7, 11, 6, 9] (179 pages, max_depth)
-  not split: [114, 12, 7, 11, 2, 1] (177 pages, max_depth)
-  not split: [114, 12, 7, 10, 0, 1] (165 pages, max_depth)
-  not split: [117, 14, 9, 0, 5, 4] (161 pages, max_depth)
+jev split: split 17 categories (> 702 pages) -> 337 leaves, depth 3, sizes 6/70/1223 (mean 136.8)
+split2qo2: 17 splits, 12.3 children each; largest child keeps 49% of its parent on average (median 49%), over half in 8; largest child keeps the parent's pivot in 2
+done in 2.9 min; wrote /home/ed547/scratch/jev_rag/runs/pilot30k-pp/tree_split2qo2.json
+== logs/jev-split-flash-437224.out
+Node lil-compute-04.tech.cornell.edu
+NVIDIA RTX A6000, 49140 MiB, 580.159.03
+Triton tools: /home/ed547/scratch/decision_models/pplx/.venv/lib/python3.12/site-packages/triton/backends/nvidia/bin not executable here (-rw-r--r--, mount: exec)
+Triton tools: using copies in /tmp/triton-bin-437224
+proposals_split2q2.json: subcategories for 6 of 6 leaves
+Loading weights:   0%|          | 0/723 [00:00<?, ?it/s]Loading weights: 100%|██████████| 723/723 [00:00<00:00, 7751.84it/s]
+loaded decider in 16 s: {'name': 'pplx-decider-flash-v1.3', 'mode': 'fast', 'fp8': False, 'readout': 'fp32', 'fp8_kernel': None, 'devices': ['cuda:0']}
+from tree_split2q.json; max_leaf 702, max depth 6; child r = members / 50, merge floor = r * 0.25
+6 leaves larger than 702 pages; splitting down to 6 levels
+  20 proposed subcategories: None for 31% of pages, 20 kept, largest 22%
+  [1] depth 1 [117]: 1978 pages, 20 proposed subcategories -> 20 children, sizes 14/123/568 (largest child 29% of the parent): 2001: A Space Odyssey (film). 2001: A Space Odyssey is a 1968 epic science ficti
+  15 proposed subcategories: None for 20% of pages, 3 kept, largest 61%
+  [2] depth 2 [114, 5]: 1478 pages, 15 proposed subcategories -> 3 children, sizes 12/567/906 (largest child 61% of the parent): Michael Jackson. Michael Joseph Jackson (August 29, 1958 â€“ June 25, 2009) was 
+  12 proposed subcategories: None for 7% of pages, 5 kept, largest 66%
+  [3] depth 2 [114, 6]: 1155 pages, 12 proposed subcategories -> 5 children, sizes 10/115/760 (largest child 66% of the parent): Eric Clapton. Eric Patrick Clapton, CBE (born 30 March 1945), is an English rock
+  11 proposed subcategories: None for 70% of pages, 11 kept, largest 16%; FAILED: None for 70% of pages (over 50%)
+  depth 1 [14]: 1122 pages, proposal failed (None for 70% of pages (over 50%)); left a leaf: National Basketball Association. The National Basketball Association (NBA) is a 
+  8 proposed subcategories: None for 5% of pages, 8 kept, largest 62%
+  [4] depth 2 [11, 5]: 842 pages, 8 proposed subcategories -> 8 children, sizes 11/46/555 (largest child 66% of the parent): Wikipedia:WikiProject Actors and Filmmakers. WikiProject Actors and Filmmakers i
+  8 proposed subcategories: None for 3% of pages, 8 kept, largest 51%
+  [5] depth 2 [96, 2]: 833 pages, 8 proposed subcategories -> 8 children, sizes 22/62/442 (largest child 53% of the parent): List of Madagascar (franchise) characters. This is a list of characters that hav
+  not split: [14] (1122 pages, proposal failed: None for 70% of pages (over 50%))
+  not split: [114, 5, 0] (906 pages, no proposal)
+  not split: [114, 6, 3] (760 pages, no proposal)
 
-jev split: split 206 categories (> 160 pages) -> 1942 leaves, depth 6, sizes 5/21/708 (mean 37.2)
-splitf10: 206 splits, 9.7 children each; largest child keeps 58% of its parent on average (median 57%), over half in 122; largest child keeps the parent's pivot in 118
-done in 191.9 min; wrote /home/ed547/scratch/jev_rag/runs/pilot30k-pp/tree_splitf10.json
-== logs/jev-split-flash-23454.out
-  [223] depth 2 [28, 4]: 162 pages, r 12 -> 4 children, sizes 12/15/142 (largest child 88% of the parent): Mountain range. A mountain range or hill range is a series of mountains or hills
-  refine round 0: 7 categories, moved None, dropped 0, pivots changed 0, sizes 5/10/104, 10 largest hold 100.0% of memberships
-  [224] depth 3 [71, 1, 9]: 162 pages, r 12 -> 7 children, sizes 5/10/104 (largest child 64% of the parent): Mode of transport. Mode of transport is a term used to distinguish substantially
-  refine round 0: 2 categories, moved None, dropped 0, pivots changed 0, sizes 11/11/155, 10 largest hold 100.0% of memberships
-  [225] depth 4 [96, 4, 4, 6]: 161 pages, r 12 -> 2 children, sizes 11/155/155 (largest child 96% of the parent): Category:Star Wars characters. This category has the following 5 subcategories, 
-  refine round 0: 6 categories, moved None, dropped 0, pivots changed 0, sizes 5/8/99, 10 largest hold 100.0% of memberships
-  [226] depth 2 [86, 5]: 161 pages, r 12 -> 6 children, sizes 5/18/99 (largest child 61% of the parent): List of cuisines. The following is a list of cuisines. Also: Japanese cuisine; L
-  not split: [117, 6] (1803 pages, did not shrink)
-  not split: [96, 4, 3] (1196 pages, did not shrink)
-  not split: [11, 5, 5] (766 pages, did not shrink)
-  not split: [33, 3, 8, 0] (640 pages, did not shrink)
-  not split: [114, 7, 3] (574 pages, did not shrink)
-  not split: [114, 8, 1, 5] (500 pages, did not shrink)
-  not split: [114, 8, 0, 8, 7, 9] (470 pages, max_depth)
-  not split: [114, 9, 4, 1, 2] (425 pages, did not shrink)
-  not split: [114, 8, 4, 3, 8, 4] (378 pages, max_depth)
-  not split: [114, 3, 5, 4] (258 pages, did not shrink)
-  not split: [136, 9, 0, 5, 4] (251 pages, did not shrink)
-  not split: [65, 9, 0, 5, 2] (253 pages, did not shrink)
-  not split: [114, 9, 4, 2, 2, 1] (256 pages, max_depth)
-  not split: [114, 9, 4, 2, 1, 3] (251 pages, max_depth)
-  not split: [100, 7, 2] (197 pages, did not shrink)
-  not split: [114, 8, 4, 8, 5, 3] (190 pages, did not shrink)
-  not split: [117, 3, 5, 3, 2] (197 pages, did not shrink)
-  not split: [114, 8, 8, 2, 4, 4] (204 pages, max_depth)
-  not split: [119, 4, 5, 5, 4] (178 pages, did not shrink)
-  not split: [31, 2] (179 pages, did not shrink)
-  not split: [114, 9, 4, 2, 2, 4] (181 pages, max_depth)
-  not split: [114, 8, 8, 2, 0, 1] (179 pages, max_depth)
-  not split: [114, 9, 4, 2, 1, 0] (177 pages, max_depth)
-  not split: [114, 8, 4, 3, 4, 9] (174 pages, max_depth)
-  not split: [121, 1, 0, 4, 1] (170 pages, did not shrink)
-  not split: [114, 9, 4, 1, 3, 3] (170 pages, max_depth)
-  not split: [114, 9, 4, 2, 1, 1] (169 pages, max_depth)
-  not split: [114, 8, 4, 8, 4, 3] (168 pages, max_depth)
-  not split: [114, 8, 4, 11, 3, 3] (165 pages, max_depth)
+jev split: split 17 categories (> 702 pages) -> 318 leaves, depth 3, sizes 6/79/1122 (mean 145.4)
+split2q2: 17 splits, 11.2 children each; largest child keeps 49% of its parent on average (median 48%), over half in 7; largest child keeps the parent's pivot in 0
+done in 3.8 min; wrote /home/ed547/scratch/jev_rag/runs/pilot30k-pp/tree_split2q2.json
+== logs/jev-split-flash-437176.out
+  [4] depth 1 [139]: 1556 pages, 16 proposed subcategories -> 8 children, sizes 61/246/461 (largest child 30% of the parent): Political science. Political science is a social science which deals with system
+  assign to 15 proposed subcategories: 15 used, None for 12% of pages, sizes [2, 6, 10, 12, 15, 16, 17, 19, 23, 25, 39, 39, 86, 171, 806]
+  refine round 0: 14 categories, moved None, dropped 0, pivots changed 0, sizes 9/45/834, 10 largest hold 95.8% of memberships
+  [5] depth 1 [11]: 1459 pages, 15 proposed subcategories -> 14 children, sizes 9/49/834 (largest child 57% of the parent): Performing arts. Performing arts are a form of art in which artists use their vo
+  assign to 13 proposed subcategories: 13 used, None for 11% of pages, sizes [12, 20, 24, 34, 36, 39, 42, 48, 50, 89, 95, 106, 559]
+  refine round 0: 13 categories, moved None, dropped 0, pivots changed 0, sizes 25/93/619, 10 largest hold 95.1% of memberships
+  [6] depth 1 [65]: 1302 pages, 13 proposed subcategories -> 13 children, sizes 25/93/619 (largest child 48% of the parent): List of reality television programs. This is a list of reality television series
+  assign to 11 proposed subcategories: 11 used, None for 81% of pages, sizes [4, 8, 12, 14, 19, 21, 23, 24, 25, 27, 38]
+  refine round 0: 8 categories, moved None, dropped 0, pivots changed 0, sizes 85/213/456, 10 largest hold 100.0% of memberships
+  [7] depth 1 [14]: 1122 pages, 11 proposed subcategories -> 8 children, sizes 85/220/456 (largest child 41% of the parent): National Basketball Association. The National Basketball Association (NBA) is a 
+  assign to 11 proposed subcategories: 11 used, None for 47% of pages, sizes [18, 19, 37, 38, 41, 53, 55, 74, 76, 79, 87]
+  refine round 0: 10 categories, moved None, dropped 0, pivots changed 0, sizes 65/155/307, 10 largest hold 100.0% of memberships
+  [8] depth 1 [61]: 1086 pages, 11 proposed subcategories -> 10 children, sizes 65/158/307 (largest child 28% of the parent): History of the United States. The history of the United States began with the se
+  assign to 9 proposed subcategories: 8 used, None for 21% of pages, sizes [8, 19, 22, 24, 79, 116, 137, 315]
+  refine round 0: 8 categories, moved None, dropped 0, pivots changed 0, sizes 16/43/645, 10 largest hold 100.0% of memberships
+  [9] depth 1 [33]: 907 pages, 9 proposed subcategories -> 8 children, sizes 16/55/645 (largest child 71% of the parent): Historian. A historian is a person who researches, studies, and writes about the
+  assign to 8 proposed subcategories: 8 used, None for 2% of pages, sizes [23, 28, 41, 46, 47, 69, 107, 465]
+  refine round 0: 7 categories, moved None, dropped 0, pivots changed 0, sizes 47/129/384, 10 largest hold 100.0% of memberships
+  [10] depth 1 [84]: 842 pages, 8 proposed subcategories -> 7 children, sizes 47/129/384 (largest child 46% of the parent): Superhero. A superhero (sometimes rendered super-hero or super hero) is a type o
+  assign to 8 proposed subcategories: 8 used, None for 25% of pages, sizes [7, 10, 17, 26, 55, 65, 160, 278]
+  refine round 0: 3 categories, moved None, dropped 0, pivots changed 0, sizes 86/374/595, 10 largest hold 100.0% of memberships
+  [11] depth 1 [40]: 821 pages, 8 proposed subcategories -> 3 children, sizes 86/374/595 (largest child 72% of the parent): History of sports in the United States. The history of sports in the United Stat
+  assign to 8 proposed subcategories: 8 used, None for 5% of pages, sizes [21, 32, 34, 50, 52, 80, 121, 366]
+  refine round 0: 2 categories, moved None, dropped 0, pivots changed 0, sizes 203/203/745, 10 largest hold 100.0% of memberships
+  [12] depth 1 [100]: 798 pages, 8 proposed subcategories -> 2 children, sizes 203/745/745 (largest child 93% of the parent): List of Intervention episodes. This is a list of episodes for Intervention, an A
+  assign to 8 proposed subcategories: 8 used, None for 10% of pages, sizes [28, 48, 48, 51, 59, 74, 196, 201]
+  refine round 0: 7 categories, moved None, dropped 0, pivots changed 0, sizes 41/89/342, 10 largest hold 100.0% of memberships
+  [13] depth 1 [128]: 781 pages, 8 proposed subcategories -> 7 children, sizes 41/89/342 (largest child 44% of the parent): Pathology. Pathology (from the Greek roots of pathos (πάθος), meaning "experienc
+  assign to 7 proposed subcategories: 7 used, None for 33% of pages, sizes [31, 42, 46, 53, 60, 70, 181]
+  refine round 0: 7 categories, moved None, dropped 0, pivots changed 0, sizes 19/92/372, 10 largest hold 100.0% of memberships
+  [14] depth 1 [121]: 723 pages, 7 proposed subcategories -> 7 children, sizes 19/92/372 (largest child 51% of the parent): Earth science. Earth science or geoscience is a widely embraced term for the fie
+  not split: [114, 16] (1187 pages, no proposal)
+  not split: [11, 5] (834 pages, no proposal)
+  not split: [96, 2] (826 pages, no proposal)
+  not split: [100, 1] (745 pages, did not shrink)
+  not split: [96, 7] (753 pages, no proposal)
 
-jev split: split 226 categories (> 160 pages) -> 1522 leaves, depth 6, sizes 3/27/1803 (mean 47.6)
-splitf6: 226 splits, 7.1 children each; largest child keeps 62% of its parent on average (median 63%), over half in 161; largest child keeps the parent's pivot in 134
-done in 139.2 min; wrote /home/ed547/scratch/jev_rag/runs/pilot30k-pp/tree_splitf6.json
+jev split: split 14 categories (> 702 pages) -> 271 leaves, depth 2, sizes 6/113/1187 (mean 181.6)
+split2tq: 14 splits, 10.0 children each; largest child keeps 49% of its parent on average (median 46%), over half in 5; largest child keeps the parent's pivot in 3
+done in 22.6 min; wrote /home/ed547/scratch/jev_rag/runs/pilot30k-pp/tree_split2tq.json

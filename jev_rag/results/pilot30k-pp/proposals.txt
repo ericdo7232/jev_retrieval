@@ -1,3 +1,415 @@
+== proposals_split2q.json (from the root, max_leaf 702, 14 categories)
+
+[114] 4073 pages, b 30: Popular music. Popular music is music with wide appeal that is typically distributed to large audien
+   Qwen label (described): This group includes pages about various genres and artists in popular music, covering mainstream pop, soul, country, rock, reggae, and hip hop, with some less typical subjects like new wave.
+   - Alternative rock: pages about rock music subgenres or bands with alternative rock style, such as The Reverend Horton Heat and The Archers.
+   - Hip hop: pages about hip hop music, including artists and songs, such as Miley Cyrus & Her Dead Petz and Yo-kai Watch.
+   - Reggae: pages about the reggae music genre and related artists, such as Reggae and Cross Road Blues.
+   - Soul: pages about soul music and related artists, such as The Star-Spangled Banner and La Llorona (song).
+   - Country: pages about country music and related artists, such as Grand Ole Opry and The Wailin' Jennys.
+   - Pop: pages about pop music and related artists, such as We Found Love and In the Lonely Hour.
+   - Rock: pages about rock music and related artists, such as The Grateful Dead and Electric Light Orchestra.
+   - New wave: pages about new wave music and related artists, such as New Edition and The Peace and the Panic.
+   - Disco: pages about disco music and related artists, such as Love Will Find a Way (Disney song) and I'm Feeling You.
+   - Funk: pages about funk music and related artists, such as Funky Stuff and I Got the Feelin'.
+   - Blues: pages about blues music and related artists, such as Cross Road Blues and My Maria.
+   - Jazz: pages about jazz music and related artists, such as (Everything I Do) I Do It for You and The Chain of Love.
+   - Electronic: pages about electronic music and related artists, such as 2001: A Space Odyssey (soundtrack) and Virtual Insanity.
+   - Classical: pages about classical music and related artists, such as (Who Says) You Can't Have It All and The Stuff That Dreams Are Made Of.
+   - Metal: pages about metal music and related artists, such as The Rolling Stones 1st American Tour 1964 and The Chain of Love.
+   - R&B: pages about R&B music and related artists, such as Intro (R&B group) and Just Another Way to Say I Love You.
+   - Latin: pages about Latin music and related artists, such as Music of Panama and Échame la Culpa.
+   - Caribbean: pages about Caribbean music and related artists, such as List of Caribbean music genres and La Gran Señora.
+   - Folk: pages about folk music and related artists, such as Ramblin' Wreck from Georgia Tech and The Wailin' Jennys.
+   - Soundtrack: pages about music from films, TV shows, and video games, such as Game of Thrones: Season 4 (soundtrack) and Super Mario Bros. theme.
+   - Cover songs: pages about songs that have been covered by other artists, such as I'm Feeling You and I Was Made to Love Her (song).
+   - Christmas songs: pages about Christmas music and related songs, such as Category:Christmas songs and List of popular Christmas singles in the United States.
+   - Soundtrack albums: pages about albums that are soundtracks for films, TV shows, or video games, such as Music from Big Pink and Vegas (The Crystal Method album)
+   - Music videos: pages about music videos and related content, such as Live in Barcelona (Bruce Springsteen DVD) and Virtual Insanity.
+   - Music awards: pages about music awards and related events, such as List of Billboard Hot 100 number-one singles of 1986 and List of most-streamed songs on Spoti
+   - Music festivals: pages about music festivals and related events, such as The Cleveland Show and The Grand Ole Opry.
+   - Music history: pages about the history of music and related events, such as The Rolling Stones 1st American Tour 1964 and The Chain of Love.
+   - Music industry: pages about the music industry and related topics, such as List of best-selling albums in the United States and Music of Panama.
+   - Music technology: pages about music technology and related topics, such as 2001: A Space Odyssey (soundtrack) and The Chain of Love.
+   - Music theory: pages about music theory and related topics, such as (Everything I Do) I Do It for You and The Chain of Love.
+
+[117] 1978 pages, b 20: 2001: A Space Odyssey (film). 2001: A Space Odyssey is a 1968 epic science fiction film produced and
+   Qwen label (described): This group includes Wikipedia pages about science fiction, fantasy, and adventure films, including both classic and modern titles, as well as some animated and cult films.
+   - Animated Films: films that are animated, such as WALL-E and The Little Mermaid (1989 film).
+   - Classic Sci-Fi Films: films from the early to mid-20th century, such as The Cabinet of Dr. Caligari and The Thing from Another World.
+   - Modern Action Films: films from the late 20th to 21st century, such as John Wick and The Dark Knight Rises.
+   - Fantasy Film Series: film series based on fantasy themes, such as Harry Potter (film series) and The Lord of the Rings (film series).
+   - Adventure Film Series: film series centered around adventure, such as Star Trek (film) and Transformers (film series).
+   - Cult Classic Films: films that have developed a cult following, such as The Rocky Horror Picture Show and The Wizard of Oz (1939 film).
+   - Animated TV Series: animated television series, such as Phineas and Ferb and The Adventures of Rocky and Bullwinkle and Friends (TV series).
+   - Sci-Fi TV Series: television series with science fiction themes, such as Battlestar Galactica (2004 TV series) and The Man in the High Castle (TV series).
+   - Fantasy TV Series: television series based on fantasy themes, such as Outlander (TV series) and The Walking Dead (season 3).
+   - Action-Adventure Films: films combining action and adventure elements, such as Indiana Jones and the Temple of Doom (not listed but implied) and The Mummy (1999
+   - Animated Feature Films: animated films that are released as standalone features, such as 9 (2009 animated film) and The Inbetweeners Movie.
+   - Horror Films: films that fall into the horror genre, such as Night of the Living Dead and The Babadook (not listed but implied).
+   - Dystopian Sci-Fi Films: films set in dystopian futures, such as The Hunger Games (not listed but implied) and The Handmaid's Tale (not listed but implied).
+   - Superhero Films: films featuring superhero characters, such as Iron Man 2 and The Dark Tower (2017 film).
+   - Animated Movies: animated films that are released as standalone movies, such as The Secret Life of Pets and The Secret Life of Pets 2 (not listed but implied).
+   - Animated TV Movies: animated television movies, such as Meet the Robinsons and The Boat That Rocked (not listed but implied).
+   - Animated Shorts: animated short films, such as A Pup Named Scooby-Doo and The Adventures of Rocky and Bullwinkle and Friends (TV series) (not listed but implied
+   - Animated Series: animated television series, such as The Adventures of Rocky and Bullwinkle and Friends (TV series) and The Little Mermaid (1989 film) (not list
+   - Animated Features: animated films that are released as standalone features, such as The Inbetweeners Movie and The Secret Life of Pets (not listed but implied).
+
+[96] 1797 pages, b 18: Fiction. Fiction is the classification for any story or setting that is derived from imaginationâ€”i
+   Qwen label (described): This group includes pages about fictional universes, fictional families, and characters from various books, comics, TV shows, and movies, covering both well-known and lesser-known works across genres 
+   - Fictional families: pages that describe fictional families from books, comics, TV shows, or movies.
+   - Fictional universes: pages that describe fictional universes from books, comics, TV shows, or movies.
+   - Fictional characters: pages that describe individual fictional characters from books, comics, TV shows, or movies.
+   - Fictional locations: pages that describe fictional locations from books, comics, TV shows, or movies.
+   - Fictional organizations: pages that describe fictional organizations from books, comics, TV shows, or movies.
+   - Fictional creatures: pages that describe fictional creatures from books, comics, TV shows, or movies.
+   - Fictional items: pages that describe fictional items from books, comics, TV shows, or movies.
+   - Fictional events: pages that describe fictional events from books, comics, TV shows, or movies.
+   - Fictional media franchises: pages that describe fictional media franchises from books, comics, TV shows, or movies.
+   - Fictional books: pages that describe fictional books from books, comics, TV shows, or movies.
+   - Fictional comics: pages that describe fictional comics from books, comics, TV shows, or movies.
+   - Fictional TV shows: pages that describe fictional TV shows from books, comics, TV shows, or movies.
+   - Fictional movies: pages that describe fictional movies from books, comics, TV shows, or movies.
+   - Fictional video games: pages that describe fictional video games from books, comics, TV shows, or movies.
+   - Fictional animated series: pages that describe fictional animated series from books, comics, TV shows, or movies.
+   - Fictional literature: pages that describe fictional literature from books, comics, TV shows, or movies.
+   - Fictional folklore: pages that describe fictional folklore from books, comics, TV shows, or movies.
+   - Fictional mythology: pages that describe fictional mythology from books, comics, TV shows, or movies.
+
+[139] 1556 pages, b 16: Political science. Political science is a social science which deals with systems of governance, and
+   Qwen label (described): This group covers political systems, governmental structures, legislative processes, and political parties across countries, including less typical subjects like judicial review, separation of powers,
+   - Constitutional law: Pages that discuss the structure, interpretation, and application of constitutional provisions, such as the Constitution of China or the Sup
+   - Political parties: Pages that describe political parties and their roles in different countries, such as the Liberal Democrats (UK) or the Communist Party of th
+   - Legislative processes: Pages that cover the procedures and mechanisms of legislative bodies, such as the Procedures of the United States House of Representative
+   - Judicial systems: Pages that focus on the structure and functions of judicial systems, such as the Judiciary of Germany or the Judiciary of Colombia.
+   - Political movements: Pages that describe political movements and their historical contexts, such as the Civil rights movement or the African-American civil righ
+   - Political theories: Pages that explore political theories and ideologies, such as Left communism or Liberal Republican Party (United States).
+   - Economic policies: Pages that discuss economic policies and their implications, such as Monetary policy of the United States or Mixed economy.
+   - Legal concepts: Pages that explain legal principles and doctrines, such as the Exclusionary rule or the Double Jeopardy Clause.
+   - Government structures: Pages that describe the organization and functions of government bodies, such as the Government of Florida or the Governor.
+   - Political history: Pages that cover the historical development of political systems and events, such as the History of capitalism or the Rise of nationalism in 
+   - Political institutions: Pages that focus on specific political institutions and their roles, such as the Parliament of India or the National Industrial Recovery
+   - Political rights: Pages that address political rights and civil liberties, such as the Right to keep and bear arms or the Right to counsel.
+   - Political elections: Pages that discuss political elections and electoral processes, such as the Indian general election, 2009 or the Sri Lankan independence mo
+   - Political philosophy: Pages that explore philosophical aspects of politics, such as the Philosophy of language or the Social contract.
+   - Political terminology: Pages that define and explain political terms and concepts, such as the Term "Conscientious objector" or the "Glass ceiling".
+   - Political jurisdictions: Pages that describe the legal and political jurisdictions of different regions, such as the Military budget of the United States or the
+
+[11] 1459 pages, b 15: Performing arts. Performing arts are a form of art in which artists use their voices, bodies or inan
+   Qwen label (described): This group covers performing arts, including theatre, dance, opera, and film, with subjects ranging from acting techniques and specific performances to dance styles, musicals, and related professions 
+   - Acting techniques: pages discussing methods and styles of acting, such as Method acting and Presentational and representational acting.
+   - Dance styles: pages focusing on specific types of dance, such as Modern dance and Indian classical dance.
+   - Musicals: pages related to musicals, including Merrily We Roll Along (musical) and Songs from Les Misérables.
+   - Opera: pages about operas, such as Faust (opera) and Der Ring des Nibelungen.
+   - Film: pages covering films, including The Vow (2012 film) and The Prince & Me.
+   - Television series: pages about TV series, such as Big Little Lies (TV series) and The Legend of Qin (TV series).
+   - Actors and actresses: pages about individual performers, such as Aishwarya Rai and Emma Watson.
+   - Music genres and styles: pages discussing musical styles and genres, such as Music of Africa and Baroque orchestra.
+   - Cinemas and film studios: pages about film studios and cinema industries, such as Universal Pictures and Cinema of South Africa.
+   - Theatre: pages related to theatre, including The Swan (theatre) and The Cleveland Show.
+   - Performing arts organizations: pages about performing arts groups, such as Cirque du Soleil and Montreal International Jazz Festival.
+   - Film and television awards: pages about awards in film and television, such as Filmfare Awards South and Golden Globe Awards.
+   - Dance and performance history: pages about historical aspects of dance and performance, such as Cotton Club and The Vow (2012 film).
+   - Music and film soundtracks: pages about music used in films and TV shows, such as 2001: A Space Odyssey (soundtrack) and Game of Thrones: Season 4 (soundtrack).
+   - Performing arts professions: pages about roles and professions in the performing arts, such as Stage management and Film.
+
+[65] 1302 pages, b 13: List of reality television programs. This is a list of reality television series, by general type, l
+   Qwen label (described): This group includes reality TV shows, lifestyle programs, and entertainment series, covering topics like celebrity lifestyles, survival challenges, cooking competitions, dating shows, and cultural var
+   - Celebrity Lifestyle Shows: programs that focus on the personal lives and experiences of celebrities, such as "Keeping Up with the Kardashians" and "Braxton Fami
+   - Game Shows: television programs that feature contestants competing in games for prizes, such as "The Price Is Right" and "Deal or No Deal (UK game show)".
+   - Talk Shows: programs that feature hosts engaging in conversation with guests, such as "The Tonight Show Starring Jimmy Fallon" and "The Five (talk show)".
+   - Cooking Competitions: shows where participants compete in cooking challenges, such as "Hell's Kitchen (U.S. season 17)" and "MasterChef India".
+   - Reality TV Challenges: programs that involve participants in survival or physical challenges, such as "I'm a Celebrity...Get Me Out of Here! (UK TV series)" and
+   - Dating and Relationship Shows: programs centered around dating, relationships, or matchmaking, such as "The Bachelorette (season 8)" and "Love Island (series 1)
+   - Variety and Cultural Programs: shows that showcase diverse cultures, traditions, or entertainment, such as "V Festival" and "Tiswas".
+   - Sitcoms and Dramas: scripted television series with comedic or dramatic elements, such as "Friends" and "The West Wing".
+   - Animated and Kids' Shows: programs designed for children or featuring animation, such as "My Little Pony: Friendship Is Magic" and "The Backyardigans".
+   - Australian TV Series: programs originating from Australia, such as "Emmerdale" and "The Block (Australian TV series)".
+   - International TV Series: programs from various countries outside the U.S. and Australia, such as "Rome (TV series)" and "Sin senos no hay paraíso".
+   - Documentary and Educational Shows: programs that provide educational or documentary content, such as "Wild Kingdom" and "Primitive Technology".
+   - Music and Concert Shows: programs focused on music, concerts, or related content, such as "The Voice (India season 2)" and "MTV".
+
+[14] 1122 pages, b 11: National Basketball Association. The National Basketball Association (NBA) is a men's professional b
+   Qwen label (described): This group includes pages about NBA teams, seasons, players, and events, as well as related sports like MLB, NFL, and college basketball, covering both typical and less common subjects such.
+   - NBA teams: Pages about specific National Basketball Association teams, such as the Cleveland Cavaliers and Sacramento Kings.
+   - NBA seasons: Pages about specific seasons in the National Basketball Association, such as the 2017–18 NBA season.
+   - NBA players: Pages about individual players in the National Basketball Association, such as Anthony Davis (basketball) and Michael Porter Jr.
+   - NBA events: Pages about events in the National Basketball Association, such as the NBA All-Star Game and the NBA 2K18.
+   - NBA awards: Pages about awards in the National Basketball Association, such as the Naismith College Player of the Year and the NBA Collective Bargaining Agreeme
+   - NBA records: Pages about records in the National Basketball Association, such as the List of National Basketball Association annual scoring leaders and the List
+   - MLB teams: Pages about specific Major League Baseball teams, such as the Los Angeles Dodgers and the Oakland Athletics.
+   - MLB seasons: Pages about specific seasons in Major League Baseball, such as the 2017 World Series and the 2016 World Series.
+   - MLB players: Pages about individual players in Major League Baseball, such as David Beckham and Yuvraj Singh.
+   - MLB events: Pages about events in Major League Baseball, such as the World Series and the Major League Baseball All-Star Game Most Valuable Player Award.
+   - NFL teams: Pages about specific National Football League teams, such as the New England Patriots and the Dallas Cowboys.
+
+[61] 1086 pages, b 11: History of the United States. The history of the United States began with the settlement of Indigeno
+   Qwen label (described): This group covers U.S. history, including colonial periods, key events, territorial changes, and related topics like the American Revolution, Civil War, and Native American history, along with some no
+   - American Revolution: events and figures related to the American Revolution, such as the Boston Tea Party and the Continental Army.
+   - Civil War: events and figures related to the American Civil War, such as the Battle of Gettysburg and the Siege of Petersburg.
+   - Native American history: events and figures related to Native American history, such as the Pequot War and the Five Civilized Tribes.
+   - Territorial changes: events and figures related to territorial changes in the United States, such as the Louisiana Purchase and the Oregon Trail.
+   - Colonial history: events and figures related to the colonial history of the United States, such as the Plymouth Colony and the Massachusetts Bay Colony.
+   - World War II: events and figures related to the United States' involvement in World War II, such as the Battle of Midway and the Manhattan Project.
+   - History of specific states: events and figures related to the history of specific U.S. states, such as the history of Massachusetts and the history of New York.
+   - International conflicts: events and figures related to international conflicts involving the United States, such as the Spanish-American War and the Korean War.
+   - Economic history: events and figures related to the economic history of the United States, such as the Gold Rush and the Great Depression.
+   - Political history: events and figures related to the political history of the United States, such as the Constitutional Convention and the Civil Rights Movement
+   - Other historical events: events and figures related to other historical events not covered in the above categories, such as the Fall of the Western Roman Empire
+
+[33] 907 pages, b 9: Historian. A historian is a person who researches, studies, and writes about the past, and is regard
+   Qwen label (described): This group includes biographies of historians, sociologists, philosophers, writers, and scientists, covering both well-known figures and less typical subjects like sociologists, early psychologists, a
+   - Biographers: Pages that focus on individuals who write about the lives of others, such as historians and philosophers.
+   - Philosophers: Pages that describe individuals known for their contributions to philosophy, such as Søren Kierkegaard and Jacques Lacan.
+   - Writers: Pages that describe authors and literary figures, such as Virginia Woolf and W. E. B. Du Bois.
+   - Scientists: Pages that describe individuals who have made significant contributions to science, such as Carl Linnaeus and Dmitri Mendeleev.
+   - Explorers: Pages that describe individuals known for their exploration of new territories or ideas, such as Ferdinand Magellan and Prince Henry the Navigator.
+   - Politicians: Pages that describe individuals who have held political office or played a significant role in politics, such as Emmanuel Macron and Konrad Adenaue
+   - Military Figures: Pages that describe individuals known for their military service or leadership, such as William Tecumseh Sherman and George Saitoti.
+   - Early Psychologists: Pages that describe pioneers in the field of psychology, such as John B. Watson and Wilhelm Wundt.
+   - Historians: Pages that describe individuals who have made significant contributions to the study of history, such as Edward O'Hare and John Maynard Keynes.
+
+[84] 842 pages, b 8: Superhero. A superhero (sometimes rendered super-hero or super hero) is a type of heroic stock chara
+   Qwen label (described): This group includes pages about superheroes, comic book characters, fictional heroes from various media, and notable figures from TV, movies, and video games, covering both mainstream and niche charac
+   - Animated Characters: Pages that feature characters from animated media, such as Disney, Pixar, or other animated series.
+   - Comic Book Characters: Pages that focus on characters from comic books, including superheroes and villains from major comic book publishers.
+   - Television Characters: Pages that list characters from television shows, including both mainstream and niche series.
+   - Film Characters: Pages that describe characters from movies, including both classic and modern films.
+   - Video Game Characters: Pages that cover characters from video games, including both well-known and niche titles.
+   - Real-Life Notable Figures: Pages that discuss real people who are notable in entertainment, sports, or other fields.
+   - Fictional Heroes from Literature: Pages that feature characters from books, including fantasy, science fiction, and other literary genres.
+   - Miscellaneous Media Characters: Pages that include characters from a variety of media not easily categorized under the above subcategories.
+
+[40] 821 pages, b 8: History of sports in the United States. The history of sports in the United States shows that most s
+   Qwen label (described): This group includes pages about the history and specific events of sports in various countries, major international competitions like the Olympics and FIFA World Cup, and notable sports rivalries and.
+   - International sports events: Pages about major global sports competitions like the Olympics, FIFA World Cup, and other international tournaments.
+   - Sports in specific countries: Pages that discuss the history and development of sports in particular countries or regions.
+   - Notable sports rivalries: Pages that focus on long-standing or significant rivalries between sports teams or nations.
+   - History of specific sports teams: Pages that detail the history of individual sports teams, including their evolution and key events.
+   - Rules and regulations of sports: Pages that explain the rules, formats, and regulations of various sports.
+   - Sports controversies and scandals: Pages that cover notable controversies, doping issues, or scandals in sports.
+   - Major sports competitions and their stages: Pages that describe specific stages or events within major sports competitions.
+   - Sports in specific cities or regions: Pages that focus on the role and development of sports in particular cities or regions.
+
+[100] 798 pages, b 8: List of Intervention episodes. This is a list of episodes for Intervention, an American reality tele
+   Qwen label (described): This group includes lists of episodes from various TV series, covering sitcoms, dramas, comedies, and animated shows, with some less typical entries like British series, anime, and niche programs.
+   - Animated Series: Pages that list episodes of animated TV series, such as "List of Crayon Shin-chan episodes" and "List of Dragon Ball Super episodes".
+   - British TV Series: Pages that list episodes of British television series, such as "List of Shameless (UK TV series) episodes" and "List of Auf Wiedersehen, Pet 
+   - American Sitcoms: Pages that list episodes of American sitcoms, such as "List of The Office (U.S. TV series) episodes" and "List of Friends episodes".
+   - Dramas and Serialized Shows: Pages that list episodes of dramas or serialized television series, such as "List of The Vampire Diaries episodes" and "List of Gam
+   - Anime and Japanese Series: Pages that list episodes of anime or Japanese television series, such as "List of Naruto: Shippuden episodes" and "List of Dragon Bal
+   - Comedy and Sketch Shows: Pages that list episodes of comedy or sketch television series, such as "Whose Line Is It Anyway? (U.S. TV series)" and "The Office (U.
+   - Reality and Game Shows: Pages that list episodes of reality or game television shows, such as "The Bachelor (season 13)" and "Catch Us If You Can (game show)".
+   - Miscellaneous and Niche Shows: Pages that list episodes of miscellaneous or niche television series, such as "List of Baka and Test episodes" and "List of The Y
+
+[128] 781 pages, b 8: Pathology. Pathology (from the Greek roots of pathos (πάθος), meaning "experience" or "suffering" an
+   Qwen label (described): This group covers medical conditions, diseases, and related topics, including both common and rare disorders, mental illnesses, infectious diseases, genetic conditions, and diagnostic and treatment me
+   - Medical condition: Pages that describe specific health conditions or disorders, such as diabetes mellitus, Huntington's disease, and Crohn's disease.
+   - Mental illness: Pages that describe psychological disorders or mental health conditions, such as schizophrenia, bipolar disorder, and autism.
+   - Infectious disease: Pages that describe diseases caused by pathogens, such as Ebola virus epidemic in Sierra Leone, rabies, and tuberculosis.
+   - Genetic condition: Pages that describe disorders caused by genetic factors, such as Wilson's disease, Down syndrome, and cystic fibrosis.
+   - Diagnostic method: Pages that describe techniques or procedures used to diagnose medical conditions, such as medical diagnosis, Doppler ultrasonography, and com
+   - Treatment method: Pages that describe therapeutic approaches or medications used to treat medical conditions, such as tricyclic antidepressant, insulin signal t
+   - Biological process: Pages that describe physiological or biochemical processes in the body, such as metabolism, neurotransmission, and immune response.
+   - Other medical topic: Pages that cover a variety of related topics not fitting into the above categories, such as medical test, epidemiology, and public health.
+
+[121] 723 pages, b 7: Earth science. Earth science or geoscience is a widely embraced term for the fields of science relat
+   Qwen label (described): This group covers Earth's physical systems, including oceanography, climate zones, geological processes, and environmental features, with topics ranging from ocean currents and marine ecosystems to te
+   - Atmospheric phenomena: pages discussing weather patterns, climate zones, and related atmospheric processes, such as cloud seeding, wind-turbine aerodynamics, an
+   - Oceanic systems: pages focusing on oceans, seas, and related features, including the Baltic Sea, Gulf of Mexico, and the Antarctic Circumpolar Current.
+   - Geological processes: pages describing tectonic activity, rock formations, and related phenomena, such as volcanic eruptions, mid-ocean ridges, and seismic wave
+   - Environmental features: pages highlighting natural environments and ecosystems, such as temperate rainforests, deserts, and the Great Barrier Reef.
+   - Climate studies: pages examining climate patterns, changes, and their impacts, including the climate of Antarctica, Quaternary glaciation, and climate of Minnes
+   - Hydrological systems: pages related to water bodies, water cycles, and related processes, such as lakes, rivers, and water resources.
+   - Physical geography: pages covering the physical characteristics of regions, including the geography of Africa, Asia, and North America, along with landforms and
+
+== proposals_split2q2.json (from split2q, max_leaf 702, 6 categories)
+
+[117] 1978 pages, b 20: 2001: A Space Odyssey (film). 2001: A Space Odyssey is a 1968 epic science fiction film produced and
+   Qwen label (tree): This group includes Wikipedia pages about science fiction, fantasy, and adventure films, including both classic and modern titles, as well as some animated and cult films.
+   - Animated Films: Films that are animated, such as Adventure Time and The Simpsons Movie.
+   - Cult Classics: Films that have developed a cult following, such as Dr. Horrible's Sing-Along Blog and The Room.
+   - Classic Sci-Fi: Films from the early to mid-20th century that are considered foundational to the science fiction genre, such as The Cabinet of Dr. Caligari and 
+   - Modern Sci-Fi: Films from the late 20th century to the present that are part of the science fiction genre, such as The Matrix and Inception.
+   - Fantasy Films: Films that are primarily based on fantasy themes, such as The Wizard of Oz (1939 film) and The Lord of the Rings.
+   - Adventure Films: Films that focus on adventure and exploration, such as The Adventures of Baron Munchausen and The Mummy.
+   - Action Films: Films that emphasize action and physical stunts, such as Mission: Impossible and The Bourne Legacy.
+   - Thriller Films: Films that build suspense and tension, such as The Mist (film) and The Shallows (film).
+   - Horror Films: Films that are primarily horror-themed, such as Halloween H20: 20 Years Later and The Conjuring Universe.
+   - Dystopian Films: Films that depict dystopian societies or futures, such as The Hunger Games and The Giver.
+   - Space Opera Films: Films that are part of the space opera subgenre, such as Star Trek (film) and Star Wars.
+   - Superhero Films: Films that feature superhero characters, such as The Amazing Spider-Man and The Dark Knight.
+   - Video Games Adapted to Film: Films that are adaptations of video games, such as Need for Speed: Most Wanted (2005 video game) and God of War III.
+   - Television Series Adapted to Film: Films that are adaptations of television series, such as The Walking Dead: The Final Season and The X-Files.
+   - Films Based on Books: Films that are based on books or novels, such as The Great Gatsby (2013 film) and The Da Vinci Code.
+   - Films Based on Comics: Films that are based on comic books or graphic novels, such as X-Men: Apocalypse and Batman v Superman.
+   - Films Based on Myths and Legends: Films that are based on myths, legends, or folklore, such as The Mummy on the Orient Express and The Arabian Nights.
+   - Films Based on Real Events: Films that are based on real historical events or true stories, such as Hidden Figures and The Imitation Game.
+   - Films Based on Music: Films that are based on music or musicals, such as The Sound of Music (film) and Mamma Mia!.
+   - International Films: Films from countries outside the United States, such as Mughal-e-Azam and The Wave (2015 film).
+
+[114, 5] 1478 pages, b 15: Michael Jackson. Michael Joseph Jackson (August 29, 1958 â€“ June 25, 2009) was an American singer, 
+   Qwen label (tree): Pop: pages about pop music and related artists, such as We Found Love and In the Lonely Hour.
+   - Pop Songs: pages about specific pop songs, such as Single Ladies (Put a Ring on It) and Can't Get You Out of My Head.
+   - Pop Artists: pages about pop music artists, such as Ariana Grande and One Direction.
+   - Pop Music Albums: pages about pop music albums, such as In the Lonely Hour and Dangerous Woman (song).
+   - Pop Music Videos: pages about pop music videos, such as We Are the World and Lady Marmalade.
+   - Pop Music History: pages about the history of pop music, such as Ireland in the Eurovision Song Contest 2018 and The River of Dreams.
+   - Pop Music Genres: pages about subgenres of pop music, such as Dance Hall Days and Country Pop.
+   - Pop Music Lyrics: pages about lyrics from pop songs, such as "I Think I'm in Love with You" and "I've Never Been to Me".
+   - Pop Music Charts: pages about pop music chart-topping songs, such as "Right Round" and "Woke Up This Morning (With My Mind Stayed On Freedom)".
+   - Pop Music Covers: pages about pop music covers, such as "I've Got You" and "I'm a survivor".
+   - Pop Music Influences: pages about the influences on pop music, such as "I Can't Get Started" and "I'm a survivor".
+   - Pop Music Awards: pages about pop music awards, such as "I Honestly Love You" and "I'm a survivor".
+   - Pop Music Collaborations: pages about pop music collaborations, such as "I'm a survivor" and "I'm a survivor".
+   - Pop Music Controversies: pages about controversies in pop music, such as "I'm a survivor" and "I'm a survivor".
+   - Pop Music Documentaries: pages about pop music documentaries, such as "I'm a survivor" and "I'm a survivor".
+   - Pop Music Festivals: pages about pop music festivals, such as "I'm a survivor" and "I'm a survivor".
+
+[114, 6] 1155 pages, b 12: Eric Clapton. Eric Patrick Clapton, CBE (born 30 March 1945), is an English rock and blues guitarist
+   Qwen label (tree): Rock: pages about rock music and related artists, such as The Grateful Dead and Electric Light Orchestra.
+   - Classic rock: pages about rock music from the 1960s and 1970s, such as The Beatles and Fleetwood Mac.
+   - Hard rock: pages about rock music with a heavier sound and style, such as Led Zeppelin and Black Sabbath.
+   - Alternative rock: pages about rock music that emerged as a distinct genre in the 1980s and 1990s, such as Radiohead and Nirvana.
+   - Pop rock: pages about rock music with a pop influence, such as The Beatles and The Four Seasons (band).
+   - Rock ballads: pages about rock music focused on emotional and melodic songs, such as "Eleanor Rigby" and "Stairway to Heaven".
+   - Rock bands: pages about rock music bands, such as The Grateful Dead and The Eagles.
+   - Rock musicians: pages about individual rock musicians, such as Freddie Mercury and Paul Whiteman.
+   - Rock albums: pages about rock music albums, such as "Physical Graffiti" and "Sticky Fingers".
+   - Rock songs: pages about individual rock songs, such as "I Will Always Love You" and "Hey! Baby".
+   - Rock subgenres: pages about specific subgenres of rock music, such as big band and music hall songs.
+   - Rock history: pages about the history and development of rock music, such as "The Night They Drove Old Dixie Down" and "The River of Dreams".
+   - Rock covers: pages about rock music covers of other songs, such as "I Saw Her Standing There" and "I'm Not Like Everybody Else".
+
+[14] 1122 pages, b 11: National Basketball Association. The National Basketball Association (NBA) is a men's professional b
+   Qwen label (tree): This group includes pages about NBA teams, seasons, players, and events, as well as related sports like MLB, NFL, and college basketball, covering both typical and less common subjects such.
+   - NBA players: Pages about individual athletes who have played in the National Basketball Association.
+   - NBA teams: Pages about franchises in the National Basketball Association.
+   - NBA seasons: Pages about specific seasons in the National Basketball Association.
+   - NBA events: Pages about notable events in the National Basketball Association.
+   - NFL teams: Pages about franchises in the National Football League.
+   - NFL seasons: Pages about specific seasons in the National Football League.
+   - NFL events: Pages about notable events in the National Football League.
+   - MLB teams: Pages about franchises in Major League Baseball.
+   - MLB seasons: Pages about specific seasons in Major League Baseball.
+   - MLB events: Pages about notable events in Major League Baseball.
+   - College basketball: Pages about college-level basketball teams, players, and events.
+
+[11, 5] 842 pages, b 8: Wikipedia:WikiProject Actors and Filmmakers. WikiProject Actors and Filmmakers is a WikiProject dedi
+   Qwen label (tree): Actors and actresses: pages about individual performers, such as Aishwarya Rai and Emma Watson.
+   - Actors in film: pages about performers known for their work in movies, such as Aishwarya Rai and Drew Barrymore.
+   - Actors in television: pages about performers known for their work in television shows, such as Linda Harrison (actress) and Jennifer Beals.
+   - Actors in theater: pages about performers known for their work in stage productions, such as Lee Strasberg and Eliza Dushku.
+   - Actors in music: pages about performers known for their work in music, such as Hans Zimmer and John Tenniel.
+   - Actors in animation: pages about performers known for their work in animated media, such as Bruno Tonioli and Hynden Walch.
+   - Actors in comedy: pages about performers known for their work in comedy, such as Arte Johnson and Sandy Powell (comedian).
+   - Actors in voice acting: pages about performers known for their work in voice acting, such as Jim Cummings and David Mendenhall.
+   - Actors in other media: pages about performers known for their work in other media, such as Laverne Cox and Millie Bobby Brown.
+
+[96, 2] 833 pages, b 8: List of Madagascar (franchise) characters. This is a list of characters that have appeared in the Ma
+   Qwen label (tree): Fictional characters: pages that describe individual fictional characters from books, comics, TV shows, or movies.
+   - Animated characters: pages that describe characters from animated series, movies, or cartoons, such as Mickey Mouse or SpongeBob SquarePants.
+   - Comics and manga characters: pages that describe characters from comic books, manga, or graphic novels, such as Spider-Man or Naruto.
+   - Television series characters: pages that describe characters from TV shows, such as Breaking Bad or The Office.
+   - Movies and film characters: pages that describe characters from movies or film series, such as Indiana Jones or James Bond.
+   - Literary characters: pages that describe characters from books or literature, such as Sherlock Holmes or Harry Potter.
+   - Video game characters: pages that describe characters from video games, such as Mario or Lara Croft.
+   - Mythology and folklore characters: pages that describe characters from mythology, folklore, or fantasy, such as Zeus or Merlin.
+   - Miscellaneous and unique characters: pages that describe characters that do not fit neatly into the other categories, such as fictional places or unique entitie
+
+== proposals_split2qo2.json (from split2qo, max_leaf 702, 7 categories)
+
+[117, 18] 1223 pages, b 12: List of American comedy films. This is a list of American comedy films. Also: List of films set arou
+   Qwen label (tree): This group includes Wikipedia pages about science fiction, fantasy, and adventure films, including both classic and modern titles, as well as some animated and cult films, that fit none of these subca
+   - Action-Adventure Films: films that combine elements of action and adventure, such as Mission: Impossible and Indiana Jones Adventure.
+   - Animated Feature Films: full-length animated films with complex narratives, such as Ico and The Long Dark.
+   - Cult Classic Films: films that have developed a cult following despite not being mainstream, such as The Day of the Doctor and Amnesia: The Dark Descent.
+   - Dystopian Sci-Fi Films: science fiction films set in oppressive or bleak futures, such as The Matrix and The Hunger Games.
+   - Fantasy Adventure Films: films that blend fantasy elements with adventure, such as The Lord of the Rings and The Chronicles of Narnia.
+   - Horror-Adventure Films: films that combine horror with adventure elements, such as The Shining and The Exorcist.
+   - Sci-Fi Adventure Films: science fiction films that focus on exploration and discovery, such as Star Trek and Star Wars.
+   - Superhero Adventure Films: films that feature superhero characters in adventurous settings, such as Marvel Cinematic Universe films.
+   - Thriller-Adventure Films: films that blend thriller elements with adventure, such as The Bourne Identity and The Fugitive.
+   - War-Adventure Films: films that combine war elements with adventure, such as Saving Private Ryan and Black Hawk Down.
+   - Western-Adventure Films: films that blend Western elements with adventure, such as The Good, the Bad, and the Ugly and The Quick and the Dead.
+   - Young Adult Adventure Films: films based on young adult literature that focus on adventure, such as The Hunger Games and Percy Jackson & the Olympians.
+
+[14] 1122 pages, b 11: National Basketball Association. The National Basketball Association (NBA) is a men's professional b
+   Qwen label (tree): This group includes pages about NBA teams, seasons, players, and events, as well as related sports like MLB, NFL, and college basketball, covering both typical and less common subjects such.
+   - NBA teams: pages about specific National Basketball Association teams, such as Sacramento Kings and Oklahoma City Thunder.
+   - NBA seasons: pages about specific NBA seasons, such as 2016–17 NBA season and 2018 NBA Finals.
+   - NBA players: pages about individual NBA players, such as LeBron James and Karl-Anthony Towns.
+   - NBA events: pages about specific NBA events, such as NBA All-Star Game and NBA Sixth Man of the Year Award.
+   - MLB teams: pages about specific Major League Baseball teams, such as Houston Astros and Los Angeles Dodgers.
+   - MLB seasons: pages about specific MLB seasons, such as 2017 Major League Baseball season and 2017 Major League Baseball Home Run Derby.
+   - MLB players: pages about individual MLB players, such as Babe Ruth and Babe Ruth.
+   - NFL teams: pages about specific National Football League teams, such as New York Giants and New England Patriots.
+   - NFL seasons: pages about specific NFL seasons, such as 2009 New Orleans Saints season and 2017 New York Giants season.
+   - College basketball: pages about college basketball teams and events, such as NCAA Division I Men's Basketball Tournament and Big Ten Football Championship Game.
+   - Other sports: pages about sports other than NBA, MLB, and NFL, such as Formula One, cricket, and rugby.
+
+[114, 5] 1081 pages, b 11: Michael Jackson. Michael Joseph Jackson (August 29, 1958 â€“ June 25, 2009) was an American singer, 
+   Qwen label (tree): Pop: pages about pop music and related artists, such as We Found Love and In the Lonely Hour.
+   - Albums: pages about pop music albums, such as In the Lonely Hour and Dangerous Woman (song).
+   - Songs: pages about individual pop music songs, such as We Found Love and Single Ladies (Put a Ring on It).
+   - Artists: pages about pop music artists, such as Justin Timberlake and Ariana Grande.
+   - Genres: pages about pop music genres or subgenres, such as R&B and hip-hop influenced pop.
+   - Covers: pages about pop music cover versions or reinterpretations, such as "I Want to Be Your Man" and "Waka Waka (This Time for Africa)".
+   - Culturally Significant: pages about pop music that have had a significant cultural impact, such as "I Will Survive" and "I'm a Survivor".
+   - Music Videos: pages about pop music videos, such as "Waka Waka (This Time for Africa)" and "Lovebird".
+   - Famous Performances: pages about notable pop music performances or events, such as "Thriller (song)" and "When I Was Your Man".
+   - International Pop: pages about pop music from different countries or regions, such as "Waka Waka (This Time for Africa)" and "Te Amo (Rihanna song)".
+   - Notable Collaborations: pages about pop music collaborations, such as "I'm a Survivor" and "I Wanna Be with You (Mandy Moore song)".
+   - Classic Pop: pages about classic or retro pop music, such as "I'm a Gummy Bear (The Gummy Bear Song)" and "I'm a Survivor".
+
+[114, 6] 1047 pages, b 10: King of Rock and Roll (disambiguation). Several musicians have been known as the King of Rock and Ro
+   Qwen label (tree): Rock: pages about rock music and related artists, such as The Grateful Dead and Electric Light Orchestra.
+   - Alternative Rock: pages about alternative rock music and related artists, such as Radiohead and Nirvana.
+   - Classic Rock: pages about classic rock music and related artists, such as The Rolling Stones and Led Zeppelin.
+   - Rock Bands: pages about rock bands and their music, such as Fleetwood Mac and The Eagles.
+   - Rock Songs: pages about individual rock songs and their significance, such as "Stairway to Heaven" and "Born in the U.S.A."
+   - Rock Albums: pages about rock albums and their impact, such as "Physical Graffiti" and "AM (Arctic Monkeys album)."
+   - Rock Artists: pages about individual rock musicians and their careers, such as Anthony Kiedis and Chester Bennington.
+   - Rock Subgenres: pages about specific subgenres of rock music, such as punk rock and progressive rock.
+   - Rock History: pages about the history and development of rock music, such as "The End (Beatles song)" and "The Final Countdown (song)."
+   - Rock Covers: pages about rock music covers and their cultural impact, such as "Don't Look Back in Anger" and "I'm Your Captain (Closer to Home)."
+   - Rock Lyrics: pages about notable rock lyrics and their meanings, such as "I'm in Love with My Car" and "I Got You Babe."
+
+[114, 28] 951 pages, b 10: List of The Hunger Games cast members. This list of cast members contains actors who portray charact
+   Qwen label (tree): This group includes pages about various genres and artists in popular music, covering mainstream pop, soul, country, rock, reggae, and hip hop, with some less typical subjects like new wave, that fit 
+   - Music awards: Pages that describe awards given to musicians or music-related events, such as the Filmfare Award for Best Female Playback Singer – Kannada.
+   - Music festivals: Pages that describe music festivals, such as the United Kingdom in the Eurovision Song Contest 2015.
+   - Music history: Pages that describe the history of music, such as Music of Africa.
+   - Music industry: Pages that describe the business and industry aspects of music, such as Music of immigrant communities in the United States.
+   - Music technology: Pages that describe the technology used in music, such as Music of Canada.
+   - Music theory: Pages that describe the theoretical aspects of music, such as Music of Ireland.
+   - Music videos: Pages that describe music videos, such as Single (music).
+   - Soundtrack: Pages that describe soundtracks from films or television shows, such as Music of Japan.
+   - Cover songs: Pages that describe songs that have been covered by other artists, such as List of songs recorded by Mohammed Rafi (B–C).
+   - Christmas songs: Pages that describe songs associated with Christmas, such as A Christmas Melody.
+
+[11, 5] 820 pages, b 8: Actor. An actor (often actress for females; see terminology) is a person who portrays a character in
+   Qwen label (tree): Actors and actresses: pages about individual performers, such as Aishwarya Rai and Emma Watson.
+   - Actors in film: pages about individual performers known for their work in movies, such as Hugh Grant and Jack Nicholson.
+   - Actors in television: pages about individual performers known for their work in television, such as Matt Groening and Ian McKellen.
+   - Actors in theater: pages about individual performers known for their work in stage performances, such as Lee Strasberg and Milla Jovovich.
+   - Actors in dance: pages about individual performers known for their work in dance, such as Anna Pavlova and Mikhail Baryshnikov.
+   - Actors in music: pages about individual performers known for their work in music, such as Eliza Dushku and Maksim Chmerkovskiy.
+   - Actors in animation: pages about individual performers known for their work in animation, such as Tom McGrath and Kevin Clash.
+   - Actors in radio: pages about individual performers known for their work in radio, such as Margaret Hamilton (actress) and Bud Flanagan.
+   - Actors in other media: pages about individual performers known for their work in other media, such as Frat Pack and The Bold and the Beautiful cast members.
+
+[96, 2] 807 pages, b 8: List of Supernatural characters. Supernatural is an American television drama series created by writ
+   Qwen label (tree): Fictional characters: pages that describe individual fictional characters from books, comics, TV shows, or movies.
+   - Animated characters: pages that describe characters from animated series or films, such as SpongeBob SquarePants or Mickey Mouse.
+   - Disney characters: pages that describe characters from Disney movies, shows, or franchises, such as Elsa or Mickey Mouse.
+   - Television characters: pages that describe characters from TV shows, such as Michael Scott or Rick Grimes.
+   - Comics and manga characters: pages that describe characters from comic books or manga, such as Wolverine or Naruto.
+   - Movies and TV series characters: pages that describe characters from movies or TV series, such as Batman or Sherlock Holmes.
+   - Literary characters: pages that describe characters from books, such as Sherlock Holmes or Harry Potter.
+   - Video game characters: pages that describe characters from video games, such as Link or Mario.
+   - Fictional organizations and entities: pages that describe fictional groups, organizations, or entities, such as the Sith or the Avengers.
+
 == proposals_split2t.json (from the root, max_leaf 702, 14 categories)
 
 [114] 4073 pages, b 30: Popular music. Popular music is music with wide appeal that is typically distributed to large audien

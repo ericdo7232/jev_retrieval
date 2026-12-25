@@ -1,3 +1,7 @@
-splitf6: 226 splits, 7.1 children each; largest child keeps 62% of its parent on average (median 63%), over half in 161; largest child keeps the parent's pivot in 134
-splitf10: 206 splits, 9.7 children each; largest child keeps 58% of its parent on average (median 57%), over half in 122; largest child keeps the parent's pivot in 118
-splitf6pc: 151 splits, 4.1 children each; largest child keeps 84% of its parent on average (median 89%), over half in 146; largest child keeps the parent's pivot in 118
+split2t: 14 splits, 8.4 children each; largest child keeps 53% of its parent on average (median 50%), over half in 6; largest child keeps the parent's pivot in 2
+split2tq: 14 splits, 10.0 children each; largest child keeps 49% of its parent on average (median 46%), over half in 5; largest child keeps the parent's pivot in 3
+split2tf: 12 splits, 11.2 children each; largest child keeps 44% of its parent on average (median 43%), over half in 4; largest child keeps the parent's pivot in 1
+split2q: 12 splits, 12.2 children each; largest child keeps 46% of its parent on average (median 48%), over half in 3; largest child keeps the parent's pivot in 0
+split2q2: 17 splits, 11.2 children each; largest child keeps 49% of its parent on average (median 48%), over half in 7; largest child keeps the parent's pivot in 0
+split2qo: 13 splits, 13.5 children each; largest child keeps 45% of its parent on average (median 45%), over half in 4; largest child keeps the parent's pivot in 1
+split2qo2: 17 splits, 12.3 children each; largest child keeps 49% of its parent on average (median 49%), over half in 8; largest child keeps the parent's pivot in 2
