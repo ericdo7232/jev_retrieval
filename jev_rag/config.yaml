@@ -67,7 +67,34 @@ build:
 
       Sample of the page titles:
       {titles}
-  topic_guard:                    # split_tree.py --topics-final: a split is rejected (the category stays a leaf, listed
+  questioner:                     # J5i (PILOT_V3.md, "Membership by routed questions"): Qwen3-8B writes n questions per
+                                  # page (scripts/write_questions.py); Flash routes them through a finished tree
+                                  # (scripts/route_page_questions.py) and the page joins the leaves they reach
+    n: 3                          # questions per page
+    paragraphs: 3                 # the page's first paragraphs shown, cut to max_words
+    max_words: 250
+    max_new_tokens: 200
+    examples:                     # few-shot, for style only: NQ build-split questions (never evaluated) about pages
+                                  # outside the dev split; a generated copy of one is dropped
+      - who has the power to remove a supreme court justice
+      - where are most of the divergent boundaries found
+      - how many episodes in season 6 of the sopranos
+      - which part of the brain is involved in decision making
+      - who plays eddie the eagle in the film
+      - the division of the nucleus and its contents is called
+      - where did the cowboys play before texas stadium
+      - how many years make up one term of the president of india
+    prompt: |-
+      Below is the start of a Wikipedia page.
+
+      Title: {title}
+      {text}
+
+      Write {n} questions that people might type into a search engine and that this page answers. Ask about different facts on the page, not only its main subject, and make each question make sense on its own. Write them in the style of these real search questions (about other pages): short, lowercase, as people type them.
+      {examples}
+
+      Output only the {n} questions, one per line, with no numbering and no answers.
+  topic_guard:                   # split_tree.py --topics-final: a split is rejected (the category stays a leaf, listed
                                   # as not split, and is proposed for again at the next level) when Flash says None for
     none_max: 0.5                 # more than this share of its pages,
     largest_max: 0.8              # or one child is the top choice of more than this share, or fewer than 2 are kept

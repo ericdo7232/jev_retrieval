@@ -1,0 +1,27 @@
+#!/bin/bash
+# jev_rag J5i (PILOT_V3.md, "Membership by routed questions"), step 2: route the Qwen-written page questions through a
+# split tree with pplx-decider-flash-v1.3 (4B), fast mode, ONE A6000, the way its dev questions were routed
+# (scripts/route_page_questions.py). One shard of the pages per job. Submit from jev_rag/:
+#   sbatch slurm/route-pq.sub --run pilot30k-pp --tree jev_splitf6_e15 --shard 0/8
+#SBATCH --job-name=jev-route-pq
+#SBATCH --partition=lil-interns
+#SBATCH --gres=gpu:nvidia_rtx_a6000:1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=64G
+#SBATCH --time=12:00:00
+#SBATCH --output=logs/%x-%j.out
+set -euo pipefail
+cd "${SLURM_SUBMIT_DIR:-$(pwd)}"
+source ../decision_rag/env.sh          # $DRAG_DIR
+source ../decision_models/env.sh       # $WORK_DIR, $PPLX_FLASH_CKPT
+export JEV_DIR="${JEV_DIR:-$HOME/scratch/jev_rag}"
+mkdir -p logs "$JEV_DIR"
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+PY="$WORK_DIR/pplx/.venv/bin/python"
+
+echo "Node $(hostname)"
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
+"$PY" -c "import pandas, pyarrow, yaml" 2>/dev/null || uv pip install --python "$PY" pandas pyarrow pyyaml
+source ../decision_rag/slurm/triton_tools.sh
+
+"$PY" scripts/route_page_questions.py --set pplx.checkpoint="$PPLX_FLASH_CKPT" --set pplx.fp8=false "$@"

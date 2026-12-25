@@ -26,6 +26,8 @@ One place for all routing results of milestone 2 (decision-model-built hierarchi
 
 0. **Update 2026-12-23 (J5m–J5p; details in "Fixed fan-out, membership fixes, seeding"):** at the agreed reading (15 exemplars on both trees, 2% and 5%), **both fixed fan-out trees lose clearly to the best k-means shape**: splitf6 61.5 / 73.9 vs 73.0 / 81.0, splitf10 67.7 / 75.2 vs 74.5 / 81.3 (p < 0.001), and tie at best with k-means shaped like them. 15 exemplars helped k-means by 3–5 points at 2% and jev by ~0, as on pilot10k. The loss to root100 k-means holds on **all four builds** (two seeds × two seedings; 5 exemplars; significant on three). Fixing the shape is exhausted. **Hub correction** of the final membership is the only change that narrowed the gap (splitf6: +4.3 / +2.9 at 2 / 5%, 15 exemplars), but it is simulated with e5 placement for moved pages (5,158 fallbacks) and still loses to root100 k-means. Parent-aware prompts failed on 30k too (cores 84%). Build-to-build noise is large: splitf6's gap to its own matched k-means ranges −6.9 to +0.7 at 2% across builds.
 
+0b. **Update 2026-12-24 (J5k, J5l; "Qwen proposals, two channels, Other"):** keeping Qwen's partition as the final placement (no re-choice) is clearly worse (−5 to −9 points at 2%), better proposals add little, and the level-2 trees lose to root100 k-means by about 6 points at 2% and 5% (15 exemplars), like the fixed fan-out trees.
+
 1. **On 30k pages, the best jev tree is on par with the k-means tree shaped like it, and 4–5 points behind the best k-means shape, under Flash.** pilot30k-pp, Flash: jev_split2r 45.6 / 59.5 / 72.7 / 80.0. k-means matched (145 × ~4): 46.9 / 59.2 / 71.8 / 79.3 (tie). k-means 100 × ~6: **49.4 / 63.6 / 77.5 / 84.9** (better at every budget, p ≤ 0.01). (5 exemplars on both trees: k-means is under-described (e15 on pilot10k: +2–5 points for k-means, ~0 for jev), so the k-means rows are likely understated; superseded by J5m, read at 15; the tie would likely become a loss. Also max_leaf 702 (copied from pilot30k) is bigger than the whole 1% budget (300 pages), so the 1% column penalises jev's leaves by construction; J5m caps leaves at L = 160.)
 2. **Splitting large categories is the only change that moved results at equal pages read.** Flash at 1%: jev 25.3 → jev_split2 40.1 → jev_split2r 42.4 (pilot10k).
 3. **Every label- and prompt-side change failed:** refinement, mini-batch growth, LM descriptions, parent-aware prompts, k-means++ seeding, contrastive labels. (NOTE 2026-12-15: parent-aware prompts were tested on pilot10k only (5–15 pivots per split, 60% cores) and never on 30k; retry on splitf6 only if J5m's cores are large. k-means++ is re-checked with seed noise in J5n.)
@@ -35,7 +37,7 @@ One place for all routing results of milestone 2 (decision-model-built hierarchi
 7. **Most misses are at the root, not inside a split.** For jev_split2r under Flash at k = 10, 61% of the misses have no top-10 leaf under the gold page's root category. More sibling overlap would fix few of them, at a high cost in memberships.
 8. **Recall at equal pages read is a faithful stand-in for page retrieval.** Ranking the pages read by e5 keeps the tree ordering (hit@10 ≈ 0.92 × read for every tree). Dense e5 over all pages (hit@10 88.6 on 30k) beats every tree + e5 at every budget.
 
-## Experiment tree (status as of 2026-12-23)
+## Experiment tree (status as of 2026-12-24)
 
 Every variant run so far. Each indented line changes one thing from its parent. Brackets give status, not results; results are in the tables below and in PILOT_V2/V3. k-means baselines (matched leaf counts) are left out except the root shapes.
 
@@ -68,8 +70,9 @@ v1: jev root, one level (pilot10k)                         [done]
                         ├── split2rc: contrastive labels   [done]
                         ├── split2t: Qwen proposes subcategories, 1 level   [done]
                         │   └── split2t2: same, 2 levels   [done]
-                        │       ├── J5k: two label channels, full build        [ready to submit]
-                        │       └── J5l: "Other" child for leftovers           [ready to submit, with J5k]
+                        │       ├── J5k: two label channels, full build (split2q, split2q2)   [done]
+                        │       ├── J5l: "Other" child for leftovers (split2qo, split2qo2) [done]
+                        │       └── level-1 2×2: new proposals (split2tq), final placement (split2tf)   [done]
                         ├── J5h: final-membership variants (CPU sim, e5)       [done]
                         │   ├── single, merged, hub, sample ×3                 [done, e5]
                         │   ├── hub, single: real Flash routing                [done]
@@ -85,7 +88,7 @@ v1: jev root, one level (pilot10k)                         [done]
                                 └── J5o: membership variants, Flash   [done]
 ```
 
-Analyses (diagnostics, no new trees), all on pilot30k-pp's split2r: where the core forms, page-level check, miss analysis. Not started: J5i (place pages by routing Qwen-written questions about them), J9 (routing with verification and backtracking), J6 (fit τ; deprioritized), J7 (scoring-mode check; far future), J8 (embedding-based checks after a build; optional). Dropped: J5j (CPU simulation of option B; J5k tests it as a real build).
+Analyses (diagnostics, no new trees), all on pilot30k-pp's split2r: where the core forms, page-level check, miss analysis. Ready, not run: J5i (place pages by routing Qwen-written questions about them; PILOT_V3.md, "Membership by routed questions"). Not started: J9 (routing with verification and backtracking), J6 (fit τ; deprioritized), J7 (scoring-mode check; far future), J8 (embedding-based checks after a build; optional). Dropped: J5j (CPU simulation of option B; J5k tests it as a real build).
 
 ## pilot10k (10k pages)
 
@@ -195,6 +198,29 @@ The loss holds in every build (same sign at every budget), significant in three.
 Hub cuts splitf6's cores from 62% to 49%, and its gains are significant at 2% and 5% everywhere. It does not close the gap: splitf6 hub at 15 exemplars 65.8 / 76.8 vs root100 k-means 73.0 / 81.0. **Caveat:** moved pages reach child splits that never asked about them and are placed by e5 centroid (fallbacks above), so part of any gain may be embedding information; single has none and is clean (overlap pays for itself). A real build with hub membership would settle it.
 
 **J5p: parent-aware prompts on 30k (splitf6pc).** 619 leaves, 4.1 children per split, **cores 84%** (splitf6 62%). 38.5 / 49.3 / 69.7 / 80.3; vs its 145-root matched k-means −9.4 / −1.9 at 2 / 5% (splitf6: −1.2 / +1.1); vs root100 −14.1 / −8.1. Same as pilot10k: bigger cores, worse. Dropped.
+
+## Qwen proposals, two channels, Other (J5k, J5l and the level-1 2 × 2, 2026-12-24)
+
+pilot30k-pp, max_leaf 702; Flash, recall at 1 / 2 / 5 / 10% of pages read; "gap" = tree minus its own matched k-means (145 root), at 2% / 5%. Sources: `results/pilot30k-pp/routing.txt`, `cores.txt`, `proposals.txt`, `split_logs.txt`.
+
+**Level 1, 2 × 2: proposals (old: pivot page + old prompt; new: Qwen label + partition prompt) × what follows placement (re-choice: represent → merge → final membership, as split2t; final: first placement kept).**
+
+| tree | proposals | after placement | leaves | cores | Flash | gap |
+|---|---|---|---|---|---|---|
+| split2t | old | re-choice | 249 | 53% | 40.1 / 56.6 / 76.0 / 85.5 | +2.0 / **+4.8** |
+| split2tq | new | re-choice | 271 | 49% | **42.5 / 58.3 / 75.0 / 84.0** | **+2.9 / +3.8** |
+| split2tf | old | final | 268 | 44% | 34.6 / 50.2 / 71.1 / 80.3 | **−5.3** / +0.1 |
+| split2q (J5k) | new | final | 279 | 46% | 35.4 / 49.6 / 69.5 / 78.8 | **−5.9** / −1.2 |
+| split2qo (J5l) | new | final + Other | 308 | 45% | 37.7 / 53.8 / 70.9 / 79.9 | −2.2 / +0.6 |
+
+- **Keeping the first placement final is clearly worse**, though it shrinks the core: split2tf vs split2t −6.4 / −4.9 at 2 / 5% (p < 0.001), split2q vs split2tq −8.7 / −5.5. The re-choice that builds the core also makes each page's membership agree with the labels Flash routes on; placing pages against Qwen's text and routing on page labels loses that agreement.
+- **The new proposals barely matter:** split2tq vs split2t +1.7 at 2% (p = 0.030), −1.0 at 5% (p = 0.15); split2q vs split2tf −0.6 / −1.6. The lists are better at the top (Popular music: genres instead of 29 "Songs with notable …" facets) but still drift into facets (music videos, awards, history, theory), repeat themselves (four "animated feature" variants in the film category) and cite example titles that are not in the category.
+- **Other helps forced placement** (split2qo vs split2q +4.2 at 2%, p < 0.001) but does not reach the re-choice trees.
+- The guard rejected some splits: at level 1, NBA (None for 70% of pages); at level 2, three leaves (comedy films and two music leaves: one child over 80%). split2q and split2tf kept 12 of 14 level-1 splits, split2qo 13.
+
+**Level 2 (J5k, J5l), 15 exemplars on both trees:** split2q2 (318 leaves) 38.8 / 54.3 / 69.2 / 77.2: vs 145-root k-means tie (55.7 / 70.6, p ≥ 0.29); vs root100 k-means 59.5 / 75.6, **−5.2 / −6.4** (p < 0.001). split2qo2 (337 leaves) 40.7 / 53.4 / 69.3 / 77.6: vs 145-root k-means −3.1 (p = 0.031) / −1.2 (tie); vs root100 59.2 / 75.6, **−5.8 / −6.3** (p < 0.001). Level 2 split few leaves (17 splits; 279 → 318 leaves). Same gap to the best k-means shape as the fixed fan-out trees.
+
+**Reading:** option B's two-channel design does not help: making Qwen's partition final costs 5–9 points at 2%, and better proposals add little. The best tree of this group is split2tq (new proposals, split2t's re-choice), which ties or slightly beats its matched k-means, like split2t. None closes the gap to root100 k-means.
 
 ## Every version at a glance
 

@@ -705,7 +705,7 @@ Replaces the 2026-12-15 combined block (J5j dropped). Changes from the per-exper
 | old proposals (pivot page, old prompt) | `split2t` (exists) | `split2tf` (new) |
 | new proposals (Qwen label, partition prompt) | `split2tq` (new) | `split2q` (J5k level 1; `split2qo` with Other) |
 
-Rows isolate the proposals (split2tq vs split2t; split2q vs split2tf), columns isolate the final placement. Read first on the build: largest child's share (`cores.txt`), children per split, None share and rejections (split log). Then Flash at 5 exemplars, each level-1 tree by its gap to its own matched k-means (145 root; leaf counts differ). Level 1 only.
+Rows isolate the proposals (split2tq vs split2t; split2q vs split2tf), columns isolate the final placement. split2tq repeats split2t's settings exactly (`--floor-ratio 0.5`, max_leaf 702 from the proposals); only the proposals differ. Read first on the build: largest child's share (`cores.txt`), children per split, None share and rejections (split log). Then Flash at 5 exemplars, each level-1 tree by its gap to its own matched k-means (145 root; leaf counts differ). Level 1 only.
 
 **Check the proposals early:** `proposals_split2q.json` is written a few minutes after the start, long before any split ends. Compare it with split2t's (command below); if the new lists still read like facet lists or decade series, cancel the chain and fix the prompt first.
 
@@ -727,7 +727,7 @@ p1=$(sb slurm/propose.sub --run $R --name split2q --max-leaf-from pilot30k:split
 # level-1 splits: J5k (split2q), J5l (split2qo), and the two isolation cells (split2tq, split2tf)
 s1=$(sb --dependency=afterok:$p1 slurm/split-flash.sub --run $R --name split2q --proposals split2q --topics-final)
 s1o=$(sb --dependency=afterok:$p1 slurm/split-flash.sub --run $R --name split2qo --proposals split2q --topics-final --topics-other)
-st=$(sb --dependency=afterok:$p1 slurm/split-flash.sub --run $R --name split2tq --proposals split2q)
+st=$(sb --dependency=afterok:$p1 slurm/split-flash.sub --run $R --name split2tq --proposals split2q --floor-ratio 0.5)   # split2t's merge floor
 sf=$(sb slurm/split-flash.sub --run $R --name split2tf --proposals split2t --topics-final)
 
 # level-1 reads: each tree with its own matched k-means (145 root), Flash at 5 exemplars
@@ -786,6 +786,72 @@ EOF
 If they look wrong: `scancel` every pending `jev-` job (`squeue -u $USER -h -o "%i %j" | awk '$2 ~ /^jev-/ {print $1}' | xargs -r scancel`), edit `build.proposer.prompt_partition`, and resubmit. split2tf does not depend on the new proposals and can be left running.
 
 **Read:** the 2 × 2 first (does the partition prompt fix the lists, and does the final placement keep the core small, each on its own?), then J5k and J5l at level 2: split2q2 and split2qo2 vs their matched k-means (145 and 100 roots) at 15 exemplars, 2% and 5%, and split2qo2 vs split2q2 by each one's gap to its own matched k-means. Build noise is a few points even in gaps (J5n), so only a clear difference counts.
+
+## Membership by routed questions (TODO J5i; agreed 2026-12-25, ready 2026-12-25)
+
+**Why now.** The J5k 2 × 2 showed that membership has to be decided the way routing decides: placing pages against Qwen's text and routing on page labels cost 6–9 points, more than the smaller core gained. J5i goes all the way: a page joins the leaves that Flash routes *questions about that page* to, through the same tree, with the same labels, root, `child_top` and `route_choice` question as the dev questions. Membership can also cross root branches, which the split's final membership cannot (56–80% of misses are at the root).
+
+**Design.** Keep a finished tree's nodes and labels; redo only which leaves hold which pages.
+
+1. Qwen3-8B writes 3 questions per page from its title and first 3 paragraphs, cut to 250 words (`build.questioner`, `scripts/write_questions.py`). These are LLM-written, not NQ: there's no build/dev leakage, and NQ's build split covers few of the 30k pages. The prompt is few-shot for style only: 8 fixed NQ build-split questions (`build.questioner.examples`), all about pages outside the dev split, mixing who, where, how many, which and fill-in-the-blank. The examples are there so the page questions read like the lowercase, telegraphic dev questions Flash is evaluated on, not formal full sentences. A generated copy of an example is dropped, and the count is printed.
+2. Flash routes all ~90k questions through the tree exactly as `route.py` routes dev (`scripts/route_page_questions.py`; the settings are read from the tree's dev routing file, and a changed `route_choice` question is refused). It keeps each question's top 30 leaves with path probabilities. The job is sharded by page, 8 jobs per tree.
+3. Rules (`src/jev_rag/questions.py`, `assign`). Pages without questions keep their leaves.
+   - `top1`: the leaf each question ranks first, unioned over the page's questions (1–3 leaves).
+   - `top1+own`: those leaves plus the page's current ones.
+   - `matched`: the page's best leaf by summed probability, then the strongest other (page, leaf) pairs until the tree's total memberships match the source's. Same mem/page as the source.
+   - `@1` variants (`top1@1`, `matched@1`): the first question only, to see whether 3 questions matter.
+4. **Scoring is exact, with no approximation:** every leaf keeps its label, empty ones too. A leaf's Flash score never depends on its members, so each variant's dev scores are its tree's dev scores, in the same order (`scripts/question_membership.py`, CPU).
+
+**Trees.** `jev_splitf6_e15` (J5m, 1,522 leaves; 61.5/73.9 at 2/5%), and as the control the best k-means shape with the same leaves, `embedding_splitf6_matched_root100_e15` (73.0/81.0), re-placed by the same rules. Question placement is a membership method any tree can use, so the comparison that counts is jev vs k-means *both re-placed*. `embedding_splitf6_matched_e15` (145 root) is a baseline with its own routing.
+
+**Cost.** One Qwen job (~30k prompts; about an hour). Then 2 trees × 8 shards of ~11k questions through the full tree. Dev routing does 2,000 questions in ~10 min, which suggests ~1 GPU-hour per shard, less if larger batches share contexts better. The report prints the real GPU-hours.
+
+**Check the questions early.** The Qwen job writes `results/pilot30k-pp/page_questions_sample.txt` (30 pages) when it ends, before any routing starts. If the questions are vague, all about the title, or badly parsed, cancel the pending `jev-route-pq` jobs and fix `build.questioner.prompt`.
+
+```bash
+cd ~/repos/jev_retrieval/jev_rag
+source ../decision_rag/env.sh; export JEV_DIR=$HOME/scratch/jev_rag
+R=pilot30k-pp
+sb() {
+  local id
+  id=$(sbatch --parsable "$@") && id=${id%%;*} && [ -n "$id" ] || { echo "ERROR sbatch failed: $*" >&2; return 1; }
+  echo "  $id  $*" >&2
+  echo "$id"
+}
+( set -e
+for t in jev_splitf6_e15 embedding_splitf6_matched_root100_e15 embedding_splitf6_matched_e15 jev_e15 embedding_root100_e15; do
+  f=$JEV_DIR/runs/$R/routing/${t}__flash-choice.json
+  [ -e "$f" ] || { echo "ERROR missing $f" >&2; exit 1; }
+done
+
+# step 1: Qwen writes 3 questions per page
+q=$(sb slurm/questions.sub --run $R)
+
+# step 2: Flash routes them through each tree, 8 shards per tree
+deps=""
+for t in jev_splitf6_e15 embedding_splitf6_matched_root100_e15; do
+  for i in 0 1 2 3 4 5 6 7; do
+    j=$(sb --dependency=afterok:$q slurm/route-pq.sub --run $R --tree $t --shard $i/8)
+    deps="$deps:$j"
+  done
+done
+
+# step 3: the memberships, scored by reusing each tree's dev routing (CPU)
+sb --dependency=afterok$deps slurm/qmember.sub --run $R --trees jev_splitf6_e15 embedding_splitf6_matched_root100_e15 --baseline embedding_splitf6_matched_e15 >/dev/null
+
+echo "== all submitted =="
+)
+squeue -u $USER
+```
+
+After the Qwen job: `cat results/pilot30k-pp/page_questions_sample.txt`. To cancel the routing: `squeue -u $USER -h -o "%i %j" | awk '$2 ~ /^jev-(route-pq|qmember)/ {print $1}' | xargs -r scancel`. A failed shard can be resubmitted on its own (`sbatch slurm/route-pq.sub --run $R --tree T --shard I/8`), then `qmember.sub` by hand. The result is `results/pilot30k-pp/qmember_jev_splitf6_e15.txt`.
+
+**Read.** Each variant vs its own tree, then jev vs k-means under the same rule, at 2% and 5%. Also look at the shape columns:
+- **core:** the mean share of a split node's pages held by its largest child. This answers TODO's open question, "does question routing also fall to the broad label?"
+- **keep:** the pages that keep one of their old leaves.
+- **new branch:** the pages placed under a root category they weren't in.
+
+The result counts if jev re-placed clearly closes the gap to k-means re-placed, which is now −11.5/−7.1. If both gain about the same, question placement is a general membership fix, not a reason for jev trees. If it helps jev, the next step is a real build whose final membership uses routed questions, so the labels are picked from the new members too.
 
 ## Fixed fan-out and an absolute leaf size (TODO J5m; agreed 2026-12-15, ran 2026-12-15 to 12-23; results in RESULTS.md, "Fixed fan-out, membership fixes, seeding")
 

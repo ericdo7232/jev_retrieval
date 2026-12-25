@@ -1,0 +1,18 @@
+#!/bin/bash
+# jev_rag J5i (PILOT_V3.md, "Membership by routed questions"), step 3: memberships from the routed page questions,
+# scored by reusing each tree's dev routing (scripts/question_membership.py). CPU, minutes. Submit from jev_rag/:
+#   sbatch slurm/qmember.sub --run pilot30k-pp --trees jev_splitf6_e15 embedding_splitf6_matched_root100_e15 \
+#     --baseline embedding_splitf6_matched_e15
+# Writes jev_rag/results/RUN/qmember_<first tree>.txt.
+#SBATCH --job-name=jev-qmember
+#SBATCH --partition=lil-interns
+#SBATCH --cpus-per-task=4
+#SBATCH --mem=32G
+#SBATCH --time=01:00:00
+#SBATCH --output=logs/%x-%j.out
+set -euo pipefail
+cd "${SLURM_SUBMIT_DIR:-$(pwd)}"
+source ../decision_rag/env.sh
+export JEV_DIR="${JEV_DIR:-$HOME/scratch/jev_rag}"
+mkdir -p logs
+"$DRAG_DIR/.venv/bin/python" scripts/question_membership.py "$@"
